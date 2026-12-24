@@ -84,7 +84,7 @@ fun MainScreen(
     val pickImageLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.GetContent(),
         onResult = { uri: Uri? ->
-            uri?.let { viewModel.setLogoUri(it) }
+            uri?.let { viewModel.selectLogoUri(it) }
         },
     )
 

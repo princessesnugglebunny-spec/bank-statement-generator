@@ -32,7 +32,7 @@ class StatementViewModel(private val repository: StatementRepository) : ViewMode
     private val logoState = mutableStateOf<Uri?>(null)
     var logoUri by logoState
 
-    fun setDetails(updated: AccountDetails) {
+    fun replaceDetails(updated: AccountDetails) {
         details = updated
         bankError = repository.bankDetailsError(updated)
     }
@@ -42,7 +42,7 @@ class StatementViewModel(private val repository: StatementRepository) : ViewMode
         bankError = repository.bankDetailsError(details)
     }
 
-    fun setLogoUri(uri: Uri?) {
+    fun selectLogoUri(uri: Uri?) {
         logoUri = uri
     }
 
