@@ -326,7 +326,7 @@ object StatementGenerator {
                     credit = if (isCredit) amount else null,
                 )
             )
-            cursor = cursor.plusDays(intervalDays)
+            cursor = cursor.plusDays(intervalDays.toLong())
         }
         return txns
     }
@@ -367,7 +367,7 @@ object StatementGenerator {
             txns.add(
                 RawTxn(
                     date = date,
-                    particulars = MerchantsAU.Low.nextElement(random),
+                    particulars = random.nextElement(MerchantsAU.Low),
                     refNo = buildRefNo("EFTPOS", random),
                     debit = if (isDebit) amount else null,
                     credit = if (!isDebit) amount else null,
@@ -399,7 +399,7 @@ object StatementGenerator {
         val template = findTemplate(details.bankTemplateId)
 
         val holder = if (details.accountHolder.isBlank()) {
-            "${NamesAU.First.nextElement(random)} ${NamesAU.Last.nextElement(random)}"
+            "${random.nextElement(NamesAU.First)} ${random.nextElement(NamesAU.Last)}"
         } else details.accountHolder
 
         val city = if (details.city.isBlank()) template.defaultCity else details.city
@@ -407,11 +407,11 @@ object StatementGenerator {
         val branch = if (details.branch.isBlank()) template.defaultBranch else details.branch
 
         val addressLine1 = if (details.addressLine1.isBlank()) {
-            nextAuAddress(city).substringBefore(",")
+            random.nextAuAddress(city).substringBefore(",")
         } else details.addressLine1
 
         val addressLine2 = if (details.addressLine2.isBlank()) {
-            nextAuAddress(city).substringAfter(",").trim()
+            random.nextAuAddress(city).substringAfter(",").trim()
         } else details.addressLine2
 
         val pincode = if (details.pincode.isBlank()) {
@@ -421,14 +421,14 @@ object StatementGenerator {
         return details.copy(
             bankTemplateId = template.id,
             accountHolder = holder,
-            accountNumber = if (details.accountNumber.isBlank()) nextAccountNumber()
+            accountNumber = if (details.accountNumber.isBlank()) random.nextAccountNumber()
             else details.accountNumber,
-            ifsc = if (details.ifsc.isBlank()) nextBSB(template.bsbPrefix)
+            ifsc = if (details.ifsc.isBlank()) random.nextBSB(template.bsbPrefix)
             else details.ifsc,
             branch = branch,
             city = city,
             state = state,
-            customerId = if (details.customerId.isBlank()) nextCustomerId()
+            customerId = if (details.customerId.isBlank()) random.nextCustomerId()
             else details.customerId,
             addressLine1 = addressLine1,
             addressLine2 = addressLine2,
