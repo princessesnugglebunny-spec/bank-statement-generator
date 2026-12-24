@@ -28,12 +28,12 @@ class StatementRepository {
 
     /** Validate BSB (XXX-XXX) and account number (6-9 digits). */
     fun validateBankDetails(details: AccountDetails): Boolean {
-        return validateBsb(details.ifsc) && validateAccountNumber(details.accountNumber)
+        return validateBsb(details.bsb) && validateAccountNumber(details.accountNumber)
     }
 
     /** Returns a human-readable error message, or null if all bank fields are valid. */
     fun bankDetailsError(details: AccountDetails): String? {
-        val bsbErr = bsbError(details.ifsc)
+        val bsbErr = bsbError(details.bsb)
         if (bsbErr != null) return bsbErr
         return accountNumberError(details.accountNumber)
     }

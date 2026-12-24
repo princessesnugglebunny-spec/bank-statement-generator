@@ -16,13 +16,23 @@ data class Transaction(
 )
 
 /**
- * Formats an amount as Indian Rupees with two decimals and a thousands separator.
+ * Formats an amount as Australian Dollars with two decimals and a thousands separator.
  */
 fun formatMoney(amount: Double): String {
-    val nf = NumberFormat.getNumberInstance(Locale.forLanguageTag("en-IN"))
+    val nf = NumberFormat.getNumberInstance(Locale.forLanguageTag("en-AU"))
     nf.maximumFractionDigits = 2
     nf.minimumFractionDigits = 2
-    return "₹${nf.format(amount)}"
+    return "$${nf.format(amount)}"
+}
+
+/** Formats a BSB as XXX-XXX, or a bank prefix as XXX-XXX placeholder. */
+fun formatBsb(raw: String): String {
+    val digits = raw.filter { it.isDigit() }
+    return when (digits.length) {
+        6 -> "${digits.take(3)}-${digits.drop(3)}"
+        2, 3 -> "$digits-XXX"
+        else -> raw
+    }
 }
 
 /**
@@ -32,14 +42,14 @@ data class AccountDetails(
     val bankTemplateId: String,
     val accountHolder: String,
     val accountNumber: String,
-    val ifsc: String,
+    val bsb: String,
     val branch: String,
     val city: String,
     val state: String,
     val customerId: String,
     val addressLine1: String,
     val addressLine2: String,
-    val pincode: String,
+    val postcode: String,
     val fromDate: String,   // dd/MM/yyyy
     val toDate: String,     // dd/MM/yyyy
     val openingBalance: Double,
@@ -50,14 +60,14 @@ data class AccountDetails(
             bankTemplateId = "cba",
             accountHolder = "",
             accountNumber = "",
-            ifsc = "", // BSB for AU
+            bsb = "", // BSB for AU
             branch = "",
             city = "",
             state = "",
             customerId = "",
             addressLine1 = "",
             addressLine2 = "",
-            pincode = "",
+            postcode = "",
             fromDate = "01/06/2024",
             toDate = "30/06/2024",
             openingBalance = 0.0,

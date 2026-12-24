@@ -1,9 +1,7 @@
 package com.desiigna.statement.pdf
 
-import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -11,11 +9,9 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
-import android.os.Environment
-import android.provider.MediaStore
 import androidx.core.content.FileProvider
-import com.desiigna.statement.R
 import com.desiigna.statement.data.Statement
+import com.desiigna.statement.data.findTemplate
 import com.desiigna.statement.data.formatMoney
 import java.io.File
 import java.io.FileOutputStream
@@ -96,33 +92,37 @@ object StatementPdfRenderer {
     private fun drawStatement(canvas: Canvas, statement: Statement, logoBitmap: Bitmap? = null) {
         val d = statement.details
 
-        // Header band (dark)
+        val template = findTemplate(d.bankTemplateId)
+
+        // Header band (dark) with the selected institution's colour accent
         val bandPaint = Paint().apply { color = Ink }
         canvas.drawRect(0f, 0f, PAGE_WIDTH, 96f, bandPaint)
+        canvas.drawRect(0f, 92f, PAGE_WIDTH, 96f, Paint().apply {
+            color = Color.parseColor(template.headerColor)
+        })
 
-        // Bank logo: user-uploaded bitmap takes priority, else stylized text
+        // Bank logo: user-uploaded bitmap takes priority, else stylized wordmark
         if (logoBitmap != null) {
             val logoWidth = 56f
-            val scale = logoWidth / logoBitmap.width
+            val scale = logoWidth / logoBitmap.width.toFloat()
             val logoHeight = logoBitmap.height * scale
             val dstRect = RectF(PAGE_MARGIN, 18f, PAGE_MARGIN + logoWidth, 18f + logoHeight)
             canvas.drawBitmap(logoBitmap, null, dstRect, Paint())
         } else {
-            // Bank wordmark (stylized fallback)
             val bankPaint = Paint().apply {
-                color = Ember
+                color = Color.parseColor(template.headerColor)
                 typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
                 textSize = 18f
             }
-            canvas.drawText(d.bankTemplateId.uppercase(), PAGE_MARGIN, 32f, bankPaint)
+            canvas.drawText(template.shortName, PAGE_MARGIN, 32f, bankPaint)
         }
 
         val labelPaint = Paint().apply {
-            color = Color.parseColor("#C9D1DE")
+            color = Slate300
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
             textSize = 10f
         }
-        canvas.drawText("Passbook", PAGE_MARGIN + (if (logoBitmap != null) 60f else 5f), 46f, labelPaint)
+        canvas.drawText(template.name, PAGE_MARGIN, 46f, labelPaint)
 
         // Title
         val titlePaint = Paint().apply {
@@ -246,7 +246,7 @@ object StatementPdfRenderer {
 
         row("Account Holder", d.accountHolder, col1X, col2X)
         row("Account Number", d.accountNumber, col1X, col2X)
-        row("IFSC Code", d.ifsc, col1X, col2X)
+        row("BSB", d.bsb, col1X, col2X)
         row("Branch", d.branch, col1X, col2X)
         row("Customer ID", d.customerId, col1X, col2X)
         row("City", d.city, col1X, col2X)
@@ -256,7 +256,7 @@ object StatementPdfRenderer {
         canvas.drawText("Address", col1X, y + 14f, labelPaint)
         canvas.drawText(d.addressLine1, col2X, y + 14f, valuePaint)
         y += rowH
-        canvas.drawText("${d.addressLine2} - ${d.pincode}", col2X, y + 14f, valuePaint)
+        canvas.drawText("${d.addressLine2} - ${d.postcode}", col2X, y + 14f, valuePaint)
         canvas.drawLine(PAGE_MARGIN, y + 17f, PAGE_WIDTH - PAGE_MARGIN, y + 17f, divider)
         y += rowH + 6f
 
@@ -271,8 +271,8 @@ object StatementPdfRenderer {
         }
         val y = startY
         canvas.drawText("Date", PAGE_MARGIN, y + 12f, headerPaint)
-        canvas.drawText("Particulars", PAGE_MARGIN + 110f, y + 12f, headerPaint)
-        canvas.drawText("Chq./Ref.No.", PAGE_MARGIN + 320f, y + 12f, headerPaint)
+        canvas.drawText("Description", PAGE_MARGIN + 110f, y + 12f, headerPaint)
+        canvas.drawText("Reference", PAGE_MARGIN + 320f, y + 12f, headerPaint)
         canvas.drawText("Debit", PAGE_WIDTH - PAGE_MARGIN - 150f, y + 12f, headerPaint)
         canvas.drawText("Credit", PAGE_WIDTH - PAGE_MARGIN - 100f, y + 12f, headerPaint)
         canvas.drawText("Balance", PAGE_WIDTH - PAGE_MARGIN - 50f, y + 12f, headerPaint)

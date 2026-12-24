@@ -1,9 +1,7 @@
 package com.desiigna.statement.data
 
-import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class StatementGeneratorTest {
@@ -12,14 +10,14 @@ class StatementGeneratorTest {
         bankTemplateId = "cba",
         accountHolder = "Test User",
         accountNumber = "123456",
-        ifsc = "062-000", // BSB
+        bsb = "062-000", // BSB
         branch = "Sydney City",
         city = "Sydney",
         state = "NSW",
         customerId = "C123456789",
         addressLine1 = "1 George St",
         addressLine2 = "Sydney NSW 2000",
-        pincode = "2000",
+        postcode = "2000",
         fromDate = "01/06/2024",
         toDate = "30/06/2024",
         openingBalance = 5000.0,
@@ -75,15 +73,15 @@ class StatementGeneratorTest {
         val randomized = StatementGenerator.randomize(blank)
         assertTrue(randomized.accountHolder.isNotBlank())
         assertTrue(randomized.accountNumber.isNotBlank())
-        assertTrue(randomized.ifsc.isNotBlank())
-        assertTrue(randomized.ifsc.matches(Regex("^\\d{3}-\\d{3}$")), "Bad BSB: ${randomized.ifsc}")
+        assertTrue(randomized.bsb.isNotBlank())
+        assertTrue(randomized.bsb.matches(Regex("^\\d{3}-\\d{3}$")), "Bad BSB: ${randomized.bsb}")
         assertTrue(randomized.branch.isNotBlank())
         assertTrue(randomized.city.isNotBlank())
         assertTrue(randomized.state.isNotBlank())
         assertTrue(randomized.customerId.isNotBlank())
         assertTrue(randomized.addressLine1.isNotBlank())
         assertTrue(randomized.addressLine2.isNotBlank())
-        assertTrue(randomized.pincode.isNotBlank())
+        assertTrue(randomized.postcode.isNotBlank())
     }
 
     @Test
@@ -91,12 +89,12 @@ class StatementGeneratorTest {
         val custom = baseDetails.copy(
             accountHolder = "Custom Name",
             accountNumber = "987654321",
-            ifsc = "082-000",
+            bsb = "082-000",
         )
         val randomized = StatementGenerator.randomize(custom)
         assertEquals("Custom Name", randomized.accountHolder)
         assertEquals("987654321", randomized.accountNumber)
-        assertEquals("082-000", randomized.ifsc)
+        assertEquals("082-000", randomized.bsb)
     }
 
     @Test

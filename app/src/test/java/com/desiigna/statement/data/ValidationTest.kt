@@ -1,6 +1,8 @@
 package com.desiigna.statement.data
 
+import kotlin.random.Random
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.assertNull
@@ -59,5 +61,28 @@ class ValidationTest {
     fun `accountNumberError returns null for valid`() {
         assertNull(accountNumberError("123456"))
         assertNotNull(accountNumberError(""))
+    }
+
+    @Test
+    fun `money uses AUD dollar formatting`() {
+        assertTrue(formatMoney(1234.5).startsWith("$"), "Expected AUD $ prefix")
+        assertTrue(formatMoney(1234.5).contains("1,234.50"), "Expected en-AU grouping")
+    }
+
+    @Test
+    fun `BSB formatting handles prefixes and full codes`() {
+        assertEquals("062-000", formatBsb("062000"))
+        assertEquals("06-XXX", formatBsb("06"))
+        assertEquals("124-XXX", formatBsb("124"))
+    }
+
+    @Test
+    fun `every bank template yields a valid BSB and unique id`() {
+        val ids = BANK_TEMPLATES.map { it.id }.toSet()
+        assertEquals(BANK_TEMPLATES.size, ids.size, "Duplicate template ids")
+        for (template in BANK_TEMPLATES) {
+            val bsb = Random(42).nextBSB(template.bsbPrefix)
+            assertTrue(validateBsb(bsb), "Invalid BSB for ${template.id}: $bsb")
+        }
     }
 }

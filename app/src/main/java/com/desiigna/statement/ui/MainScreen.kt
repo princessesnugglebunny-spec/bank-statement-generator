@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,9 +39,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -64,7 +61,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.desiigna.statement.R
-import com.desiigna.statement.data.AccountDetails
 import com.desiigna.statement.data.BANK_TEMPLATES
 import com.desiigna.statement.data.findTemplate
 
@@ -376,7 +372,7 @@ private fun LogoArea(
                     textAlign = androidx.compose.ui.text.style.TextAlign.End,
                 )
                 Text(
-                    text = bank.bsbPrefix.replace(Regex("(\\d{3})(\\d{3})"), "$1-$2"),
+                    text = com.desiigna.statement.data.formatBsb(viewModel.details.bsb.ifBlank { bank.bsbPrefix }),
                     style = TextStyle(fontSize = 11.sp, color = Color(0xFF5B6470)),
                     textAlign = androidx.compose.ui.text.style.TextAlign.End,
                 )
@@ -447,9 +443,9 @@ private fun FormColumn(
         )
 
         OutlinedTextField(
-            value = viewModel.details.ifsc,
+            value = viewModel.details.bsb,
             onValueChange = { raw ->
-                viewModel.updateField { it.copy(ifsc = raw.uppercase()) }
+                viewModel.updateField { it.copy(bsb = raw.uppercase()) }
             },
             label = { Text(stringResource(R.string.bsb_code)) },
             placeholder = { Text(stringResource(R.string.bsb_placeholder)) },
@@ -562,11 +558,11 @@ private fun FormColumn(
                 )
             }
             OutlinedTextField(
-                value = viewModel.details.pincode,
+                value = viewModel.details.postcode,
                 onValueChange = { raw ->
-                    viewModel.updateField { it.copy(pincode = raw) }
+                    viewModel.updateField { it.copy(postcode = raw) }
                 },
-                label = { Text(stringResource(R.string.pincode)) },
+                label = { Text(stringResource(R.string.postcode)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -643,11 +639,11 @@ private fun FormColumn(
                 )
             }
             OutlinedTextField(
-                value = viewModel.details.pincode,
+                value = viewModel.details.postcode,
                 onValueChange = { raw ->
-                    viewModel.updateField { it.copy(pincode = raw) }
+                    viewModel.updateField { it.copy(postcode = raw) }
                 },
-                label = { Text(stringResource(R.string.pincode)) },
+                label = { Text(stringResource(R.string.postcode)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
                 colors = OutlinedTextFieldDefaults.colors(
@@ -715,7 +711,7 @@ private fun OpeningBalanceField(viewModel: StatementViewModel) {
     OutlinedTextField(
         value = viewModel.details.openingBalance.toString(),
         onValueChange = {
-            val cleaned = it.replace(",", "").replace("$", "").replace("₹", "").trim()
+            val cleaned = it.replace(",", "").replace("$", "").trim()
             val parsed = cleaned.toDoubleOrNull()
             viewModel.updateField { it.copy(openingBalance = parsed ?: 0.0) }
         },

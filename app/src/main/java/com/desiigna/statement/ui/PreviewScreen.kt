@@ -1,6 +1,5 @@
 package com.desiigna.statement.ui
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,20 +16,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.sp
@@ -133,14 +128,14 @@ fun StatementCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
                     Text(
-                        text = statement.details.bankTemplateId.uppercase(),
+                        text = com.desiigna.statement.data.findTemplate(statement.details.bankTemplateId).shortName,
                         style = TextStyle(
                             fontSize = 15.sp, fontWeight = FontWeight(600),
                             color = Color(0xFFFFFFFF),
                         ),
                     )
                     Text(
-                        text = "Passbook",
+                        text = com.desiigna.statement.data.findTemplate(statement.details.bankTemplateId).name,
                         style = TextStyle(
                             fontSize = 11.sp, fontWeight = FontWeight(500),
                             color = Color(0xFFC9D1DE), letterSpacing = 1.sp,
@@ -172,7 +167,7 @@ fun StatementCard(
             DividerLine()
             DetailRow(label = "Account Number", value = statement.details.accountNumber)
             DividerLine()
-            DetailRow(label = "IFSC Code", value = statement.details.ifsc)
+            DetailRow(label = "BSB", value = statement.details.bsb)
             DividerLine()
             DetailRow(label = "Branch", value = statement.details.branch)
             DividerLine()
@@ -185,7 +180,7 @@ fun StatementCard(
             AddressBlock(
                 line1 = statement.details.addressLine1,
                 line2 = statement.details.addressLine2,
-                pincode = statement.details.pincode,
+                postcode = statement.details.postcode,
             )
         }
 
@@ -395,14 +390,14 @@ private fun DividerLine() {
 }
 
 @Composable
-private fun AddressBlock(line1: String, line2: String, pincode: String) {
+private fun AddressBlock(line1: String, line2: String, postcode: String) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
         Text(
             text = line1,
             style = TextStyle(fontSize = 13.sp, color = Color(0xFF141311)),
         )
         Text(
-            text = "$line2 - $pincode",
+            text = "$line2 - $postcode",
             style = TextStyle(fontSize = 13.sp, color = Color(0xFF141311)),
         )
     }

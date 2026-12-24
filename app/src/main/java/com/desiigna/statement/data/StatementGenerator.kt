@@ -1,15 +1,5 @@
 package com.desiigna.statement.data
 
-import com.desiigna.statement.data.BANK_TEMPLATES
-import com.desiigna.statement.data.findTemplate
-import com.desiigna.statement.data.incomeTier
-import com.desiigna.statement.data.MerchantsAU
-import com.desiigna.statement.data.NamesAU
-import com.desiigna.statement.data.nextAccountNumber
-import com.desiigna.statement.data.nextAuAddress
-import com.desiigna.statement.data.nextBSB
-import com.desiigna.statement.data.nextCustomerId
-import com.desiigna.statement.data.nextElement
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
@@ -426,17 +416,17 @@ object StatementGenerator {
             random.nextAuAddress(city).substringAfter(",").trim()
         } else details.addressLine2
 
-        val pincode = if (details.pincode.isBlank()) {
+        val postcode = if (details.postcode.isBlank()) {
             LocationsAU.Postcode[city] ?: template.defaultPostcode
-        } else details.pincode
+        } else details.postcode
 
         return details.copy(
             bankTemplateId = template.id,
             accountHolder = holder,
             accountNumber = if (details.accountNumber.isBlank()) random.nextAccountNumber()
             else details.accountNumber,
-            ifsc = if (details.ifsc.isBlank()) random.nextBSB(template.bsbPrefix)
-            else details.ifsc,
+            bsb = if (details.bsb.isBlank()) random.nextBSB(template.bsbPrefix)
+            else details.bsb,
             branch = branch,
             city = city,
             state = state,
@@ -444,7 +434,7 @@ object StatementGenerator {
             else details.customerId,
             addressLine1 = addressLine1,
             addressLine2 = addressLine2,
-            pincode = pincode,
+            postcode = postcode,
         )
     }
     // endregion

@@ -107,11 +107,39 @@ object LocationsAU {
         "Sydney" to "NSW", "Melbourne" to "VIC", "Brisbane" to "QLD",
         "Perth" to "WA", "Adelaide" to "SA", "Hobart" to "TAS",
         "Darwin" to "NT", "Canberra" to "ACT",
+        "Newcastle" to "NSW",
+        "Wollongong" to "NSW",
+        "Forbes" to "NSW",
+        "Lismore" to "NSW",
+        "Tamworth" to "NSW",
+        "Mascot" to "NSW",
+        "Toowoomba" to "QLD",
+        "Atherton" to "QLD",
+        "Geelong" to "VIC",
+        "Ballarat" to "VIC",
+        "Pakenham" to "VIC",
+        "Bendigo" to "VIC",
+        "Launceston" to "TAS",
+        "Bunbury" to "WA",
     )
     val Postcode = mapOf(
         "Sydney" to "2000", "Melbourne" to "3000", "Brisbane" to "4000",
         "Perth" to "6000", "Adelaide" to "5000", "Hobart" to "7000",
         "Darwin" to "0800", "Canberra" to "2600",
+        "Newcastle" to "2300",
+        "Wollongong" to "2500",
+        "Forbes" to "2871",
+        "Lismore" to "2480",
+        "Tamworth" to "2340",
+        "Mascot" to "2020",
+        "Toowoomba" to "4350",
+        "Atherton" to "4883",
+        "Geelong" to "3220",
+        "Ballarat" to "3350",
+        "Pakenham" to "3810",
+        "Bendigo" to "3550",
+        "Launceston" to "7250",
+        "Bunbury" to "6230",
     )
     val Suburbs = mapOf(
         "Sydney" to listOf("Surry Hills", "Bondi", "Newtown", "Manly", "Glebe", "Parramatta", "Paddington", "Randwick", "Chatswood"),
@@ -122,6 +150,20 @@ object LocationsAU {
         "Hobart" to listOf("Sandy Bay", "North Hobart", "Battery Point", "West Hobart", "South Hobart"),
         "Darwin" to listOf("CBD", "Larrakeyah", "Fannie Bay", "Nightcliff", "Palmerston"),
         "Canberra" to listOf("Civic", "Braddon", "Kingston", "Manuka", "Dickson", "Belconnen"),
+        "Newcastle" to listOf("Newcastle West"),
+        "Wollongong" to listOf("North Wollongong"),
+        "Forbes" to listOf("Forbes CBD"),
+        "Lismore" to listOf("North Lismore"),
+        "Tamworth" to listOf("West Tamworth"),
+        "Mascot" to listOf("Mascot CBD"),
+        "Toowoomba" to listOf("South Toowoomba"),
+        "Atherton" to listOf("Atherton CBD"),
+        "Geelong" to listOf("South Geelong"),
+        "Ballarat" to listOf("Ballarat Central"),
+        "Pakenham" to listOf("Pakenham CBD"),
+        "Bendigo" to listOf("Strathfieldsaye"),
+        "Launceston" to listOf("Invermay"),
+        "Bunbury" to listOf("South Bunbury"),
     )
     val RegionalCentres = listOf(
         "Newcastle", "Wollongong", "Coffs Harbour", "Port Macquarie", "Geelong",
@@ -174,7 +216,7 @@ fun Random.nextAuAddress(city: String): String {
     }}, $suburb $state $postcode"
 }
 
-fun Random.nextPincode(): String {
+fun Random.nextPostcode(): String {
     val sb = StringBuilder()
     while (sb.length < 4) sb.append(nextInt(10))
     return sb.toString()
