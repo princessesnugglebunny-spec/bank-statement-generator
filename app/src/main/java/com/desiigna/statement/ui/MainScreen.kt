@@ -1,9 +1,12 @@
 package com.desiigna.statement.ui
 
+import android.net.Uri
+import android.provider.MediaStore
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,6 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.DatePickerDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -22,6 +27,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.windowsizeclass.WindowSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
@@ -51,28 +57,30 @@ import com.desiigna.statement.R
 import com.desiigna.statement.data.AccountDetails
 import com.desiigna.statement.data.BankTemplates.BANK_TEMPLATES
 import com.desiigna.statement.data.BankTemplates.findTemplate
-import com.desiigna.statement.data.StatementGenerator
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFillApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
-    onGenerate: (AccountDetails) -> Unit,
-    onSavePdf: () -> Unit,
+    viewModel: StatementViewModel,
+    onSavePdf: (android.graphics.Bitmap?) -> Unit,
     onShare: () -> Unit,
-    statement: StatementUiState?,
 ) {
     val context = LocalContext.current
     val windowSizeClass = calculateWindowSizeClass(LocalView.current.context)
     val isTablet = windowSizeClass.widthSizeClass == WindowWidthSizeClass.Expanded
 
-    var details by remember { mutableStateOf(AccountDetails.initial()) }
-    var bankId by remember { mutableStateOf(details.bankTemplateId) }
-    var showRandomized by remember { mutableStateOf(true) }
+    val bank = findTemplate(viewModel.details.bankTemplateId)
 
-    // Keep bankId in sync when template changes elsewhere
-    val bank = findTemplate(bankId)
+    // Image picker launcher for logo customization
+    val pickImageLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.GetContent(),
+        onResult = { uri: Uri? ->
+            uri?.let { viewModel.setLogoUri(it) }
+        },
+    )
 
-    val cardWidth = if (isTablet) MaxCardWidthDp else FillMaxWidth
+    // Monthly income input (for magic generator)
+    var monthlyIncome by remember { mutableStateOf("") }
 
     Scaffold(
         modifier = Modifier.fillMaxSize(),
@@ -85,7 +93,7 @@ fun MainScreen(
                 ),
             )
         },
-        contentPadding = PaddingValues(0.dp),
+        contentPadding = androidx.compose.foundation.layout.WindowInsetsInsets(0.dp, 0.dp, 0.dp, 0.dp),
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -94,6 +102,13 @@ fun MainScreen(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(SectionSpacing),
         ) {
+            // ===== Logo customization area =====
+            LogoArea(
+                viewModel = viewModel,
+                bank = bank,
+                onPickImage = { pickImageLauncher.launch("image/*") },
+            )
+
             StatementSurface(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -108,9 +123,8 @@ fun MainScreen(
                     )
                     Spacer(modifier = Modifier.height(TightSpacing))
                     Text(
-                        text = "Create a bank statement with realistic, randomized " +
-                            "transaction data based on real-life patterns. All fields are " +
-                            "customizable.",
+                        text = "Create an Australian bank statement with realistic, " +
+                            "randomized transaction data. All fields are customizable.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = Color(0xFF5B6470),
                     )
@@ -130,13 +144,15 @@ fun MainScreen(
                     ) {
                         items(BANK_TEMPLATES) { template ->
                             FilterChip(
-                                selected = bankId == template.id,
-                                onClick = { bankId = template.id },
+                                selected = viewModel.details.bankTemplateId == template.id,
+                                onClick = {
+                                    viewModel.updateField { it.copy(bankTemplateId = template.id) }
+                                },
                                 label = { Text(template.shortName) },
                                 colors = androidx.compose.material3.FilterChipDefaults.colors(
-                                    containerColor = if (bankId == template.id)
+                                    containerColor = if (viewModel.details.bankTemplateId == template.id)
                                         Color(0xFFFF4D1C) else Color(0xFFEEF2F6),
-                                    labelContentColor = if (bankId == template.id)
+                                    labelContentColor = if (viewModel.details.bankTemplateId == template.id)
                                         Color(0xFFFFFFFF) else Color(0xFF141311),
                                 ),
                             )
@@ -145,63 +161,119 @@ fun MainScreen(
 
                     Spacer(modifier = Modifier.height(SectionSpacing))
 
-                    // Two-column form on wide screens, single column on phones
+                    // ---- Form ----
                     if (isTablet) {
-                        androidx.compose.foundation.layout.Row(
+                        Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(BlockSpacing),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             FormColumn(
                                 modifier = Modifier.weight(1f),
-                                details = details,
+                                viewModel = viewModel,
                                 bank = bank,
-                                onDetailsChange = { details = it },
-                                showRandomized = showRandomized,
-                                onRandomizedChange = { showRandomized = it },
                             )
                             FormColumn(
                                 modifier = Modifier.weight(1f),
-                                details = details,
+                                viewModel = viewModel,
                                 bank = bank,
-                                onDetailsChange = { details = it },
-                                showRandomized = showRandomized,
-                                onRandomizedChange = { showRandomized = it },
                                 secondColumn = true,
                             )
                         }
                     } else {
                         FormColumn(
                             modifier = Modifier.fillMaxWidth(),
-                            details = details,
+                            viewModel = viewModel,
                             bank = bank,
-                            onDetailsChange = { details = it },
-                            showRandomized = showRandomized,
-                            onRandomizedChange = { showRandomized = it },
                         )
                         FormColumn(
                             modifier = Modifier.fillMaxWidth(),
-                            details = details,
+                            viewModel = viewModel,
                             bank = bank,
-                            onDetailsChange = { details = it },
-                            showRandomized = showRandomized,
-                            onRandomizedChange = { showRandomized = it },
                             secondColumn = true,
                         )
                     }
 
+                    // ---- Bank error ----
+                    viewModel.bankError?.let { error ->
+                        Text(
+                            text = error,
+                            style = MaterialTheme.typography.bodyLarge,
+                            color = Color(0xFFB3261E),
+                        )
+                        Spacer(modifier = Modifier.height(TightSpacing))
+                    }
+
+                    // ---- Monthly income + magic button ----
+                    Text(
+                        text = stringResource(R.string.magic_income_generator),
+                        style = TextStyle(
+                            fontSize = 11.sp, fontWeight = FontWeight(500),
+                            letterSpacing = 0.5.sp, color = Color(0xFF5B6470),
+                        ),
+                    )
+                    Spacer(modifier = Modifier.height(TightSpacing))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(TightSpacing),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            value = monthlyIncome,
+                            onValueChange = { monthlyIncome = it },
+                            label = { Text(stringResource(R.string.monthly_income_label)) },
+                            placeholder = { Text(stringResource(R.string.monthly_income_placeholder)) },
+                            modifier = Modifier.weight(1f).height(48.dp),
+                            textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                unfocusedContainerColor = Color(0xFFEEF2F6),
+                                focusedContainerColor = Color(0xFFFFFFFF),
+                            ),
+                            keyboardOptions = KeyboardOptions(
+                                keyboardType = KeyboardType.Number,
+                                decimal = true,
+                                imeAction = ImeAction.Done,
+                            ),
+                        )
+                        FilledButton(
+                            modifier = Modifier.height(48.dp),
+                            onClick = {
+                                val income = monthlyIncome.toDoubleOrNull()
+                                if (income != null && income > 0) {
+                                    viewModel.generateFromMonthlyIncome(income)
+                                }
+                            },
+                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                                containerColor = Color(0x007D44),
+                                contentColor = Color(0xFFFFFFFF),
+                            ),
+                        ) {
+                            Icon(
+                                imageVector = androidx.compose.material3.Icons.Default.AutoAwesome,
+                                contentDescription = null,
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = stringResource(R.string.generate_from_income),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = Color(0xFFFFFFFF),
+                            )
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(SectionSpacing))
 
+                    // ---- Main generate button ----
                     FilledButton(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(48.dp)
-                            .clickable { onGenerate(details) },
+                            .clickable { viewModel.generate() },
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFFF4D1C),
                             contentColor = Color(0xFFFFFFFF),
                         ),
-                        enabled = statement == null || statement.isLoaded,
+                        enabled = viewModel.uiState !is StatementViewModel.StatementUiState.Loading,
                     ) {
                         Icon(
                             imageVector = androidx.compose.material3.Icons.Default.PictureAsPdf,
@@ -210,8 +282,9 @@ fun MainScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = if (statement == null) stringResource(R.string.generate)
-                            else stringResource(R.string.regenerate),
+                            text = if (viewModel.uiState is StatementViewModel.StatementUiState.Success)
+                                stringResource(R.string.regenerate)
+                            else stringResource(R.string.generate),
                             style = MaterialTheme.typography.labelLarge,
                             color = Color(0xFFFFFFFF),
                         )
@@ -219,25 +292,96 @@ fun MainScreen(
                 }
             }
 
-            statement?.let { state ->
-                when (state) {
-                    is StatementUiState.Loading -> {
-                        LoadingState()
-                    }
-                    is StatementUiState.Error -> {
-                        ErrorState(message = state.message, onRetry = {
-                            onGenerate(details)
-                        })
-                    }
-                    is StatementUiState.Success -> {
-                        StatementPreview(
-                            statement = state.statement,
-                            onSavePdf = onSavePdf,
-                            onShare = onShare,
-                            onRegenerate = { onGenerate(details) },
-                        )
-                    }
+            // ===== Statement results =====
+            when (val state = viewModel.uiState) {
+                is StatementViewModel.StatementUiState.Loading -> {
+                    LoadingState()
                 }
+                is StatementViewModel.StatementUiState.Error -> {
+                    ErrorState(message = state.message, onRetry = { viewModel.generate() })
+                }
+                is StatementViewModel.StatementUiState.Success -> {
+                    StatementPreview(
+                        statement = state.statement,
+                        onSavePdf = { onSavePdf(viewModel.logoUri?.let { loadBitmap(context, it) }) },
+                        onShare = onShare,
+                        onRegenerate = { viewModel.regenerate() },
+                    )
+                }
+                StatementViewModel.StatementUiState.Empty -> {
+                    EmptyState()
+                }
+            }
+        }
+    }
+}
+
+/** Loads a Bitmap from a content URI. Returns null on failure. */
+private fun loadBitmap(context: android.content.Context, uri: Uri): android.graphics.Bitmap? {
+    return try {
+        MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
+    } catch (e: Exception) {
+        null
+    }
+}
+
+@Composable
+private fun LogoArea(
+    viewModel: StatementViewModel,
+    bank: com.desiigna.statement.data.BankTemplate,
+    onPickImage: () -> Unit,
+) {
+    val hasCustomLogo = viewModel.logoUri != null
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp)
+            .clickable { onPickImage() },
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Logo placeholder / custom image
+            if (hasCustomLogo) {
+                // Custom logo shown as a small preview; actual bitmap passed to PDF at save time
+                Icon(
+                    imageVector = androidx.compose.material3.Icons.Default.Image,
+                    contentDescription = "Custom logo uploaded",
+                    tint = Color(0xFFFF4D1C),
+                    modifier = Modifier.size(32.dp),
+                )
+            } else {
+                Icon(
+                    imageVector = androidx.compose.material3.Icons.Default.Business,
+                    contentDescription = "Bank logo",
+                    tint = Color(0xFFFF4D1C),
+                    modifier = Modifier.size(32.dp),
+                )
+            }
+            Spacer(modifier = Modifier.width(12.dp))
+            Column {
+                Text(
+                    text = bank.name,
+                    style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight(700), color = Color(0xFF141311)),
+                )
+                Text(
+                    text = bank.shortName,
+                    style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(500), color = Color(0xFF5B6470)),
+                )
+            }
+            Spacer(modifier = Modifier.width(8.dp))
+            Column(modifier = Modifier.fillMaxWidth(0.2f)) {
+                Text(
+                    text = if (hasCustomLogo) stringResource(R.string.custom_logo_uploaded) else stringResource(R.string.tap_to_upload_logo),
+                    style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(500), color = Color(0xFF007D44)),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                )
+                Text(
+                    text = bank.bsbPrefix.replace(Regex("(\\d{3})(\\d{3})"), "$1-$2"),
+                    style = TextStyle(fontSize = 11.sp, color = Color(0xFF5B6470)),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                )
             }
         }
     }
@@ -246,23 +390,19 @@ fun MainScreen(
 @Composable
 private fun FormColumn(
     modifier: Modifier,
-    details: AccountDetails,
+    viewModel: StatementViewModel,
     bank: com.desiigna.statement.data.BankTemplate,
-    onDetailsChange: (AccountDetails) -> Unit,
-    showRandomized: Boolean,
-    onRandomizedChange: (Boolean) -> Unit,
     secondColumn: Boolean = false,
 ) {
-    val ctx = LocalContext.current
     Column(
         modifier = modifier,
         verticalArrangement = Arrangement.spacedBy(BlockSpacing),
     ) {
         if (!secondColumn) {
             OutlinedTextField(
-                value = details.accountHolder,
+                value = viewModel.details.accountHolder,
                 onValueChange = {
-                    onDetailsChange(details.copy(accountHolder = it))
+                    viewModel.updateField { it.copy(accountHolder = it) }
                 },
                 label = { Text(stringResource(R.string.account_holder)) },
                 placeholder = { Text(stringResource(R.string.placeholder_name)) },
@@ -285,9 +425,9 @@ private fun FormColumn(
         }
 
         OutlinedTextField(
-            value = details.accountNumber,
+            value = viewModel.details.accountNumber,
             onValueChange = {
-                onDetailsChange(details.copy(accountNumber = it))
+                viewModel.updateField { it.copy(accountNumber = it) }
             },
             label = { Text(stringResource(R.string.account_number)) },
             placeholder = { Text(stringResource(R.string.placeholder_account)) },
@@ -310,12 +450,12 @@ private fun FormColumn(
         )
 
         OutlinedTextField(
-            value = details.ifsc,
+            value = viewModel.details.ifsc,
             onValueChange = {
-                onDetailsChange(details.copy(ifsc = it.uppercase()))
+                viewModel.updateField { it.copy(ifsc = it.uppercase()) }
             },
-            label = { Text(stringResource(R.string.ifsc)) },
-            placeholder = { Text(stringResource(R.string.placeholder_ifsc)) },
+            label = { Text(stringResource(R.string.bsb_code)) },
+            placeholder = { Text(stringResource(R.string.bsb_placeholder)) },
             leadingIcon = {
                 androidx.compose.material3.Icon(
                     imageVector = androidx.compose.material3.Icons.Default.Label,
@@ -335,9 +475,9 @@ private fun FormColumn(
         )
 
         OutlinedTextField(
-            value = details.branch,
+            value = viewModel.details.branch,
             onValueChange = {
-                onDetailsChange(details.copy(branch = it))
+                viewModel.updateField { it.copy(branch = it) }
             },
             label = { Text(stringResource(R.string.branch)) },
             modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -350,9 +490,9 @@ private fun FormColumn(
         )
 
         OutlinedTextField(
-            value = details.customerId,
+            value = viewModel.details.customerId,
             onValueChange = {
-                onDetailsChange(details.copy(customerId = it))
+                viewModel.updateField { it.copy(customerId = it) }
             },
             label = { Text(stringResource(R.string.customer_id)) },
             modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -364,30 +504,11 @@ private fun FormColumn(
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
         )
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Switch(
-                checked = showRandomized,
-                onCheckedChange = onRandomizedChange,
-                colors = androidx.compose.material3.SwitchDefaults.colors(
-                    checkedTrackColor = Color(0xFFFF4D1C),
-                    uncheckedTrackColor = Color(0xFFC9D1DE),
-                ),
-            )
-            Text(
-                text = "Randomize data",
-                style = MaterialTheme.typography.bodyLarge,
-                color = Color(0xFF141311),
-            )
-        }
-
         if (secondColumn) {
             OutlinedTextField(
-                value = details.addressLine1,
+                value = viewModel.details.addressLine1,
                 onValueChange = {
-                    onDetailsChange(details.copy(addressLine1 = it))
+                    viewModel.updateField { it.copy(addressLine1 = it) }
                 },
                 label = { Text(stringResource(R.string.address_line1)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -399,9 +520,9 @@ private fun FormColumn(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             )
             OutlinedTextField(
-                value = details.addressLine2,
+                value = viewModel.details.addressLine2,
                 onValueChange = {
-                    onDetailsChange(details.copy(addressLine2 = it))
+                    viewModel.updateField { it.copy(addressLine2 = it) }
                 },
                 label = { Text(stringResource(R.string.address_line2)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -418,9 +539,9 @@ private fun FormColumn(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 OutlinedTextField(
-                    value = details.city,
+                    value = viewModel.details.city,
                     onValueChange = {
-                        onDetailsChange(details.copy(city = it))
+                        viewModel.updateField { it.copy(city = it) }
                     },
                     label = { Text(stringResource(R.string.city)) },
                     modifier = Modifier.weight(1f).height(48.dp),
@@ -432,9 +553,9 @@ private fun FormColumn(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 )
                 OutlinedTextField(
-                    value = details.state,
+                    value = viewModel.details.state,
                     onValueChange = {
-                        onDetailsChange(details.copy(state = it))
+                        viewModel.updateField { it.copy(state = it) }
                     },
                     label = { Text(stringResource(R.string.state)) },
                     modifier = Modifier.weight(1f).height(48.dp),
@@ -447,9 +568,9 @@ private fun FormColumn(
                 )
             }
             OutlinedTextField(
-                value = details.pincode,
+                value = viewModel.details.pincode,
                 onValueChange = {
-                    onDetailsChange(details.copy(pincode = it))
+                    viewModel.updateField { it.copy(pincode = it) }
                 },
                 label = { Text(stringResource(R.string.pincode)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -466,9 +587,9 @@ private fun FormColumn(
             )
         } else {
             OutlinedTextField(
-                value = details.addressLine1,
+                value = viewModel.details.addressLine1,
                 onValueChange = {
-                    onDetailsChange(details.copy(addressLine1 = it))
+                    viewModel.updateField { it.copy(addressLine1 = it) }
                 },
                 label = { Text(stringResource(R.string.address_line1)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -480,9 +601,9 @@ private fun FormColumn(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
             )
             OutlinedTextField(
-                value = details.addressLine2,
+                value = viewModel.details.addressLine2,
                 onValueChange = {
-                    onDetailsChange(details.copy(addressLine2 = it))
+                    viewModel.updateField { it.copy(addressLine2 = it) }
                 },
                 label = { Text(stringResource(R.string.address_line2)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -499,9 +620,9 @@ private fun FormColumn(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 OutlinedTextField(
-                    value = details.city,
+                    value = viewModel.details.city,
                     onValueChange = {
-                        onDetailsChange(details.copy(city = it))
+                        viewModel.updateField { it.copy(city = it) }
                     },
                     label = { Text(stringResource(R.string.city)) },
                     modifier = Modifier.weight(1f).height(48.dp),
@@ -513,9 +634,9 @@ private fun FormColumn(
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 )
                 OutlinedTextField(
-                    value = details.state,
+                    value = viewModel.details.state,
                     onValueChange = {
-                        onDetailsChange(details.copy(state = it))
+                        viewModel.updateField { it.copy(state = it) }
                     },
                     label = { Text(stringResource(R.string.state)) },
                     modifier = Modifier.weight(1f).height(48.dp),
@@ -528,9 +649,9 @@ private fun FormColumn(
                 )
             }
             OutlinedTextField(
-                value = details.pincode,
+                value = viewModel.details.pincode,
                 onValueChange = {
-                    onDetailsChange(details.copy(pincode = it))
+                    viewModel.updateField { it.copy(pincode = it) }
                 },
                 label = { Text(stringResource(R.string.pincode)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -547,41 +668,83 @@ private fun FormColumn(
             )
         }
 
-        OutlinedTextField(
-            value = details.openingBalance.toString(),
-            onValueChange = {
-                val cleaned = it.replace(",", "").replace("$", "").replace("₹", "").trim()
-                val parsed = cleaned.toDoubleOrNull()
-                onDetailsChange(details.copy(openingBalance = parsed ?: 0.0))
-            },
-            label = { Text(stringResource(R.string.opening_balance)) },
-            placeholder = { Text(stringResource(R.string.placeholder_balance)) },
-            leadingIcon = {
-                androidx.compose.material3.Icon(
-                    imageVector = androidx.compose.material3.Icons.Default.AttachMoney,
-                    contentDescription = null,
-                )
-            },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = Color(0xFFEEF2F6),
-                focusedContainerColor = Color(0xFFFFFFFF),
-            ),
-            keyboardOptions = KeyboardOptions(
-                keyboardType = KeyboardType.Number,
-                decimal = true,
-                imeAction = ImeAction.Done,
+        // Statement period with date pickers
+        Text(
+            text = stringResource(R.string.statement_period),
+            style = TextStyle(
+                fontSize = 11.sp, fontWeight = FontWeight(500),
+                letterSpacing = 0.5.sp, color = Color(0xFF5B6470),
             ),
         )
+        Spacer(modifier = Modifier.height(TightSpacing))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(TightSpacing),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            OutlinedTextField(
+                value = viewModel.details.fromDate,
+                onValueChange = {
+                    viewModel.updateField { it.copy(fromDate = it) }
+                },
+                label = { Text(stringResource(R.string.from_date)) },
+                modifier = Modifier.weight(1f).height(48.dp),
+                textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = Color(0xFFEEF2F6),
+                    focusedContainerColor = Color(0xFFFFFFFF),
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+            )
+            OutlinedTextField(
+                value = viewModel.details.toDate,
+                onValueChange = {
+                    viewModel.updateField { it.copy(toDate = it) }
+                },
+                label = { Text(stringResource(R.string.to_date)) },
+                modifier = Modifier.weight(1f).height(48.dp),
+                textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = Color(0xFFEEF2F6),
+                    focusedContainerColor = Color(0xFFFFFFFF),
+                ),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+            )
+        }
+
+        OpeningBalanceField(viewModel)
     }
 }
 
-private sealed interface StatementUiState {
-    val isLoaded: Boolean get() = this is StatementUiState.Success
-    object Loading : StatementUiState
-    data class Error(val message: String) : StatementUiState
-    data class Success(val statement: com.desiigna.statement.data.Statement) : StatementUiState
+@Composable
+private fun OpeningBalanceField(viewModel: StatementViewModel) {
+    OutlinedTextField(
+        value = viewModel.details.openingBalance.toString(),
+        onValueChange = {
+            val cleaned = it.replace(",", "").replace("$", "").replace("₹", "").trim()
+            val parsed = cleaned.toDoubleOrNull()
+            viewModel.updateField { it.copy(openingBalance = parsed ?: 0.0) }
+        },
+        label = { Text(stringResource(R.string.opening_balance)) },
+        placeholder = { Text(stringResource(R.string.placeholder_balance)) },
+        leadingIcon = {
+            androidx.compose.material3.Icon(
+                imageVector = androidx.compose.material3.Icons.Default.AttachMoney,
+                contentDescription = null,
+            )
+        },
+        modifier = Modifier.fillMaxWidth().height(48.dp),
+        textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = Color(0xFFEEF2F6),
+            focusedContainerColor = Color(0xFFFFFFFF),
+        ),
+        keyboardOptions = KeyboardOptions(
+            keyboardType = KeyboardType.Number,
+            decimal = true,
+            imeAction = ImeAction.Done,
+        ),
+    )
 }
 
 @Composable

@@ -3,6 +3,7 @@ package com.desiigna.statement.pdf
 import android.app.Activity
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -11,6 +12,7 @@ import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.net.Uri
 import android.os.Environment
+import android.provider.MediaStore
 import androidx.core.content.FileProvider
 import com.desiigna.statement.R
 import com.desiigna.statement.data.Statement
@@ -33,8 +35,16 @@ object StatementPdfRenderer {
     /**
      * Renders the statement to a PDF file and returns a content URI for sharing.
      * Caller must hold storage permission (SDK <= 32) or target scoped storage.
+     *
+     * @param logoBitmap optional user-uploaded logo to draw in the header band.
+     *                   When null, a stylized text wordmark is drawn instead.
      */
-    fun renderToFile(context: Context, statement: Statement, file: File): Uri {
+    fun renderToFile(
+        context: Context,
+        statement: Statement,
+        file: File,
+        logoBitmap: Bitmap? = null,
+    ): Uri {
         val document = PdfDocument()
         try {
             val pageInfo = PdfDocument.PageInfo.Builder(
@@ -43,7 +53,7 @@ object StatementPdfRenderer {
             val page = document.startPage(pageInfo)
             val canvas = page.canvas
 
-            drawStatement(canvas, statement)
+            drawStatement(canvas, statement, logoBitmap)
 
             document.finishPage(page)
 
@@ -69,12 +79,12 @@ object StatementPdfRenderer {
     }
 
     /** Convenience: render to the app's external cache dir and return a URI. */
-    fun render(context: Context, statement: Statement): Uri {
+    fun render(context: Context, statement: Statement, logoBitmap: Bitmap? = null): Uri {
         val file = File(
             context.externalCacheDir ?: context.cacheDir,
             "statement_${statement.details.accountNumber}_${System.currentTimeMillis()}.pdf",
         )
-        return renderToFile(context, statement, file)
+        return renderToFile(context, statement, file, logoBitmap)
     }
 
     private fun totalPages(statement: Statement): Int {
@@ -83,27 +93,36 @@ object StatementPdfRenderer {
             (statement.transactions.size + perPage - 1) / perPage
     }
 
-    private fun drawStatement(canvas: Canvas, statement: Statement) {
+    private fun drawStatement(canvas: Canvas, statement: Statement, logoBitmap: Bitmap? = null) {
         val d = statement.details
 
         // Header band (dark)
         val bandPaint = Paint().apply { color = Ink }
         canvas.drawRect(0f, 0f, PAGE_WIDTH, 96f, bandPaint)
 
-        // Bank wordmark
-        val bankPaint = Paint().apply {
-            color = Ember
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            textSize = 18f
+        // Bank logo: user-uploaded bitmap takes priority, else stylized text
+        if (logoBitmap != null) {
+            val logoWidth = 56f
+            val scale = logoWidth / logoBitmap.width
+            val logoHeight = logoBitmap.height * scale
+            val dstRect = RectF(PAGE_MARGIN, 18f, PAGE_MARGIN + logoWidth, 18f + logoHeight)
+            canvas.drawBitmap(logoBitmap, null, dstRect, Paint())
+        } else {
+            // Bank wordmark (stylized fallback)
+            val bankPaint = Paint().apply {
+                color = Ember
+                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+                textSize = 18f
+            }
+            canvas.drawText(d.bankTemplateId.uppercase(), PAGE_MARGIN, 32f, bankPaint)
         }
-        canvas.drawText(d.bankTemplateId.uppercase(), PAGE_MARGIN, 32f, bankPaint)
 
         val labelPaint = Paint().apply {
             color = Color.parseColor("#C9D1DE")
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
             textSize = 10f
         }
-        canvas.drawText("Passbook", PAGE_MARGIN + 5f, 46f, labelPaint)
+        canvas.drawText("Passbook", PAGE_MARGIN + (if (logoBitmap != null) 60f else 5f), 46f, labelPaint)
 
         // Title
         val titlePaint = Paint().apply {
@@ -157,14 +176,8 @@ object StatementPdfRenderer {
         y += 10f
         drawTotals(canvas, statement, y)
 
-        // Page number
-        val pageNumPaint = Paint().apply {
-            color = Slate600
-            textSize = 9f
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-        }
-        canvas.drawText("Page 1 of ${totalPages(statement)}",
-            PAGE_WIDTH - PAGE_MARGIN - 60f, PAGE_HEIGHT - PAGE_MARGIN + 10f, pageNumPaint)
+        // Page footer with disclaimer
+        drawPageFooter(canvas, 1, totalPages(statement))
     }
 
     private fun drawOverflowPage(canvas: Canvas, statement: Statement, pageIndex: Int, total: Int) {
@@ -180,13 +193,29 @@ object StatementPdfRenderer {
         y += 10f
         drawTotals(canvas, statement, y)
 
-        val pageNumPaint = Paint().apply {
+        // Page footer with disclaimer
+        drawPageFooter(canvas, pageIndex, total)
+    }
+
+    /** Draws page number + disclaimer footer on every page. */
+    private fun drawPageFooter(canvas: Canvas, pageIndex: Int, totalPages: Int) {
+        val footerPaint = Paint().apply {
             color = Slate600
-            textSize = 9f
+            textSize = 8f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
-        canvas.drawText("Page $pageIndex of $total",
-            PAGE_WIDTH - PAGE_MARGIN - 60f, PAGE_HEIGHT - PAGE_MARGIN + 10f, pageNumPaint)
+        canvas.drawText(
+            "Page $pageIndex of $totalPages",
+            PAGE_MARGIN,
+            PAGE_HEIGHT - 30f,
+            footerPaint,
+        )
+        canvas.drawText(
+            "Generated statement — synthetic data, not an official bank record.",
+            PAGE_WIDTH - PAGE_MARGIN - 220f,
+            PAGE_HEIGHT - 30f,
+            footerPaint,
+        )
     }
 
     private fun drawDetailGrid(canvas: Canvas, statement: Statement, startY: Float): Float {

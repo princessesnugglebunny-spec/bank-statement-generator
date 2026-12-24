@@ -3,35 +3,155 @@ package com.desiigna.statement.data
 import kotlin.random.Random
 
 /**
- * Realistic data pools for generating legitimate-looking bank statement data.
+ * Australian-only data pools for generating legitimate-looking bank statement data.
  * All names, merchants and locations are synthetic composites — no real
- * person's data, no real account numbers. Amounts are two-decimal values in the
- * statement's currency.
+ * person's data, no real account numbers. Amounts are two-decimal AUD values.
+ *
+ * Merchants are ranked by income tier: higher income tiers unlock higher-class
+ * businesses, so a user entering a large monthly income is more likely to see
+ * premium merchants on the generated statement.
  */
 
-// ============ Shared ============
+// ============ Merchant pools ranked by income tier ============
 
-object Descriptors {
-    val Debit = listOf(
-        "UPI-Payment to Merchant", "POS Purchase", "ATM Withdrawal",
-        "NEFT Transfer Out", "IMPS Payment", "EMI Deduction",
-        "Debit Card Renewal", "SMS Alert Charges", "ATM Service Tax",
+object MerchantsAU {
+    /** Budget / discount merchants — most common for lower income tiers. */
+    val Low = listOf(
+        "WOOLWORTHS", "COLES", "ALDI STORES", "KMART", "TARGET AUSTRALIA",
+        "BIG W", "THE REJECT SHOP", "DAISO", "MCDONALD'S", "KFC",
+        "SUBWAY", "DOMINO'S PIZZA", "HUNGRY JACK'S", "RED ROOSTER",
+        "SHELL", "CALTEX", "BP", "7-ELEVEN", "CHEMIST WAREHOUSE",
+        "PRICELINE PHARMACY", "AUSTRALIA POST", "UBER", "OLA",
+        "OPAL TRANSPORT", "MYKI TRANSPORT", "GO CARD",
     )
-    val Credit = listOf(
-        "UPI Credit", "NEFT Salary Credit", "IMPS Credit", "Refund Processed",
-        "Interest Credit", "Cashback Credit", "Dividend Credit",
+
+    /** Mid-market merchants — unlocked at Medium tier and above. */
+    val Medium = listOf(
+        "JB HI-FI", "OFFICEWORKS", "BUNNINGS WAREHOUSE", "DAN MURPHY'S",
+        "IKEA", "HARVEY NORMAN", "SPOTLIGHT", "REPCO", "SUPERCHEAP AUTO",
+        "TELSTRA", "OPTUS", "VODAFONE", "ORIGIN ENERGY", "AGL ENERGY",
+        "ENERGYAUSTRALIA", "SYDNEY WATER", "NETFLIX", "STAN", "BINGE",
+        "SPOTIFY", "APPLE MUSIC", "ANYTIME FITNESS", "GOODLIFE HEALTH CLUBS",
+        "NRMA INSURANCE", "RACV INSURANCE", "MEDIBANK", "BUPA",
+        "COUNTRY ROAD", "DAVID JONES",
+    )
+
+    /** Premium merchants — unlocked at High tier and above. */
+    val High = listOf(
+        "DAVID JONES", "MYER", "COUNTRY ROAD", "WITCHERY", "SPORTSBET",
+        "TAB", "CROWN CASINO", "QANTAS", "VIRGIN AUSTRALIA", "UBER EATS",
+        "DELIVEROO", "MENULOG", "PRIVATE SCHOOL FEES", "CHILDCARE CENTRE",
+        "DENTAL CLINIC", "OPTOMETRIST", "ACCOUNTANT", "FLIGHT CENTRE",
+        "WEBJET", "BOOKING.COM",
+    )
+
+    /** Luxury merchants — unlocked at Premium tier only. */
+    val Premium = listOf(
+        "PORSCHE CENTRE", "MERCEDES-BENZ", "BMW", "LEXUS", "COMMSEC",
+        "SELFWEALTH", "PRIVATE HEALTH INSURANCE", "INTERNATIONAL TRAVEL",
+        "CRUISE LINES", "QUAY RESTAURANT", "TETSUYA'S", "ATTICA",
+        "CHARITY DONATION", "FINANCIAL PLANNER", "PRIVATE BANKING",
+        "JEWELLERY STORE", "REAL ESTATE AGENT", "AUCTION HOUSE",
+        "YACHT CLUB", "GOLF CLUB MEMBERSHIP",
+    )
+
+    /**
+     * Returns the merchant pool appropriate for the given monthly income.
+     * Higher tiers include lower-tier merchants too (people still shop at
+     * Woolworths regardless of income), weighted so premium merchants appear
+     * more often as income rises.
+     */
+    fun forIncome(monthlyIncome: Double, random: Random): List<String> {
+        val tier = when {
+            monthlyIncome < 4000 -> IncomeTier.Low
+            monthlyIncome < 8000 -> IncomeTier.Medium
+            monthlyIncome < 15000 -> IncomeTier.High
+            else -> IncomeTier.Premium
+        }
+        return when (tier) {
+            IncomeTier.Low -> Low
+            IncomeTier.Medium -> (Low + Medium)
+            IncomeTier.High -> (Low + Medium + High)
+            IncomeTier.Premium -> (Low + Medium + High + Premium)
+        }
+    }
+}
+
+// ============ Names ============
+
+object NamesAU {
+    val First = listOf(
+        "Oliver", "Jack", "William", "Noah", "James", "Thomas", "Lucas", "Leo",
+        "Olivia", "Charlotte", "Ava", "Isabella", "Mia", "Amelia", "Harper",
+        "Sophia", "Ella", "Grace", "Chloe", "Lily", "Henry", "Oscar", "Hugo",
+        "Charlie", "Theodore", "Ava", "Mia", "Oliver", "William", "Noah",
+        "Sophie", "Emily", "Ella", "Hannah", "Ruby", "Zoe", "Mila", "Aria",
+        "Elijah", "Isaac", "Jacob", "Ethan", "Mason", "Liam", "Alexander",
+        "Isla", "Poppy", "Audrey", "Ivy", "Willow", "Daisy", "Ruby", "Alice",
+    )
+    val Last = listOf(
+        "Smith", "Jones", "Williams", "Brown", "Taylor", "Johnson", "White",
+        "Martin", "Anderson", "Thompson", "Nguyen", "Miller", "Wilson",
+        "Roberts", "Lewis", "Cook", "Hill", "Scott", "Green", "Adams", "Baker",
+        "Nelson", "Carter", "Mitchell", "Perez", "Campbell", "Edwards",
+        "Collins", "Stewart", "Sanchez", "Morris", "Rogers", "Reed", "Morgan",
+        "Bell", "Murphy", "Bailey", "Rivera", "Cooper", "Richardson", "Cox",
+        "Howard", "Ward", "Torres", "Peterson", "Gray", "Ramirez", "James",
+        "Watson", "Brooks", "Kelly", "Price", "Bennett", "Wood", "Barnes",
+        "Ross", "Henderson", "Coleman", "Jenkins", "Perry", "Powell",
     )
 }
+
+// ============ Locations: suburbs + postcodes for all states/territories ============
+
+object LocationsAU {
+    val CityState = mapOf(
+        "Sydney" to "NSW", "Melbourne" to "VIC", "Brisbane" to "QLD",
+        "Perth" to "WA", "Adelaide" to "SA", "Hobart" to "TAS",
+        "Darwin" to "NT", "Canberra" to "ACT",
+    )
+    val Postcode = mapOf(
+        "Sydney" to "2000", "Melbourne" to "3000", "Brisbane" to "4000",
+        "Perth" to "6000", "Adelaide" to "5000", "Hobart" to "7000",
+        "Darwin" to "0800", "Canberra" to "2600",
+    )
+    val Suburbs = mapOf(
+        "Sydney" to listOf("Surry Hills", "Bondi", "Newtown", "Manly", "Glebe", "Parramatta", "Paddington", "Randwick", "Chatswood"),
+        "Melbourne" to listOf("Fitzroy", "St Kilda", "Carlton", "Richmond", "South Yarra", "Brunswick", "Footscray", "Carlton North"),
+        "Brisbane" to listOf("Fortitude Valley", "West End", "New Farm", "Paddington", "Kangaroo Point", "South Brisbane", "Newstead"),
+        "Perth" to listOf("Northbridge", "Subiaco", "Fremantle", "Leederville", "Mount Lawley", "Joondalup"),
+        "Adelaide" to listOf("North Adelaide", "Glenelg", "Norwood", "Prospect", "Unley", "Port Adelaide"),
+        "Hobart" to listOf("Sandy Bay", "North Hobart", "Battery Point", "West Hobart", "South Hobart"),
+        "Darwin" to listOf("CBD", "Larrakeyah", "Fannie Bay", "Nightcliff", "Palmerston"),
+        "Canberra" to listOf("Civic", "Braddon", "Kingston", "Manuka", "Dickson", "Belconnen"),
+    )
+    val RegionalCentres = listOf(
+        "Newcastle", "Wollongong", "Coffs Harbour", "Port Macquarie", "Geelong",
+        "Ballarat", "Bendigo", "Mildura", "Gold Coast", "Cairns", "Townsville",
+        "Toowoomba", "Joondalup", "Mandurah", "Bunbury", "Broome", "Port Lincoln",
+        "Mount Gambier", "Whyalla", "Launceston", "Devonport", "Burnie",
+        "Alice Springs", "Katherine", "Nhulunbuy",
+    )
+}
+
+// ============ Random helpers ============
 
 fun Random.nextElement(list: List<String>): String = list[nextInt(list.size)]
 
 fun Random.nextAmount(min: Int = 50, max: Int = 15000): Double {
     val whole = nextInt(max - min) + min
-    val paise = nextInt(100)
-    return (whole + paise / 100.0)
+    val cents = nextInt(100)
+    return (whole + cents / 100.0)
 }
 
-fun Random.nextPincode(): String {
+fun Random.nextBSB(prefix: String): String {
+    val sb = StringBuilder(prefix)
+    while (sb.length < 6) sb.append(nextInt(10))
+    // BSB format: XXX-XXX
+    return sb.substring(0, 3) + "-" + sb.substring(3, 6)
+}
+
+fun Random.nextAccountNumber(): String {
     val sb = StringBuilder()
     while (sb.length < 6) sb.append(nextInt(10))
     return sb.toString()
@@ -41,139 +161,6 @@ fun Random.nextCustomerId(length: Int = 9): String {
     val sb = StringBuilder("C")
     while (sb.length < length) sb.append(nextInt(10))
     return sb.toString()
-}
-
-// ============ India ============
-
-object MerchantsIN {
-    val UPI = listOf(
-        "SWIGGY INSTAMART", "ZEATO FOOD", "AMAZON PAY", "FLIPKART MARKET",
-        "MYNTRA FASHION", "UBER INDIA", "OLA CABS", "NETFLIX SUBSCRIPTION",
-        "SPOTIFY PREMIUM", "SWIGGY GENIE", "DUNZO", "BIGBASKET",
-    )
-    val POS = listOf(
-        "RELIANCE FRESH", "DMART", "VIJAY SALES", "RELIANCE DIGITAL",
-        "FOODHALL", "NATURES BASKET",
-    )
-    val ATM = listOf("ATM WITHDRAWAL", "ATM CASH", "SELF WITHDRAWAL")
-    val NEFT = listOf(
-        "NEFT CR-RENT PAYMENT", "NEFT CR-SALARY CREDIT",
-        "NEFT DR-CREDIT CARD", "NEFT DR-LOAN EMI",
-    )
-    val IMPS = listOf(
-        "IMPS CR-FRIEND TRANSFER", "IMPS DR-RENT PAYMENT",
-        "IMPS DR-ELECTRICITY BILL", "IMPS CR-REFUND",
-    )
-}
-
-object LocationsIN {
-    val Cities = listOf("Mumbai", "Delhi", "Bengaluru", "Chennai", "Hyderabad",
-        "Pune", "Kolkata", "Ahmedabad", "Jaipur", "Lucknow")
-    val States = listOf("Maharashtra", "Delhi", "Karnataka", "Tamil Nadu",
-        "Telangana", "West Bengal", "Gujarat", "Rajasthan", "Uttar Pradesh")
-    val Areas = listOf("Andheri", "Bandra", "Connaught Place", "Indiranagar",
-        "T Nagar", "Jubilee Hills", "Salt Lake", "Navrangpura", "C Scheme",
-        "Hazratganj")
-}
-
-object NamesIN {
-    val First = listOf("Aarav", "Vihaan", "Sai", "Arjun", "Anaya", "Diya",
-        "Ishaan", "Kavya", "Rohan", "Sanya", "Advait", "Myra", "Krish",
-        "Aisha", "Dev", "Neha", "Rahul", "Pooja", "Karan", "Sneha")
-    val Last = listOf("Sharma", "Patel", "Reddy", "Nair", "Singh", "Kumar",
-        "Gupta", "Joshi", "Iyer", "Desai", "Agarwal", "Menon", "Rao",
-        "Chopra", "Malhotra", "Verma", "Yadav", "Das", "Ghosh", "Banerjee")
-}
-
-// ============ Australia ============
-
-object MerchantsAU {
-    val EFTPOS = listOf(
-        "WOOLWORTHS", "COLES", "ALDI STORES", "BUNNINGS WAREHOUSE",
-        "JB HI-FI", "KMART", "TARGET AUSTRALIA", "DAN MURPHY'S",
-        "CHEMIST WAREHOUSE", "OFFICEWORKS", "IKEA AUSTRALIA",
-    )
-    val Osko = listOf(
-        "OSKO-CAFE", "OSKO-SUBSCRIPTION", "OSKO-RENT", "OSKO-UTILITIES",
-        "OSKO-GROCERIES", "OSKO-TRANSPORT",
-    )
-    val PayID = listOf(
-        "PAYID-FRIEND", "PAYID-FAMILY", "PAYID-RENT REFUND",
-    )
-    val ATM = listOf(
-        "ATM WITHDRAWAL", "ATM CASH OUT", "SELF WITHDRAWAL",
-    )
-    val BPAY = listOf(
-        "BPAY-ELECTRICITY", "BPAY-WATER RATES", "BPAY-INTERNET",
-        "BPAY-INSURANCE", "BPAY-REGO",
-    )
-    val DirectDebit = listOf(
-        "DIRECT DEBIT-GYM MEMBERSHIP", "DIRECT DEBIT-STREAMING",
-        "DIRECT DEBIT-PHONE PLAN", "DIRECT DEBIT-CAR INSURANCE",
-    )
-}
-
-object LocationsAU {
-    val CityState = mapOf(
-        "Sydney" to "NSW",
-        "Melbourne" to "VIC",
-        "Brisbane" to "QLD",
-        "Perth" to "WA",
-        "Adelaide" to "SA",
-        "Hobart" to "TAS",
-        "Darwin" to "NT",
-        "Canberra" to "ACT",
-    )
-    val Postcode = mapOf(
-        "Sydney" to "2000", "Melbourne" to "3000", "Brisbane" to "4000",
-        "Perth" to "6000", "Adelaide" to "5000", "Hobart" to "7000",
-        "Darwin" to "0800", "Canberra" to "2600",
-    )
-    val Suburbs = mapOf(
-        "Sydney" to listOf("Surry Hills", "Bondi", "Newtown", "Manly", "Glebe"),
-        "Melbourne" to listOf("Fitzroy", "St Kilda", "Carlton", "Richmond", "South Yarra"),
-        "Brisbane" to listOf("Fortitude Valley", "West End", "New Farm", "Paddington", "Kangaroo Point"),
-        "Perth" to listOf("Northbridge", "Subiaco", "Fremantle", "Leederville", "Mount Lawley"),
-        "Adelaide" to listOf("North Adelaide", "Glenelg", "Norwood", "Prospect", "Unley"),
-        "Hobart" to listOf("Sandy Bay", "North Hobart", "Battery Point", "West Hobart", "South Hobart"),
-        "Darwin" to listOf("CBD", "Larrakeyah", "Fannie Bay", "Nightcliff", "Palmerston"),
-        "Canberra" to listOf("Civic", "Braddon", "Kingston", "Manuka", "Dickson"),
-    )
-}
-
-object NamesAU {
-    val First = listOf(
-        "Oliver", "Jack", "William", "Noah", "James", "Thomas", "Lucas", "Leo",
-        "Olivia", "Charlotte", "Ava", "Isabella", "Mia", "Amelia", "Harper",
-        "Sophia", "Ella", "Grace", "Chloe", "Lily",
-    )
-    val Last = listOf(
-        "Smith", "Jones", "Williams", "Brown", "Taylor", "Johnson", "White",
-        "Martin", "Anderson", "Thompson", "Nguyen", "Miller", "Wilson",
-        "Roberts", "Lewis", "Cook", "Hill", "Scott", "Green", "Adams",
-    )
-}
-
-// ============ Country-aware helpers ============
-
-fun Random.nextAccountFor(template: BankTemplate): String {
-    return when (template.country) {
-        "AU" -> {
-            // Australian account numbers typically 6-9 digits; BSB handled separately
-            val sb = StringBuilder()
-            while (sb.length < 6) sb.append(nextInt(10))
-            sb.toString()
-        }
-        else -> nextAccount(template.accountPrefix, 11)
-    }
-}
-
-fun Random.nextBsb(template: BankTemplate): String {
-    val prefix = template.ifscOrBsbPrefix
-    val sb = StringBuilder(prefix)
-    while (sb.length < 6) sb.append(nextInt(10))
-    // BSB format: XXX-XXX
-    return sb.substring(0, 3) + "-" + sb.substring(3, 6)
 }
 
 fun Random.nextAuAddress(city: String): String {
@@ -189,28 +176,46 @@ fun Random.nextAuAddress(city: String): String {
     }}, $suburb $state $postcode"
 }
 
-fun Random.nextAuMerchant(): String {
-    return when (nextInt(6)) {
-        0 -> MerchantsAU.EFTPOS.nextElement(this)
-        1 -> MerchantsAU.Osko.nextElement(this)
-        2 -> MerchantsAU.PayID.nextElement(this)
-        3 -> MerchantsAU.ATM.nextElement(this)
-        4 -> MerchantsAU.BPAY.nextElement(this)
-        else -> MerchantsAU.DirectDebit.nextElement(this)
+fun Random.nextPincode(): String {
+    val sb = StringBuilder()
+    while (sb.length < 4) sb.append(nextInt(10))
+    return sb.toString()
+}
+
+// ============ Validation ============
+
+/**
+ * Validates an Australian BSB code: XXX-XXX (6 digits with hyphen).
+ */
+fun validateBsb(bsb: String): Boolean {
+    return bsb.matches(Regex("^\\d{3}-\\d{3}$"))
+}
+
+/**
+ * Validates an Australian account number: 6-9 digits.
+ */
+fun validateAccountNumber(acc: String): Boolean {
+    return acc.matches(Regex("^\\d{6,9}$"))
+}
+
+/**
+ * Returns a human-readable error message for the BSB, or null if valid.
+ */
+fun bsbError(bsb: String): String? {
+    return when {
+        bsb.isBlank() -> "BSB is required"
+        !validateBsb(bsb) -> "BSB must be in XXX-XXX format"
+        else -> null
     }
 }
 
-fun Random.nextAuDescriptor(isCredit: Boolean): String {
-    return if (isCredit) {
-        listOf(
-            "OSKO CR-SALARY", "PAYID CR-REFUND", "DIRECT DEPOSIT-PAYROLL",
-            "INTEREST CR-SAVINGS", "DIVIDEND CR-SHARES",
-        ).nextElement(this)
-    } else {
-        listOf(
-            "EFTPOS-WOOLWORTHS", "EFTPOS-COLES", "ATM WITHDRAWAL",
-            "OSKO-RENT", "BPAY-ELECTRICITY", "DIRECT DEBIT-GYM MEMBERSHIP",
-            "EFTPOS-JB HI-FI", "OSKO-SUBSCRIPTION",
-        ).nextElement(this)
+/**
+ * Returns a human-readable error message for the account number, or null if valid.
+ */
+fun accountNumberError(acc: String): String? {
+    return when {
+        acc.isBlank() -> "Account number is required"
+        !validateAccountNumber(acc) -> "Account number must be 6-9 digits"
+        else -> null
     }
 }

@@ -46,10 +46,10 @@ data class AccountDetails(
 
     companion object {
         fun initial(): AccountDetails = AccountDetails(
-            bankTemplateId = "sbi",
+            bankTemplateId = "cba",
             accountHolder = "",
             accountNumber = "",
-            ifsc = "",
+            ifsc = "", // BSB for AU
             branch = "",
             city = "",
             state = "",
@@ -57,7 +57,7 @@ data class AccountDetails(
             addressLine1 = "",
             addressLine2 = "",
             pincode = "",
-            fromDate = "01/04/2024",
+            fromDate = "01/06/2024",
             toDate = "30/06/2024",
             openingBalance = 0.0,
         )
