@@ -76,3 +76,8 @@ dependencies {
 tasks.withType<Test> {
     useJUnitPlatform()
 }
+
+detekt {
+    buildUponDefaultConfig = true
+    config.from(rootProject.file("detekt.yml"))
+}
