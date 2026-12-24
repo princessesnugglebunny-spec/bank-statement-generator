@@ -127,12 +127,13 @@ class StatementGeneratorTest {
         val premiumMerchants = premium.transactions.map { it.particulars }.toSet()
 
         // Premium statement should contain at least some premium-only merchants
-        val premiumOnly = setOf("PORSCHE CENTRE", "MERCEDES-BENZ", "QUAY RESTAURANT", "ATTICA")
+        val premiumOnly = MerchantsAU.Premium.toSet() -
+            MerchantsAU.Low.toSet() - MerchantsAU.Medium.toSet() - MerchantsAU.High.toSet()
         assertTrue(premiumMerchants.intersect(premiumOnly).isNotEmpty(),
-            "Premium income should show premium merchants")
+            "Premium income should show premium merchants: ${premiumMerchants}")
 
-        // Low income should not show luxury car dealers
-        assertFalse(lowMerchants.contains("PORSCHE CENTRE"))
-        assertFalse(lowMerchants.contains("MERCEDES-BENZ"))
+        // Low income should not show premium-only merchants
+        assertTrue(lowMerchants.intersect(premiumOnly).isEmpty(),
+            "Low income should not show premium merchants")
     }
 }
