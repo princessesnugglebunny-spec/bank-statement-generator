@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ink_900">#141311</color>
+    <color name="paper_100">#F6F2E9</color>
+    <color name="ember_500">#FF4D1C</color>
+    <color name="slate_600">#5B6470</color>
+    <color name="slate_300">#C9D1DE</color>
+    <color name="slate_100">#EEF2F6</color>
+    <color name="danger">#B3261E</color>
+    <color name="success">#2E7D32</color>
+    <color name="white">#FFFFFF</color>
+</resources>

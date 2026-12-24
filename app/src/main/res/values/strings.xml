@@ -1,0 +1,54 @@
+<resources>
+    <string name="app_name">Statement</string>
+    <string name="screen_title">Bank Statement</string>
+    <string name="generate">Generate Statement</string>
+    <string name="regenerate">Regenerate Data</string>
+    <string name="save_pdf">Save PDF</string>
+    <string name="share">Share</string>
+    <string name="bank_template">Bank Template</string>
+    <string name="account_holder">Account Holder Name</string>
+    <string name="account_number">Account Number</string>
+    <string name="ifsc">IFSC Code</string>
+    <string name="branch">Branch</string>
+    <string name="customer_id">Customer ID</string>
+    <string name="statement_period">Statement Period</string>
+    <string name="from_date">From</string>
+    <string name="to_date">To</string>
+    <string name="address">Address</string>
+    <string name="address_line1">Street / Building</string>
+    <string name="address_line2">Area / Landmark</string>
+    <string name="city">City</string>
+    <string name="state">State</string>
+    <string name="pincode">Pincode</string>
+    <string name="opening_balance">Opening Balance</string>
+    <string name="placeholder_name">e.g. Aarav Sharma</string>
+    <string name="placeholder_account">e.g. 34567890123</string>
+    <string name="placeholder_ifsc">e.g. SBIN0001234</string>
+    <string name="placeholder_balance">e.g. 24500.00</string>
+    <string name="error_title">Could not generate statement</string>
+    <string name="error_retry">Try again</string>
+    <string name="empty_state_title">No statement yet</string>
+    <string name="empty_state_body">
+        Fill in the account details and tap Generate Statement to create a
+        bank statement with realistic transaction data.
+    </string>
+    <string name="pdf_saved">PDF saved to Downloads</string>
+    <string name="pdf_save_failed">Failed to save PDF</string>
+    <string name="content_description_statement_card">Bank statement preview</string>
+    <string name="content_description_generate_button">Generate the bank statement PDF</string>
+    <string name="content_description_save_button">Save the generated statement as PDF</string>
+    <string name="content_description_share_button">Share the generated statement</string>
+    <string name="column_date">Date</string>
+    <string name="column_particulars">Particulars</string>
+    <string name="column_ref">Chq./Ref.No.</string>
+    <string name="column_debit">Debit</string>
+    <string name="column_credit">Credit</string>
+    <string name="column_balance">Balance</string>
+    <string name="row_opening_balance">Opening Balance</string>
+    <string name="row_closing_balance">Closing Balance</string>
+    <string name="label_total_debit">Total Debit</string>
+    <string name="label_total_credit">Total Credit</string>
+    <string name="account_statement">Account Statement</string>
+    <string name="passbook">Passbook</string>
+    <string name="page_number_of">Page %d of %d</string>
+</resources>

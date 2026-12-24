@@ -1,0 +1,76 @@
+package com.desiigna.statement.data
+
+import java.text.NumberFormat
+import java.util.Locale
+
+/**
+ * A single transaction line as it appears on a bank statement.
+ */
+data class Transaction(
+    val date: String,           // dd/MM/yyyy
+    val particulars: String,    // merchant / description
+    val refNo: String,          // cheque / reference number
+    val debit: Double?,         // null when credit
+    val credit: Double?,        // null when debit
+    val balance: Double,        // running balance after this txn
+)
+
+/**
+ * Formats an amount as Indian Rupees with two decimals and a thousands separator.
+ */
+fun formatMoney(amount: Double): String {
+    val nf = NumberFormat.getNumberInstance(Locale.forLanguageTag("en-IN"))
+    nf.maximumFractionDigits = 2
+    nf.minimumFractionDigits = 2
+    return "₹${nf.format(amount)}"
+}
+
+/**
+ * User-supplied identity fields that appear in the statement header.
+ */
+data class AccountDetails(
+    val bankTemplateId: String,
+    val accountHolder: String,
+    val accountNumber: String,
+    val ifsc: String,
+    val branch: String,
+    val city: String,
+    val state: String,
+    val customerId: String,
+    val addressLine1: String,
+    val addressLine2: String,
+    val pincode: String,
+    val fromDate: String,   // dd/MM/yyyy
+    val toDate: String,     // dd/MM/yyyy
+    val openingBalance: Double,
+
+    companion object {
+        fun initial(): AccountDetails = AccountDetails(
+            bankTemplateId = "sbi",
+            accountHolder = "",
+            accountNumber = "",
+            ifsc = "",
+            branch = "",
+            city = "",
+            state = "",
+            customerId = "",
+            addressLine1 = "",
+            addressLine2 = "",
+            pincode = "",
+            fromDate = "01/04/2024",
+            toDate = "30/06/2024",
+            openingBalance = 0.0,
+        )
+    }
+)
+
+/**
+ * Fully rendered statement ready for preview and PDF export.
+ */
+data class Statement(
+    val details: AccountDetails,
+    val transactions: List<Transaction>,
+    val closingBalance: Double,
+    val totalDebit: Double,
+    val totalCredit: Double,
+)
