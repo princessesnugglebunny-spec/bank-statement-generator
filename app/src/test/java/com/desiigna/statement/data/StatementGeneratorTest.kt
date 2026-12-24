@@ -1,9 +1,5 @@
 package com.desiigna.statement.data
 
-import com.desiigna.statement.data.BankTemplates.findTemplate
-import com.desiigna.statement.data.StatementGenerator.generate
-import com.desiigna.statement.data.StatementGenerator.generateFromMonthlyIncome
-import com.desiigna.statement.data.StatementGenerator.randomize
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals

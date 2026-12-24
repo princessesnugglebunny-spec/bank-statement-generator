@@ -1,9 +1,5 @@
 package com.desiigna.statement.data
 
-import com.desiigna.statement.data.validateBsb
-import com.desiigna.statement.data.validateAccountNumber
-import com.desiigna.statement.data.bsbError
-import com.desiigna.statement.data.accountNumberError
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
