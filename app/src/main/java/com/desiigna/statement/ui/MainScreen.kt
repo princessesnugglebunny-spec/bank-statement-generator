@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.DatePickerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledButton
 import androidx.compose.material3.FilterChip
@@ -56,8 +55,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.desiigna.statement.R
 import com.desiigna.statement.data.AccountDetails
-import com.desiigna.statement.data.BankTemplates.BANK_TEMPLATES
-import com.desiigna.statement.data.BankTemplates.findTemplate
+import com.desiigna.statement.data.BANK_TEMPLATES
+import com.desiigna.statement.data.findTemplate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -33,8 +33,8 @@ class StatementRepository {
 
     /** Returns a human-readable error message, or null if all bank fields are valid. */
     fun bankDetailsError(details: AccountDetails): String? {
-        val bsbErr = DataPools.bsbError(details.ifsc)
+        val bsbErr = bsbError(details.ifsc)
         if (bsbErr != null) return bsbErr
-        return DataPools.accountNumberError(details.accountNumber)
+        return accountNumberError(details.accountNumber)
     }
 }
