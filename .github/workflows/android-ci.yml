@@ -43,20 +43,23 @@ jobs:
           echo "d56f5187479451eabf01fb78af6dfcb131a6481e" > $ANDROID_HOME/licenses/android-sdk-license
           echo "84831b9409646a918e30573bab4c9c91346d8abd" > $ANDROID_HOME/licenses/android-sdk-preview-license
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Install Gradle 8.4
+        run: |
+          wget -q https://services.gradle.org/distributions/gradle-8.4-bin.zip -O /tmp/gradle.zip
+          unzip -q -o /tmp/gradle.zip -d /opt/
+          ln -sf /opt/gradle-8.4/bin/gradle /usr/local/bin/gradle
 
       - name: Run unit tests
-        run: ./gradlew testDebugUnitTest --no-daemon
+        run: gradle testDebugUnitTest --no-daemon
 
       - name: Run lint
-        run: ./gradlew lintDebug --no-daemon
+        run: gradle lintDebug --no-daemon
 
       - name: Run detekt
-        run: ./gradlew detekt --no-daemon
+        run: gradle detekt --no-daemon
 
       - name: Build debug APK
-        run: ./gradlew assembleDebug --no-daemon
+        run: gradle assembleDebug --no-daemon
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
