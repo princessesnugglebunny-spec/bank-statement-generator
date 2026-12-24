@@ -70,7 +70,7 @@ fun StatementSurface(
         LocalContentColor provides Ink,
         content = {
             Box(
-                modifier = modifier.then(background(Paper)),
+                modifier = modifier.then(Modifier.background(Paper)),
                 contentAlignment = Alignment.TopStart,
             ) { content() }
         },

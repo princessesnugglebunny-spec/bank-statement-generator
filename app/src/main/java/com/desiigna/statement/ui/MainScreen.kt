@@ -76,9 +76,6 @@ import com.desiigna.statement.data.AccountDetails
 import com.desiigna.statement.data.BANK_TEMPLATES
 import com.desiigna.statement.data.findTemplate
 
-package com.desiigna.statement.ui
-
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MainScreen(
@@ -421,8 +418,8 @@ private fun FormColumn(
         if (!secondColumn) {
             OutlinedTextField(
                 value = viewModel.details.accountHolder,
-                onValueChange = {
-                    viewModel.updateField { it.copy(accountHolder = it) }
+                onValueChange = { raw ->
+                    viewModel.updateField { it.copy(accountHolder = raw) }
                 },
                 label = { Text(stringResource(R.string.account_holder)) },
                 placeholder = { Text(stringResource(R.string.placeholder_name)) },
@@ -446,8 +443,8 @@ private fun FormColumn(
 
         OutlinedTextField(
             value = viewModel.details.accountNumber,
-            onValueChange = {
-                viewModel.updateField { it.copy(accountNumber = it) }
+            onValueChange = { raw ->
+                viewModel.updateField { it.copy(accountNumber = raw) }
             },
             label = { Text(stringResource(R.string.account_number)) },
             placeholder = { Text(stringResource(R.string.placeholder_account)) },
@@ -471,8 +468,8 @@ private fun FormColumn(
 
         OutlinedTextField(
             value = viewModel.details.ifsc,
-            onValueChange = {
-                viewModel.updateField { it.copy(ifsc = it.uppercase()) }
+            onValueChange = { raw ->
+                viewModel.updateField { it.copy(ifsc = raw.uppercase()) }
             },
             label = { Text(stringResource(R.string.bsb_code)) },
             placeholder = { Text(stringResource(R.string.bsb_placeholder)) },
@@ -489,15 +486,12 @@ private fun FormColumn(
                 focusedContainerColor = Color(0xFFFFFFFF),
             ),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            visualTransformation = VisualTransformation { ->
-                it.uppercase()
-            },
         )
 
         OutlinedTextField(
             value = viewModel.details.branch,
-            onValueChange = {
-                viewModel.updateField { it.copy(branch = it) }
+            onValueChange = { raw ->
+                viewModel.updateField { it.copy(branch = raw) }
             },
             label = { Text(stringResource(R.string.branch)) },
             modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -511,8 +505,8 @@ private fun FormColumn(
 
         OutlinedTextField(
             value = viewModel.details.customerId,
-            onValueChange = {
-                viewModel.updateField { it.copy(customerId = it) }
+            onValueChange = { raw ->
+                viewModel.updateField { it.copy(customerId = raw) }
             },
             label = { Text(stringResource(R.string.customer_id)) },
             modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -527,8 +521,8 @@ private fun FormColumn(
         if (secondColumn) {
             OutlinedTextField(
                 value = viewModel.details.addressLine1,
-                onValueChange = {
-                    viewModel.updateField { it.copy(addressLine1 = it) }
+                onValueChange = { raw ->
+                    viewModel.updateField { it.copy(addressLine1 = raw) }
                 },
                 label = { Text(stringResource(R.string.address_line1)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -541,8 +535,8 @@ private fun FormColumn(
             )
             OutlinedTextField(
                 value = viewModel.details.addressLine2,
-                onValueChange = {
-                    viewModel.updateField { it.copy(addressLine2 = it) }
+                onValueChange = { raw ->
+                    viewModel.updateField { it.copy(addressLine2 = raw) }
                 },
                 label = { Text(stringResource(R.string.address_line2)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -560,8 +554,8 @@ private fun FormColumn(
             ) {
                 OutlinedTextField(
                     value = viewModel.details.city,
-                    onValueChange = {
-                        viewModel.updateField { it.copy(city = it) }
+                    onValueChange = { raw ->
+                        viewModel.updateField { it.copy(city = raw) }
                     },
                     label = { Text(stringResource(R.string.city)) },
                     modifier = Modifier.weight(1f).height(48.dp),
@@ -574,8 +568,8 @@ private fun FormColumn(
                 )
                 OutlinedTextField(
                     value = viewModel.details.state,
-                    onValueChange = {
-                        viewModel.updateField { it.copy(state = it) }
+                    onValueChange = { raw ->
+                        viewModel.updateField { it.copy(state = raw) }
                     },
                     label = { Text(stringResource(R.string.state)) },
                     modifier = Modifier.weight(1f).height(48.dp),
@@ -589,8 +583,8 @@ private fun FormColumn(
             }
             OutlinedTextField(
                 value = viewModel.details.pincode,
-                onValueChange = {
-                    viewModel.updateField { it.copy(pincode = it) }
+                onValueChange = { raw ->
+                    viewModel.updateField { it.copy(pincode = raw) }
                 },
                 label = { Text(stringResource(R.string.pincode)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -608,8 +602,8 @@ private fun FormColumn(
         } else {
             OutlinedTextField(
                 value = viewModel.details.addressLine1,
-                onValueChange = {
-                    viewModel.updateField { it.copy(addressLine1 = it) }
+                onValueChange = { raw ->
+                    viewModel.updateField { it.copy(addressLine1 = raw) }
                 },
                 label = { Text(stringResource(R.string.address_line1)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -622,8 +616,8 @@ private fun FormColumn(
             )
             OutlinedTextField(
                 value = viewModel.details.addressLine2,
-                onValueChange = {
-                    viewModel.updateField { it.copy(addressLine2 = it) }
+                onValueChange = { raw ->
+                    viewModel.updateField { it.copy(addressLine2 = raw) }
                 },
                 label = { Text(stringResource(R.string.address_line2)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -641,8 +635,8 @@ private fun FormColumn(
             ) {
                 OutlinedTextField(
                     value = viewModel.details.city,
-                    onValueChange = {
-                        viewModel.updateField { it.copy(city = it) }
+                    onValueChange = { raw ->
+                        viewModel.updateField { it.copy(city = raw) }
                     },
                     label = { Text(stringResource(R.string.city)) },
                     modifier = Modifier.weight(1f).height(48.dp),
@@ -655,8 +649,8 @@ private fun FormColumn(
                 )
                 OutlinedTextField(
                     value = viewModel.details.state,
-                    onValueChange = {
-                        viewModel.updateField { it.copy(state = it) }
+                    onValueChange = { raw ->
+                        viewModel.updateField { it.copy(state = raw) }
                     },
                     label = { Text(stringResource(R.string.state)) },
                     modifier = Modifier.weight(1f).height(48.dp),
@@ -670,8 +664,8 @@ private fun FormColumn(
             }
             OutlinedTextField(
                 value = viewModel.details.pincode,
-                onValueChange = {
-                    viewModel.updateField { it.copy(pincode = it) }
+                onValueChange = { raw ->
+                    viewModel.updateField { it.copy(pincode = raw) }
                 },
                 label = { Text(stringResource(R.string.pincode)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
@@ -704,8 +698,8 @@ private fun FormColumn(
         ) {
             OutlinedTextField(
                 value = viewModel.details.fromDate,
-                onValueChange = {
-                    viewModel.updateField { it.copy(fromDate = it) }
+                onValueChange = { raw ->
+                    viewModel.updateField { it.copy(fromDate = raw) }
                 },
                 label = { Text(stringResource(R.string.from_date)) },
                 modifier = Modifier.weight(1f).height(48.dp),
@@ -718,8 +712,8 @@ private fun FormColumn(
             )
             OutlinedTextField(
                 value = viewModel.details.toDate,
-                onValueChange = {
-                    viewModel.updateField { it.copy(toDate = it) }
+                onValueChange = { raw ->
+                    viewModel.updateField { it.copy(toDate = raw) }
                 },
                 label = { Text(stringResource(R.string.to_date)) },
                 modifier = Modifier.weight(1f).height(48.dp),
