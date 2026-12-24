@@ -27,7 +27,7 @@ class StatementGeneratorTest {
 
     @Test
     fun `running balance is correctly maintained`() {
-        val statement = generate(baseDetails)
+        val statement = StatementGenerator.generate(baseDetails)
         var expected = baseDetails.openingBalance
         for (txn in statement.transactions) {
             txn.debit?.let { expected -= it }
@@ -39,7 +39,7 @@ class StatementGeneratorTest {
 
     @Test
     fun `totals equal sum of debits and credits`() {
-        val statement = generate(baseDetails)
+        val statement = StatementGenerator.generate(baseDetails)
         var totalDebit = 0.0
         var totalCredit = 0.0
         for (txn in statement.transactions) {
@@ -52,7 +52,7 @@ class StatementGeneratorTest {
 
     @Test
     fun `all transaction dates are within statement period`() {
-        val statement = generate(baseDetails)
+        val statement = StatementGenerator.generate(baseDetails)
         for (txn in statement.transactions) {
             assertTrue(
                 txn.date >= baseDetails.fromDate && txn.date <= baseDetails.toDate,
@@ -63,7 +63,7 @@ class StatementGeneratorTest {
 
     @Test
     fun `balance never goes negative`() {
-        val statement = generate(baseDetails.copy(openingBalance = 0.0))
+        val statement = StatementGenerator.generate(baseDetails.copy(openingBalance = 0.0))
         for (txn in statement.transactions) {
             assertTrue(txn.balance >= -50.0, "Balance below overdraft at ${txn.date}: ${txn.balance}")
         }
@@ -72,7 +72,7 @@ class StatementGeneratorTest {
     @Test
     fun `randomize fills blank fields with plausible AU data`() {
         val blank = AccountDetails.initial()
-        val randomized = randomize(blank)
+        val randomized = StatementGenerator.randomize(blank)
         assertTrue(randomized.accountHolder.isNotBlank())
         assertTrue(randomized.accountNumber.isNotBlank())
         assertTrue(randomized.ifsc.isNotBlank())
@@ -93,7 +93,7 @@ class StatementGeneratorTest {
             accountNumber = "987654321",
             ifsc = "082-000",
         )
-        val randomized = randomize(custom)
+        val randomized = StatementGenerator.randomize(custom)
         assertEquals("Custom Name", randomized.accountHolder)
         assertEquals("987654321", randomized.accountNumber)
         assertEquals("082-000", randomized.ifsc)
@@ -101,7 +101,7 @@ class StatementGeneratorTest {
 
     @Test
     fun `generateFromMonthlyIncome produces salary and scaled spend`() {
-        val statement = generateFromMonthlyIncome(8000.0, "cba")
+        val statement = StatementGenerator.generateFromMonthlyIncome(8000.0, "cba")
 
         // Should have at least one salary credit
         assertTrue(statement.transactions.any { it.credit != null && it.particulars.contains("SALARY") })
@@ -120,8 +120,8 @@ class StatementGeneratorTest {
 
     @Test
     fun `higher income unlocks premium merchants`() {
-        val low = generateFromMonthlyIncome(3000.0, "cba")
-        val premium = generateFromMonthlyIncome(20000.0, "cba")
+        val low = StatementGenerator.generateFromMonthlyIncome(3000.0, "cba")
+        val premium = StatementGenerator.generateFromMonthlyIncome(20000.0, "cba")
 
         val lowMerchants = low.transactions.map { it.particulars }.toSet()
         val premiumMerchants = premium.transactions.map { it.particulars }.toSet()
