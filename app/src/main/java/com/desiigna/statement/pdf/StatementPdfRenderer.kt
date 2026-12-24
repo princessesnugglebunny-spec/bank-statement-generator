@@ -23,7 +23,6 @@ private const val PAGE_HEIGHT = 842f  // A4 height in points
 private val Ink = Color.parseColor("#141311")
 private val Slate600 = Color.parseColor("#5B6470")
 private val Slate300 = Color.parseColor("#C9D1DE")
-private val Ember = Color.parseColor("#FF4D1C")
 private val White = Color.parseColor("#FFFFFF")
 
 object StatementPdfRenderer {
