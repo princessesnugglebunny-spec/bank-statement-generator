@@ -47,8 +47,8 @@ object StatementGenerator {
         val from = LocalDate.parse(details.fromDate, DATE_FMT)
         val to = LocalDate.parse(details.toDate, DATE_FMT)
 
-        val recurring = buildRecurring(from, to, details, template, random)
-        val oneOff = buildOneOff(from, to, details, template, random)
+        val recurring = buildRecurring(from, to, random)
+        val oneOff = buildOneOff(from, to, random)
 
         val all = (recurring + oneOff).sortedBy { it.date }
 
@@ -118,7 +118,7 @@ object StatementGenerator {
         require(monthlyIncome > 0) { "Monthly income must be positive" }
         val template = findTemplate(templateId)
         val tier = incomeTier(monthlyIncome)
-        val merchantPool = MerchantsAU.forIncome(monthlyIncome, random)
+        val merchantPool = MerchantsAU.forIncome(monthlyIncome)
 
         val to = LocalDate.now()
         val from = to.minusDays(29)
@@ -281,8 +281,6 @@ object StatementGenerator {
     private fun buildRecurring(
         from: LocalDate,
         to: LocalDate,
-        details: AccountDetails,
-        template: BankTemplate,
         random: Random,
     ): List<RawTxn> {
         val txns = mutableListOf<RawTxn>()
@@ -350,8 +348,6 @@ object StatementGenerator {
     private fun buildOneOff(
         from: LocalDate,
         to: LocalDate,
-        details: AccountDetails,
-        template: BankTemplate,
         random: Random,
     ): List<RawTxn> {
         val txns = mutableListOf<RawTxn>()

@@ -38,12 +38,6 @@ import com.desiigna.statement.R
 import com.desiigna.statement.data.Statement
 import com.desiigna.statement.data.formatMoney
 
-private val Ink = Color(0xFF141311)
-private val Slate600 = Color(0xFF5B6470)
-private val Slate300 = Color(0xFFC9D1DE)
-private val Slate100 = Color(0xFFEEF2F6)
-private val Ember = Color(0xFFFF4D1C)
-private val Paper = Color(0xFFF6F2E9)
 
 @Composable
 fun StatementPreview(

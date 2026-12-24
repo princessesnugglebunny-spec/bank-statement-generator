@@ -1,77 +1,50 @@
 build:
   maxIssues: 0
-  excludeCorrectable: false
 
 config:
   validation: true
 
-rules:
-  EmptyFunctionBlock:
-    active: false
-  EmptyClassBlock:
-    active: false
+complexity:
+  active: true
   TooManyFunctions:
     active: false
-  TooManyParameters:
-    active: false
   LongMethod:
-    active: false
-  LargeClass:
     active: false
   LongParameterList:
     active: false
   ComplexMethod:
     active: false
-  NamedArguments:
+  CyclomaticComplexMethod:
     active: false
-  MagicNumber:
+  LargeClass:
     active: false
-  CommentOverPrivateMethod:
-    active: false
-  CommentOverPublicMethod:
+  TooManyParameters:
     active: false
   ReturnCount:
     active: false
-  ReturnsCount:
+
+style:
+  active: true
+  MagicNumber:
     active: false
-  VariableDeclarationUsage:
+  FunctionNaming:
     active: false
-  ForEachOnRange:
+  MaxLineLength:
     active: false
-  VariableLessCase:
-    active: false
-  TooManyStatements:
-    active: false
-  TooGenericException:
+  TooGenericExceptionCaught:
     active: false
   SwallowedException:
     active: false
-  PrintStackTrace:
-    active: true
-  CatchAndPrintStackTrace:
-    active: true
-  ThrowingExceptionsWithoutMessageOrCause:
-    active: true
-  UnnecessaryAbstractClass:
-    active: true
-  UnnecessaryOverride:
-    active: true
-  UnusedImports:
-    active: true
   UnusedPrivateMember:
     active: true
   UnusedPrivateProperty:
     active: true
-  RedundantElseClause:
+  UnusedParameter:
     active: true
-  RedundantElvisOperator:
+  UnusedImports:
     active: true
-  RedundantSuspendModifier:
+  PrintStackTrace:
     active: true
-  RedundantVisibilityModifierRule:
-    active: true
-  ReturnCount:
-    active: false
-  MaxLineLength:
-    maxLineLength: 120
-    active: true
+
+format:
+  active: false

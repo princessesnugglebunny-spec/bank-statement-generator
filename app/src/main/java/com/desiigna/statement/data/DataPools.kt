@@ -61,7 +61,7 @@ object MerchantsAU {
      * Woolworths regardless of income), weighted so premium merchants appear
      * more often as income rises.
      */
-    fun forIncome(monthlyIncome: Double, random: Random): List<String> {
+    fun forIncome(monthlyIncome: Double): List<String> {
         val tier = incomeTier(monthlyIncome)
         val (base, currentTier) = when (tier) {
             IncomeTier.Low -> Low to Low

@@ -174,12 +174,10 @@ fun MainScreen(
                             FormColumn(
                                 modifier = Modifier.weight(1f),
                                 viewModel = viewModel,
-                                bank = bank,
                             )
                             FormColumn(
                                 modifier = Modifier.weight(1f),
                                 viewModel = viewModel,
-                                bank = bank,
                                 secondColumn = true,
                             )
                         }
@@ -187,12 +185,10 @@ fun MainScreen(
                         FormColumn(
                             modifier = Modifier.fillMaxWidth(),
                             viewModel = viewModel,
-                            bank = bank,
                         )
                         FormColumn(
                             modifier = Modifier.fillMaxWidth(),
                             viewModel = viewModel,
-                            bank = bank,
                             secondColumn = true,
                         )
                     }
@@ -393,7 +389,6 @@ private fun LogoArea(
 private fun FormColumn(
     modifier: Modifier,
     viewModel: StatementViewModel,
-    bank: com.desiigna.statement.data.BankTemplate,
     secondColumn: Boolean = false,
 ) {
     Column(
