@@ -12,39 +12,38 @@ complexity:
     active: false
   LongParameterList:
     active: false
-  ComplexMethod:
-    active: false
   CyclomaticComplexMethod:
     active: false
   LargeClass:
     active: false
-  TooManyParameters:
-    active: false
   ReturnCount:
+    active: false
+
+exceptions:
+  active: true
+  TooGenericExceptionCaught:
+    active: false
+  SwallowedException:
+    active: false
+  PrintStackTrace:
+    active: true
+
+naming:
+  active: true
+  FunctionNaming:
     active: false
 
 style:
   active: true
   MagicNumber:
     active: false
-  FunctionNaming:
-    active: false
   MaxLineLength:
     active: false
-  TooGenericExceptionCaught:
-    active: false
-  SwallowedException:
-    active: false
+  UnusedImports:
+    active: true
   UnusedPrivateMember:
     active: true
   UnusedPrivateProperty:
     active: true
   UnusedParameter:
     active: true
-  UnusedImports:
-    active: true
-  PrintStackTrace:
-    active: true
-
-format:
-  active: false
