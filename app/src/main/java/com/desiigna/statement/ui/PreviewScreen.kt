@@ -55,7 +55,7 @@ fun StatementPreview(
     onRegenerate: () -> Unit,
 ) {
     val context = LocalContext.current
-    val scope = remember { CoroutineScope(Dispatchers.Default + Dispatchers.Main.immediate) }
+    val scope = remember { CoroutineScope(Dispatchers.Main.immediate) }
 
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),

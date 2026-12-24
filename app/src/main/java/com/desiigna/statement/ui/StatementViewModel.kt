@@ -17,17 +17,17 @@ import android.net.Uri
  */
 class StatementViewModel(private val repository: StatementRepository) : ViewModel() {
 
-    var details by accountDetailsState
     private val accountDetailsState = mutableStateOf(AccountDetails.initial())
+    var details by accountDetailsState
 
-    var uiState by uiStateHolder
     private val uiStateHolder = mutableStateOf<StatementUiState>(StatementUiState.Empty)
+    var uiState by uiStateHolder
 
-    var bankError by errorState
     private val errorState = mutableStateOf<String?>(null)
+    var bankError by errorState
 
-    var logoUri by logoState
     private val logoState = mutableStateOf<Uri?>(null)
+    var logoUri by logoState
 
     fun setDetails(updated: AccountDetails) {
         details = updated

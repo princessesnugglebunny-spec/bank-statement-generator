@@ -37,7 +37,7 @@ private data class RawTxn(
 object StatementGenerator {
 
     // ========================================================================
-    #region Randomized generation from AccountDetails
+    // region Randomized generation from AccountDetails
     // ========================================================================
 
     fun generate(details: AccountDetails, random: Random = Random): Statement {
@@ -95,10 +95,10 @@ object StatementGenerator {
             totalCredit = totalCredit,
         )
     }
-    #endregion
+    // endregion
 
     // ========================================================================
-    #region Magic income-based generation
+    // region Magic income-based generation
     // ========================================================================
 
     /**
@@ -255,10 +255,10 @@ object StatementGenerator {
             totalCredit = totalCredit,
         )
     }
-    #endregion
+    // endregion
 
     // ========================================================================
-    #region Helpers shared by both generators
+    // region Helpers shared by both generators
     // ========================================================================
 
     private fun buildRecurring(
@@ -387,10 +387,10 @@ object StatementGenerator {
         }
     }
 
-    #endregion
+    // endregion
 
     // ========================================================================
-    #region Randomize details (AU)
+    // region Randomize details (AU)
     // ========================================================================
 
     fun randomize(details: AccountDetails): AccountDetails {
@@ -434,5 +434,5 @@ object StatementGenerator {
             pincode = pincode,
         )
     }
-    #endregion
+    // endregion
 }

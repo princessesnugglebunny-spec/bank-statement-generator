@@ -26,6 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
+import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -249,7 +250,7 @@ fun MainScreen(
                             ),
                         ) {
                             Icon(
-                                imageVector = androidx.compose.material3.Icons.Default.AutoAwesome,
+                                imageVector = Icons.Default.AutoAwesome,
                                 contentDescription = null,
                             )
                             Spacer(modifier = Modifier.width(8.dp))
@@ -276,7 +277,7 @@ fun MainScreen(
                         enabled = viewModel.uiState !is StatementViewModel.StatementUiState.Loading,
                     ) {
                         Icon(
-                            imageVector = androidx.compose.material3.Icons.Default.PictureAsPdf,
+                            imageVector = Icons.Default.PictureAsPdf,
                             contentDescription = stringResource(
                                 R.string.content_description_generate_button),
                         )
@@ -346,14 +347,14 @@ private fun LogoArea(
             if (hasCustomLogo) {
                 // Custom logo shown as a small preview; actual bitmap passed to PDF at save time
                 Icon(
-                    imageVector = androidx.compose.material3.Icons.Default.Image,
+                    imageVector = Icons.Default.Image,
                     contentDescription = "Custom logo uploaded",
                     tint = Color(0xFFFF4D1C),
                     modifier = Modifier.size(32.dp),
                 )
             } else {
                 Icon(
-                    imageVector = androidx.compose.material3.Icons.Default.Business,
+                    imageVector = Icons.Default.Business,
                     contentDescription = "Bank logo",
                     tint = Color(0xFFFF4D1C),
                     modifier = Modifier.size(32.dp),
@@ -408,7 +409,7 @@ private fun FormColumn(
                 placeholder = { Text(stringResource(R.string.placeholder_name)) },
                 leadingIcon = {
                     androidx.compose.material3.Icon(
-                        imageVector = androidx.compose.material3.Icons.Default.AccountCircle,
+                        imageVector = Icons.Default.AccountCircle,
                         contentDescription = null,
                     )
                 },
@@ -433,7 +434,7 @@ private fun FormColumn(
             placeholder = { Text(stringResource(R.string.placeholder_account)) },
             leadingIcon = {
                 androidx.compose.material3.Icon(
-                    imageVector = androidx.compose.material3.Icons.Default.ListAlt,
+                    imageVector = Icons.Default.ListAlt,
                     contentDescription = null,
                 )
             },
@@ -458,7 +459,7 @@ private fun FormColumn(
             placeholder = { Text(stringResource(R.string.bsb_placeholder)) },
             leadingIcon = {
                 androidx.compose.material3.Icon(
-                    imageVector = androidx.compose.material3.Icons.Default.Label,
+                    imageVector = Icons.Default.Label,
                     contentDescription = null,
                 )
             },
@@ -729,7 +730,7 @@ private fun OpeningBalanceField(viewModel: StatementViewModel) {
         placeholder = { Text(stringResource(R.string.placeholder_balance)) },
         leadingIcon = {
             androidx.compose.material3.Icon(
-                imageVector = androidx.compose.material3.Icons.Default.AttachMoney,
+                imageVector = Icons.Default.AttachMoney,
                 contentDescription = null,
             )
         },
@@ -775,7 +776,7 @@ private fun ErrorState(message: String, onRetry: () -> Unit) {
         verticalArrangement = Arrangement.Center,
     ) {
         androidx.compose.material3.Icon(
-            imageVector = androidx.compose.material3.Icons.Default.ErrorOutline,
+            imageVector = Icons.Default.ErrorOutline,
             contentDescription = null,
             tint = Color(0xFFB3261E),
             modifier = Modifier.size(40.dp),

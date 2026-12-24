@@ -90,7 +90,7 @@ private val StatementTypography = androidx.compose.material3.Typography(
     ),
     bodyLarge = androidx.compose.material3.TextStyle(
         fontSize = 15.sp, fontWeight = androidx.compose.ui.text.font.FontWeight(400),
-        color = Ink, lineHeight = 1.5.em,
+        color = Ink,
     ),
     titleLarge = androidx.compose.material3.TextStyle(
         fontSize = 18.sp, fontWeight = androidx.compose.ui.text.font.FontWeight(500),
