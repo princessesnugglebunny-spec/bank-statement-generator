@@ -43,6 +43,7 @@ data class AccountDetails(
     val fromDate: String,   // dd/MM/yyyy
     val toDate: String,     // dd/MM/yyyy
     val openingBalance: Double,
+) {
 
     companion object {
         fun initial(): AccountDetails = AccountDetails(
@@ -62,7 +63,7 @@ data class AccountDetails(
             openingBalance = 0.0,
         )
     }
-)
+}
 
 /**
  * Fully rendered statement ready for preview and PDF export.

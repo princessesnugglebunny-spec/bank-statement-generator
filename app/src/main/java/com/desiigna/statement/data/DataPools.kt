@@ -166,7 +166,7 @@ fun Random.nextCustomerId(length: Int = 9): String {
 fun Random.nextAuAddress(city: String): String {
     val state = LocationsAU.CityState[city] ?: "NSW"
     val postcode = LocationsAU.Postcode[city] ?: "2000"
-    val suburb = LocationsAU.Suburbs[city]?.nextElement(this) ?: city
+    val suburb = LocationsAU.Suburbs[city]?.let { this.nextElement(it) } ?: city
     val streetNum = nextInt(1, 200)
     return "$streetNum ${when (nextInt(4)) {
         0 -> "Main Rd"

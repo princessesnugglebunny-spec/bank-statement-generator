@@ -4,18 +4,16 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.MediaStore
 import androidx.activity.ComponentActivity
-import androidx.activity.compose.setContent
+import android.content.Context
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -35,13 +33,13 @@ import com.desiigna.statement.ui.TightSpacing
 
 class MainActivity : ComponentActivity() {
 
-    private val viewModel: StatementViewModel by viewModel {
-        StatementViewModel(StatementRepository())
+    private val viewModel: StatementViewModel by lazy {
+        ViewModelProvider(this).get(StatementViewModel::class.java)
     }
 
-    private var lastPdfUri: android.net.Uri? = null
+    private var lastPdfUri: Uri? = null
 
-    override fun onCreate(savedInstanceState: android.os.Bundle?) {
+    override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         requestStoragePermissions()
         setContent {

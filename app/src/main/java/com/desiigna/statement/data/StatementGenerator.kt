@@ -1,18 +1,19 @@
 package com.desiigna.statement.data
 
-import com.desiigna.statement.data.BankTemplates.BANK_TEMPLATES
-import com.desiigna.statement.data.BankTemplates.findTemplate
-import com.desiigna.statement.data.BankTemplates.incomeTier
-import com.desiigna.statement.data.DataPools.MerchantsAU
-import com.desiigna.statement.data.DataPools.NamesAU
-import com.desiigna.statement.data.DataPools.nextAccountNumber
-import com.desiigna.statement.data.DataPools.nextAuAddress
-import com.desiigna.statement.data.DataPools.nextBSB
-import com.desiigna.statement.data.DataPools.nextCustomerId
-import com.desiigna.statement.data.DataPools.nextElement
+import com.desiigna.statement.data.BANK_TEMPLATES
+import com.desiigna.statement.data.findTemplate
+import com.desiigna.statement.data.incomeTier
+import com.desiigna.statement.data.MerchantsAU
+import com.desiigna.statement.data.NamesAU
+import com.desiigna.statement.data.nextAccountNumber
+import com.desiigna.statement.data.nextAuAddress
+import com.desiigna.statement.data.nextBSB
+import com.desiigna.statement.data.nextCustomerId
+import com.desiigna.statement.data.nextElement
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
+import kotlin.math.roundToInt
 import kotlin.random.Random
 
 private val DATE_FMT = DateTimeFormatter.ofPattern("dd/MM/yyyy")
@@ -202,7 +203,7 @@ object StatementGenerator {
                 continue
             }
 
-            val merchant = merchantPool.nextElement(random)
+            val merchant = random.nextElement(merchantPool)
             var amount = basePerTxn * random.nextDouble(0.5, 1.5) * tierMultiplier
             amount = (amount * 100).roundToInt() / 100.0
             if (amount < 5.0) amount = 5.0
