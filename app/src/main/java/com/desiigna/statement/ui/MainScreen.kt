@@ -36,7 +36,7 @@ import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +66,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -157,7 +157,6 @@ fun MainScreen(
                     Spacer(modifier = Modifier.height(TightSpacing))
                     LazyColumn(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         items(BANK_TEMPLATES) { template ->
                             FilterChip(
@@ -166,10 +165,10 @@ fun MainScreen(
                                     viewModel.updateField { it.copy(bankTemplateId = template.id) }
                                 },
                                 label = { Text(template.shortName) },
-                                colors = androidx.compose.material3.FilterChipDefaults.colors(
+                                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
                                     containerColor = if (viewModel.details.bankTemplateId == template.id)
                                         Color(0xFFFF4D1C) else Color(0xFFEEF2F6),
-                                    labelContentColor = if (viewModel.details.bankTemplateId == template.id)
+                                    labelColor = if (viewModel.details.bankTemplateId == template.id)
                                         Color(0xFFFFFFFF) else Color(0xFF141311),
                                 ),
                             )
@@ -248,11 +247,10 @@ fun MainScreen(
                             ),
                             keyboardOptions = KeyboardOptions(
                                 keyboardType = KeyboardType.Number,
-                                decimal = true,
                                 imeAction = ImeAction.Done,
                             ),
                         )
-                        FilledButton(
+                        Button(
                             modifier = Modifier.height(48.dp),
                             onClick = {
                                 val income = monthlyIncome.toDoubleOrNull()
@@ -261,7 +259,7 @@ fun MainScreen(
                                 }
                             },
                             colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                containerColor = Color(0x007D44),
+                                containerColor = Color(0xFF007D44),
                                 contentColor = Color(0xFFFFFFFF),
                             ),
                         ) {
@@ -281,11 +279,11 @@ fun MainScreen(
                     Spacer(modifier = Modifier.height(SectionSpacing))
 
                     // ---- Main generate button ----
-                    FilledButton(
+                    Button(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(48.dp)
-                            .clickable { viewModel.generate() },
+                            .height(48.dp),
+                        onClick = { viewModel.generate() },
                         colors = androidx.compose.material3.ButtonDefaults.buttonColors(
                             containerColor = Color(0xFFFF4D1C),
                             contentColor = Color(0xFFFFFFFF),
@@ -754,8 +752,7 @@ private fun OpeningBalanceField(viewModel: StatementViewModel) {
             focusedContainerColor = Color(0xFFFFFFFF),
         ),
         keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Number,
-            decimal = true,
+            keyboardType = KeyboardType.Decimal,
             imeAction = ImeAction.Done,
         ),
     )
