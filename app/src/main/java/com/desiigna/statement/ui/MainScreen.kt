@@ -112,7 +112,7 @@ fun MainScreen(
                 ),
             )
         },
-        contentPadding = androidx.compose.foundation.layout.WindowInsetsInsets(0.dp, 0.dp, 0.dp, 0.dp),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
     ) { innerPadding ->
         Column(
             modifier = Modifier
@@ -328,7 +328,7 @@ fun MainScreen(
                     )
                 }
                 StatementViewModel.StatementUiState.Empty -> {
-                    EmptyState()
+                    Text("No statement yet")
                 }
             }
         }
