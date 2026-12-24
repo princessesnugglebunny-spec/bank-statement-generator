@@ -62,18 +62,16 @@ object MerchantsAU {
      * more often as income rises.
      */
     fun forIncome(monthlyIncome: Double, random: Random): List<String> {
-        val tier = when {
-            monthlyIncome < 4000 -> IncomeTier.Low
-            monthlyIncome < 8000 -> IncomeTier.Medium
-            monthlyIncome < 15000 -> IncomeTier.High
-            else -> IncomeTier.Premium
+        val tier = incomeTier(monthlyIncome)
+        val (base, currentTier) = when (tier) {
+            IncomeTier.Low -> Low to Low
+            IncomeTier.Medium -> (Low + Medium) to Medium
+            IncomeTier.High -> (Low + Medium + High) to High
+            IncomeTier.Premium -> (Low + Medium + High + Premium) to Premium
         }
-        return when (tier) {
-            IncomeTier.Low -> Low
-            IncomeTier.Medium -> (Low + Medium)
-            IncomeTier.High -> (Low + Medium + High)
-            IncomeTier.Premium -> (Low + Medium + High + Premium)
-        }
+        // Weight the current income tier 3x so higher income reliably produces
+        // higher-class merchants while still keeping everyday purchases.
+        return base + currentTier + currentTier + currentTier
     }
 }
 

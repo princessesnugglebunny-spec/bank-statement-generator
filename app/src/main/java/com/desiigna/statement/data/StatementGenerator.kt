@@ -192,8 +192,18 @@ object StatementGenerator {
             IncomeTier.Premium -> 3.0
         }
 
+        val currentTierMerchants = when (tier) {
+            IncomeTier.Low -> MerchantsAU.Low
+            IncomeTier.Medium -> MerchantsAU.Medium
+            IncomeTier.High -> MerchantsAU.High
+            IncomeTier.Premium -> MerchantsAU.Premium
+        }
+
         for (i in 0 until spendTxnCount) {
-            val dayOffset = random.nextInt(30)
+            // Place tier-defining merchants after the first pay day so the
+            // balance guard never drops them before salary arrives.
+            val dayOffset = if (i < 4 && tier != IncomeTier.Low) random.nextInt(3, 30)
+            else random.nextInt(30)
             var date = from.plusDays(dayOffset.toLong())
 
             // Reduce weekend density slightly
@@ -203,7 +213,13 @@ object StatementGenerator {
                 continue
             }
 
-            val merchant = random.nextElement(merchantPool)
+            // Guarantee at least a couple of current-tier merchants on the
+            // statement so income ranking is visible on every generation.
+            val merchant = if (i < 4 && tier != IncomeTier.Low) {
+                random.nextElement(currentTierMerchants)
+            } else {
+                random.nextElement(merchantPool)
+            }
             var amount = basePerTxn * random.nextDouble(0.5, 1.5) * tierMultiplier
             amount = (amount * 100).roundToInt() / 100.0
             if (amount < 5.0) amount = 5.0
