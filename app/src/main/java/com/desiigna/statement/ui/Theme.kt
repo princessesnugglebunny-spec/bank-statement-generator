@@ -5,7 +5,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.LocalProvideContentColor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -45,9 +44,9 @@ fun StatementTheme(
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (darkTheme) {
-        dynamicDarkColorScheme()
+        dynamicDarkColorScheme(androidx.compose.ui.platform.LocalContext.current)
     } else {
-        dynamicLightColorScheme()
+        dynamicLightColorScheme(androidx.compose.ui.platform.LocalContext.current)
     }.copy(
         background = Paper,
         surface = Paper,
@@ -74,17 +73,16 @@ fun StatementSurface(
     CompositionLocalProvider(
         LocalContentColor provides Ink,
         content = {
-            androidx.compose.foundation.Background(
-                modifier = modifier,
-                color = Paper,
-                content = content,
+            androidx.compose.foundation.layout.Box(
+                modifier = modifier.then(androidx.compose.foundation.background(Paper)),
+                content = { content() },
             )
         },
     )
 }
 
 private val StatementTypography = androidx.compose.material3.Typography(
-    caption = androidx.compose.material3.TextStyle(
+    labelSmall = androidx.compose.material3.TextStyle(
         fontSize = 11.sp, fontWeight = androidx.compose.ui.text.font.FontWeight(500),
         letterSpacing = 0.5.sp, color = Slate600,
     ),
