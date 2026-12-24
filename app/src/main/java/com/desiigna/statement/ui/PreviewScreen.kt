@@ -37,11 +37,6 @@ import androidx.compose.ui.unit.sp
 import com.desiigna.statement.R
 import com.desiigna.statement.data.Statement
 import com.desiigna.statement.data.formatMoney
-import com.desiigna.statement.pdf.StatementPdfRenderer
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 private val Ink = Color(0xFF141311)
 private val Slate600 = Color(0xFF5B6470)
@@ -57,9 +52,6 @@ fun StatementPreview(
     onShare: () -> Unit,
     onRegenerate: () -> Unit,
 ) {
-    val context = LocalContext.current
-    val scope = remember { CoroutineScope(Dispatchers.Main.immediate) }
-
     Column(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(SectionSpacing),
@@ -92,15 +84,7 @@ fun StatementPreview(
             }
             OutlinedButton(
                 modifier = Modifier.weight(1f).height(48.dp),
-                onClick = {
-                    scope.launch {
-                        val uri = withContext(Dispatchers.Default) {
-                            StatementPdfRenderer.render(context, statement)
-                        }
-                        withContext(Dispatchers.Main) { onSavePdf() }
-                        // uri exposed to caller via saved path handling in activity
-                    }
-                },
+                onClick = onSavePdf,
                 colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
                     contentColor = Color(0xFFFF4D1C),
                 ),
@@ -331,8 +315,7 @@ fun StatementCard(
                         modifier = Modifier
                             .fillMaxWidth(0.82f)
                             .height(1.dp)
-                            .background(Color(0xFFC9D1DE))
-                            .padding(start = 0.18f),
+                            .background(Color(0xFFC9D1DE)),
                     )
                 }
             }

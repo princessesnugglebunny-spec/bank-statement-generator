@@ -7,35 +7,31 @@ import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.MediaStore
 import androidx.activity.ComponentActivity
-import android.content.Context
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
-import androidx.core.content.FileProvider
-import androidx.lifecycle.ViewModelProvider
-import androidx.compose.material3.MaterialTheme
+import androidx.activity.compose.setContent
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
-import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.ui.unit.dp
-import com.desiigna.statement.data.AccountDetails
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.ViewModelProvider
 import com.desiigna.statement.data.StatementRepository
 import com.desiigna.statement.pdf.StatementPdfRenderer
 import com.desiigna.statement.ui.MainScreen
-import com.desiigna.statement.ui.StatementPreview
 import com.desiigna.statement.ui.StatementTheme
 import com.desiigna.statement.ui.StatementViewModel
-import com.desiigna.statement.ui.SectionSpacing
-import com.desiigna.statement.ui.TightSpacing
 
 class MainActivity : ComponentActivity() {
 
     private val viewModel: StatementViewModel by lazy {
-        ViewModelProvider(this).get(StatementViewModel::class.java)
+        ViewModelProvider(this, object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return StatementViewModel(StatementRepository()) as T
+            }
+        })[StatementViewModel::class.java]
     }
 
     private var lastPdfUri: Uri? = null
@@ -51,9 +47,7 @@ class MainActivity : ComponentActivity() {
                 ) {
                     MainScreen(
                         viewModel = viewModel,
-                        onSavePdf = { logoBitmap ->
-                            savePdf(logoBitmap)
-                        },
+                        onSavePdf = { logoBitmap -> savePdf(logoBitmap) },
                         onShare = { sharePdf() },
                     )
                 }
@@ -63,15 +57,21 @@ class MainActivity : ComponentActivity() {
 
     private fun requestStoragePermissions() {
         val perms = if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S) {
-            arrayOf(Manifest.permission.WRITE_EXTERNAL_STORAGE, Manifest.permission.READ_EXTERNAL_STORAGE)
+            arrayOf(
+                Manifest.permission.WRITE_EXTERNAL_STORAGE,
+                Manifest.permission.READ_EXTERNAL_STORAGE,
+            )
         } else emptyArray()
-        if (perms.isNotEmpty() && perms.any { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }) {
+        if (perms.isNotEmpty() &&
+            perms.any { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
+        ) {
             ActivityCompat.requestPermissions(this, perms, 1001)
         }
     }
 
     private fun savePdf(logoBitmap: Bitmap?) {
-        val statement = (viewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement ?: return
+        val statement = (viewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement
+            ?: return
         try {
             val file = java.io.File(
                 externalCacheDir ?: cacheDir,
