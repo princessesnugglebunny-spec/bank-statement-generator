@@ -43,11 +43,11 @@ jobs:
           echo "d56f5187479451eabf01fb78af6dfcb131a6481e" > $ANDROID_HOME/licenses/android-sdk-license
           echo "84831b9409646a918e30573bab4c9c91346d8abd" > $ANDROID_HOME/licenses/android-sdk-preview-license
 
-      - name: Install Gradle 8.4
+      - name: Install Gradle 8.10
         run: |
-          wget -q https://services.gradle.org/distributions/gradle-8.4-bin.zip -O /tmp/gradle.zip
+          wget -q https://services.gradle.org/distributions/gradle-8.10-bin.zip -O /tmp/gradle.zip
           unzip -q -o /tmp/gradle.zip -d /opt/
-          ln -sf /opt/gradle-8.4/bin/gradle /usr/local/bin/gradle
+          ln -sf /opt/gradle-8.10/bin/gradle /usr/local/bin/gradle
 
       - name: Run unit tests
         run: gradle testDebugUnitTest --no-daemon
