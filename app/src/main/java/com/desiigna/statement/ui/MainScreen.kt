@@ -367,13 +367,7 @@ private fun SavedStatementsCard(
     onDelete: (StatementRecord) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent),
-        shape = RoundedCornerShape(16.dp),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.saved_statements), fontWeight = FontWeight.SemiBold)
+    SectionCard(modifier = modifier, title = stringResource(R.string.saved_statements), collapsible = true, initiallyExpanded = true) {
             if (viewModel.savedRecords.isEmpty()) {
                 Text(
                     stringResource(R.string.no_saved_statements),
@@ -400,4 +394,4 @@ private fun SavedStatementsCard(
             }
         }
     }
-}
+

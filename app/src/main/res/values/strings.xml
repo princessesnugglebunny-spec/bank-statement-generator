@@ -136,6 +136,7 @@
     <string name="card_colour">Card colour</string>
     <string name="no_saved_cards">No saved cards yet. Save a PNG or PDF to keep it here.</string>
     <string name="delete_saved_id">Delete saved ID</string>
+    <string name="open_saved">Open</string>
 
     <!-- About / updates -->
     <string name="about_subtitle">Australian synthetic document generator (bank statements + ID samples). Local-only.</string>

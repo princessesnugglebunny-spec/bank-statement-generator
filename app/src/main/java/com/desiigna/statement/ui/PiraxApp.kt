@@ -2,6 +2,7 @@ package com.desiigna.statement.ui
 
 import android.graphics.Bitmap
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -131,15 +132,15 @@ fun PiraxApp(
                 )
             },
             confirmButton = {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TextButton(onClick = onDismissUpdate) {
-                        Text(stringResource(R.string.cancel))
+                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                    TextButton(onClick = { onConfirmUpdate(false) }) {
+                        Text(stringResource(R.string.open_release_page))
                     }
                     TextButton(onClick = { onConfirmUpdate(true) }) {
                         Text(stringResource(R.string.download_apk))
                     }
-                    TextButton(onClick = { onConfirmUpdate(false) }) {
-                        Text(stringResource(R.string.open_release_page))
+                    TextButton(onClick = onDismissUpdate) {
+                        Text(stringResource(R.string.cancel))
                     }
                 }
             },

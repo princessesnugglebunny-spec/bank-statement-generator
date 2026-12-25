@@ -122,34 +122,42 @@ fun IdCardScreen(
         SavedPanel(viewModel, onDelete)
     }
 
-    LazyColumn(
-        modifier = modifier.fillMaxSize().padding(horizontal = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        contentPadding = PaddingValues(bottom = 16.dp),
-    ) {
-        item { IdCardHeader() }
-        item {
-            BoxWithConstraints {
-                if (maxWidth >= 700.dp) {
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val wide = maxWidth >= 700.dp
+        if (wide) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(bottom = 20.dp),
+            ) {
+                item { IdCardHeader() }
+                item {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) { previewPanel() }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) { controlPanels() }
-                    }
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        previewPanel()
-                        controlPanels()
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { previewPanel() }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) { controlPanels() }
                     }
                 }
+            }
+        } else {
+            Column(Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    item { IdCardHeader() }
+                    item { previewPanel() }
+                    item { controlPanels() }
+                    item { androidx.compose.foundation.layout.Spacer(Modifier.padding(bottom = 88.dp)) }
+                }
+                StickyActionBar(
+                    primaryLabel = stringResource(R.string.generate_sample),
+                    onPrimary = { viewModel.generate() },
+                    secondaryLabel = stringResource(R.string.save_pdf),
+                    onSecondary = { viewModel.currentRecord()?.let(onSavePdf) },
+                )
             }
         }
     }
@@ -183,108 +191,99 @@ private fun PreviewPanel(
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent),
-        shape = RoundedCornerShape(16.dp),
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.preview_realtime),
+        subtitle = stringResource(R.string.id_cards_disclaimer),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.preview_realtime), fontWeight = FontWeight.SemiBold)
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .aspectRatio(1012f / 638f)
-                    .background(PiraxColors.PreviewBg, RoundedCornerShape(12.dp))
-                    .semantics { contentDescription = previewDescription },
-            ) {
-                Image(
-                    bitmap = previewImage,
-                    contentDescription = stringResource(R.string.id_preview_description),
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxSize(),
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onPickPhoto, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(if (hasPhoto) R.string.change_photo else R.string.upload_photo))
-                }
-                if (hasPhoto) {
-                    IconButton(onClick = onRemovePhoto) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.remove_photo))
-                    }
-                }
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                OutlinedButton(onClick = onPickLogo, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(if (hasLogo) R.string.change_logo else R.string.upload_logo))
-                }
-                if (hasLogo) {
-                    IconButton(onClick = onRemoveLogo) {
-                        Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.remove_logo))
-                    }
-                }
-            }
-            ActionButtonGrid(
-                listOf(
-                    GridAction(stringResource(R.string.generate_sample), Icons.Default.AutoAwesome, onGenerate, accent = true),
-                    GridAction(stringResource(R.string.save_png), Icons.Default.Image, onSavePng),
-                    GridAction(stringResource(R.string.save_pdf), Icons.Default.PictureAsPdf, onSavePdf),
-                    GridAction(stringResource(R.string.share), Icons.Default.Share, onShare),
-                ),
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1012f / 638f)
+                .background(PiraxColors.PreviewBg, RoundedCornerShape(12.dp))
+                .semantics { contentDescription = previewDescription },
+        ) {
+            Image(
+                bitmap = previewImage,
+                contentDescription = stringResource(R.string.id_preview_description),
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxSize(),
             )
         }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = onPickPhoto, modifier = Modifier.weight(1f)) {
+                Text(stringResource(if (hasPhoto) R.string.change_photo else R.string.upload_photo))
+            }
+            if (hasPhoto) {
+                IconButton(onClick = onRemovePhoto) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.remove_photo))
+                }
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+            OutlinedButton(onClick = onPickLogo, modifier = Modifier.weight(1f)) {
+                Text(stringResource(if (hasLogo) R.string.change_logo else R.string.upload_logo))
+            }
+            if (hasLogo) {
+                IconButton(onClick = onRemoveLogo) {
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.remove_logo))
+                }
+            }
+        }
+        ActionButtonGrid(
+            listOf(
+                GridAction(stringResource(R.string.generate_sample), Icons.Default.AutoAwesome, onGenerate, accent = true),
+                GridAction(stringResource(R.string.save_png), Icons.Default.Image, onSavePng),
+                GridAction(stringResource(R.string.save_pdf), Icons.Default.PictureAsPdf, onSavePdf),
+                GridAction(stringResource(R.string.share), Icons.Default.Share, onShare),
+            ),
+        )
     }
 }
 
 @Composable
 private fun TemplatePanel(viewModel: IdCardViewModel, modifier: Modifier = Modifier) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent),
-        shape = RoundedCornerShape(16.dp),
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.id_template_section),
+        subtitle = viewModel.details.templateType.label,
     ) {
-        Column(
-            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(stringResource(R.string.id_template_section), fontWeight = FontWeight.SemiBold)
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                IdTemplateType.entries.forEach { type ->
-                    val selected = viewModel.details.templateType == type
-                    FilterChip(
-                        selected = selected,
-                        onClick = { viewModel.setTemplate(type) },
-                        label = { Text(type.label) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = if (selected) PiraxColors.Accent else PiraxColors.SurfaceAlt,
-                            labelColor = if (selected) PiraxColors.OnAccent else PiraxColors.Ink,
-                        ),
-                    )
-                }
+            IdTemplateType.entries.forEach { type ->
+                val selected = viewModel.details.templateType == type
+                FilterChip(
+                    selected = selected,
+                    onClick = { viewModel.setTemplate(type) },
+                    label = { Text(type.label) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = if (selected) PiraxColors.Accent else PiraxColors.SurfaceAlt,
+                        labelColor = if (selected) PiraxColors.OnAccent else PiraxColors.Ink,
+                    ),
+                )
             }
-            Text(stringResource(R.string.card_colour), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                IdCardColours.ALL.forEach { hex ->
-                    val selected = viewModel.details.cardColourHex.equals(hex, ignoreCase = true)
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color(android.graphics.Color.parseColor(hex)))
-                            .semantics { contentDescription = hex }
-                            .clickable { viewModel.update { it.copy(cardColourHex = hex) } },
-                    ) {
-                        if (selected) {
-                            Icon(
-                                Icons.Filled.Check,
-                                contentDescription = null,
-                                tint = PiraxColors.OnAccent,
-                                modifier = Modifier.align(Alignment.Center).size(18.dp),
-                            )
-                        }
+        }
+        Text(stringResource(R.string.card_colour), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            IdCardColours.ALL.forEach { hex ->
+                val selected = viewModel.details.cardColourHex.equals(hex, ignoreCase = true)
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(RoundedCornerShape(12.dp))
+                        .background(Color(android.graphics.Color.parseColor(hex)))
+                        .semantics { contentDescription = hex }
+                        .clickable { viewModel.update { it.copy(cardColourHex = hex) } },
+                ) {
+                    if (selected) {
+                        Icon(
+                            Icons.Filled.Check,
+                            contentDescription = null,
+                            tint = PiraxColors.OnAccent,
+                            modifier = Modifier.align(Alignment.Center).size(18.dp),
+                        )
                     }
                 }
             }
@@ -295,13 +294,7 @@ private fun TemplatePanel(viewModel: IdCardViewModel, modifier: Modifier = Modif
 @Composable
 private fun DetailsPanel(viewModel: IdCardViewModel, modifier: Modifier = Modifier) {
     val d = viewModel.details
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent),
-        shape = RoundedCornerShape(16.dp),
-    ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(R.string.details_editable), fontWeight = FontWeight.SemiBold)
+    SectionCard(modifier = modifier, title = stringResource(R.string.details_editable), collapsible = true, initiallyExpanded = true) {
             OutlinedTextField(
                 value = d.fullName,
                 onValueChange = { viewModel.update { x -> x.copy(fullName = it) } },
@@ -412,7 +405,6 @@ private fun DetailsPanel(viewModel: IdCardViewModel, modifier: Modifier = Modifi
                 Text(error, color = PiraxColors.Danger, style = MaterialTheme.typography.bodySmall)
             }
         }
-    }
 }
 
 @Composable
@@ -421,8 +413,12 @@ private fun SavedPanel(
     onDelete: (IdCardRecord) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.saved_locally), fontWeight = FontWeight.SemiBold)
+    SectionCard(
+        modifier = modifier,
+        title = stringResource(R.string.saved_locally),
+        collapsible = true,
+        initiallyExpanded = true,
+    ) {
         if (viewModel.savedRecords.isEmpty()) {
             Text(
                 stringResource(R.string.no_saved_cards),
@@ -430,21 +426,25 @@ private fun SavedPanel(
                 color = PiraxColors.Muted,
             )
         }
-        viewModel.savedRecords.take(10).forEach { rec ->
+        viewModel.savedRecords.forEach { record ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(containerColor = PiraxColors.SurfaceAlt),
-                shape = RoundedCornerShape(12.dp),
             ) {
                 Row(
-                    Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                    Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Column(Modifier.weight(1f).clickable { viewModel.loadRecord(rec) }) {
-                        Text(rec.details.fullName.ifBlank { "(unnamed)" }, fontWeight = FontWeight.Medium)
-                        Text("${rec.details.templateType.label} • ${rec.details.idNumber}", style = MaterialTheme.typography.bodySmall)
+                    Column(Modifier.weight(1f)) {
+                        Text(record.details.fullName, fontWeight = FontWeight.Medium, style = MaterialTheme.typography.bodyMedium)
+                        Text(
+                            "${record.details.templateType.label} · ${record.details.idNumber}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PiraxColors.Muted,
+                        )
                     }
-                    IconButton(onClick = { onDelete(rec) }) {
+                    OutlinedButton(onClick = { viewModel.loadRecord(record) }) { Text(stringResource(R.string.open_saved)) }
+                    IconButton(onClick = { onDelete(record) }) {
                         Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete_saved_id))
                     }
                 }
