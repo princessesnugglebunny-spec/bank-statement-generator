@@ -80,8 +80,9 @@ object StatementPdfRenderer {
 
     private enum class LayoutStyle { CLASSIC, MODERN, COMPACT }
     private fun styleFor(id: String): LayoutStyle = when {
-        id in setOf("cba","westpac","anz","nab") -> LayoutStyle.CLASSIC
-        id in setOf("ing","up","macquarie","ubank","revolut") -> LayoutStyle.MODERN
+        id in setOf("cba","westpac","anz","nab","stgeorge","bankofmelbourne","banksa") -> LayoutStyle.CLASSIC
+        id in setOf("ing","up","macquarie","ubank","revolut","judo","me","amp") -> LayoutStyle.MODERN
+        id in setOf("bendigo","boq","suncorp","newcastle","heritage","peoples","greatsouthern","beyond","regionalaustralia","imb","policebank","bankfirst","auswide","mystate","bankwest") -> LayoutStyle.COMPACT
         else -> LayoutStyle.values()[kotlin.math.abs(id.hashCode()) % LayoutStyle.values().size]
     }
 
@@ -119,6 +120,25 @@ object StatementPdfRenderer {
         "myState" -> BankContact("138 001", "mystate.com.au")
         "judo" -> BankContact("13 58 36", "judo.bank")
         "revolut" -> BankContact("In-app support", "revolut.com/en-AU")
+        "bankofqueensland" -> BankContact("1300 55 72 72", "boq.com.au")
+        "teachersmutual" -> BankContact("13 12 21", "tmbank.com.au")
+        "qbank" -> BankContact("13 77 28", "qbank.com.au")
+        "australianmutual" -> BankContact("13 61 91", "australianmutual.bank")
+        "hume" -> BankContact("1300 004 863", "humebank.com.au")
+        "gateway" -> BankContact("1300 302 474", "gatewaybank.com.au")
+        "summerland" -> BankContact("1300 802 222", "summerland.com.au")
+        "unity" -> BankContact("1300 36 2000", "unitybank.com.au")
+        "move" -> BankContact("1300 362 216", "movebank.com.au")
+        "serviceone" -> BankContact("1300 361 761", "serviceone.com.au")
+        "easy-street" -> BankContact("1300 131 987", "easystreet.com.au")
+        "g-and-c" -> BankContact("1300 364 400", "gcmutual.bank")
+        "horizon" -> BankContact("1300 366 565", "horizonbank.com.au")
+        "southern-cross" -> BankContact("1300 360 744", "sccu.com.au")
+        "p-and-n" -> BankContact("13 25 77", "pnbank.com.au")
+        "defence" -> BankContact("1800 033 139", "defencebank.com.au")
+        "awa-alliance" -> BankContact("1300 921 705", "awaalliancebank.com.au")
+        "bank-australia" -> BankContact("132 888", "bankaust.com.au")
+        "cu-australia" -> BankContact("1800 207 232", "cua.com.au")
         else -> BankContact("13 0000", "${id}.com.au")
     }
 
