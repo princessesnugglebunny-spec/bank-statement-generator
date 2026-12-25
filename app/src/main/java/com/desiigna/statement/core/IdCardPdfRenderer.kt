@@ -49,11 +49,6 @@ object IdCardPdfRenderer {
         val qr = if (record.details.showQr) QrCode.render(record.qrPayload.ifBlank { qrPayload(record.details) }, 256) else null
         val cardRect = RectF(60f, 120f, 535f, 420f)
         drawCardCanvas(canvas, cardRect, record, photo, logo, qr)
-        val note = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.parseColor("#5B6470")
-            textSize = 10f
-        }
-        
     }
 
     private fun drawCardCanvas(

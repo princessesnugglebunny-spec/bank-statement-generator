@@ -181,6 +181,7 @@ fun StatementCard(
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            Text("End of statement", style = TextStyle(fontSize = 10.sp, color = PiraxColors.Muted))
             Text(
                 "Closing balance: ${formatMoney(statement.closingBalance)}",
                 style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(700), color = PiraxColors.Ink),
