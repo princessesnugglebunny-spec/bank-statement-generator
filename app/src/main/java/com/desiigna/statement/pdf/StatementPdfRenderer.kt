@@ -81,91 +81,76 @@ object StatementPdfRenderer {
 
     private fun drawStatement(canvas: Canvas, statement: Statement, logoBitmap: Bitmap? = null) {
         val d = statement.details
-
         val template = findTemplate(d.bankTemplateId)
+        val accent = Color.parseColor(template.headerColor)
 
-        // Header band (dark) with the selected institution's colour accent
-        val bandPaint = Paint().apply { color = Ink }
-        canvas.drawRect(0f, 0f, PAGE_WIDTH, 96f, bandPaint)
-        canvas.drawRect(0f, 92f, PAGE_WIDTH, 96f, Paint().apply {
-            color = Color.parseColor(template.headerColor)
-        })
+        // Header band
+        canvas.drawRect(0f, 0f, PAGE_WIDTH, 86f, Paint().apply { color = accent })
 
-        // Bank logo: user-uploaded bitmap takes priority, else stylized wordmark
         if (logoBitmap != null) {
-            val logoWidth = 56f
+            val logoWidth = 52f
             val scale = logoWidth / logoBitmap.width.toFloat()
             val logoHeight = logoBitmap.height * scale
-            val dstRect = RectF(PAGE_MARGIN, 18f, PAGE_MARGIN + logoWidth, 18f + logoHeight)
+            val dstRect = RectF(PAGE_MARGIN, 16f, PAGE_MARGIN + logoWidth, 16f + logoHeight)
             canvas.drawBitmap(logoBitmap, null, dstRect, Paint())
-        } else {
-            val bankPaint = Paint().apply {
-                color = Color.parseColor(template.headerColor)
-                typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-                textSize = 18f
-            }
-            canvas.drawText(template.shortName, PAGE_MARGIN, 32f, bankPaint)
         }
 
-        val labelPaint = Paint().apply {
-            color = Slate300
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
-            textSize = 10f
-        }
-        canvas.drawText(template.name, PAGE_MARGIN, 46f, labelPaint)
-
-        // Title
-        val titlePaint = Paint().apply {
+        val nameX = if (logoBitmap != null) PAGE_MARGIN + 62f else PAGE_MARGIN
+        val bankPaint = Paint().apply {
             color = White
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            textSize = 16f
+            textSize = 20f
         }
-        canvas.drawText("Account Statement", PAGE_MARGIN, 68f, titlePaint)
+        canvas.drawText(template.shortName, nameX, 34f, bankPaint)
+        val subPaint = Paint().apply {
+            color = Color.argb(210, 255, 255, 255)
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+            textSize = 9f
+        }
+        canvas.drawText(template.name, nameX, 50f, subPaint)
 
-        var y = 120f
-
-        // Account details grid (two columns)
-        y = drawDetailGrid(canvas, statement, y)
-
-        y += 10f
-
-        // Meta row (period + opening balance)
-        val metaBg = Paint().apply { color = Color.parseColor("#EEF2F6") }
-        canvas.drawRect(PAGE_MARGIN, y, PAGE_WIDTH - PAGE_MARGIN, y + 34f, metaBg)
-        val metaLabel = Paint().apply {
-            color = Slate600
+        val rightLabel = Paint().apply {
+            color = Color.argb(230, 255, 255, 255)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             textSize = 10f
+            textAlign = Paint.Align.RIGHT
         }
-        val metaValue = Paint().apply {
-            color = Ink
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            textSize = 14f
+        val rightValue = Paint().apply {
+            color = White
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
+            textSize = 9f
+            textAlign = Paint.Align.RIGHT
         }
-        canvas.drawText("Period", PAGE_MARGIN, y + 14f, metaLabel)
-        canvas.drawText(
-            "${d.fromDate}  \u2013  ${d.toDate}",
-            PAGE_MARGIN, y + 30f, metaValue,
-        )
-        canvas.drawText("Opening Balance", PAGE_WIDTH - PAGE_MARGIN - 140f, y + 14f, metaLabel)
-        canvas.drawText(
-            formatMoney(d.openingBalance),
-            PAGE_WIDTH - PAGE_MARGIN - 140f, y + 30f, metaValue,
-        )
-        y += 54f
+        canvas.drawText("ACCOUNT STATEMENT", PAGE_WIDTH - PAGE_MARGIN, 30f, rightLabel)
+        canvas.drawText("Statement ${d.statementNumber}", PAGE_WIDTH - PAGE_MARGIN, 44f, rightValue)
+        canvas.drawText("${d.fromDate} to ${d.toDate}", PAGE_WIDTH - PAGE_MARGIN, 58f, rightValue)
 
-        // Table header
+        var y = 104f
+        y = drawDetailGrid(canvas, statement, y)
+        y += 8f
+
+        // Summary row
+        val boxY = y
+        val boxH = 34f
+        val gap = 8f
+        val boxW = (PAGE_WIDTH - 2 * PAGE_MARGIN - gap * 3) / 4f
+        fun summaryBox(i: Int, label: String, value: String, valueColor: Int = Ink) {
+            val x = PAGE_MARGIN + i * (boxW + gap)
+            canvas.drawRoundRect(RectF(x, boxY, x + boxW, boxY + boxH), 4f, 4f, Paint().apply { color = Color.parseColor("#F8FAFC") })
+            canvas.drawText(label, x + 8f, boxY + 12f, Paint().apply { color = Slate600; textSize = 8f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL) })
+            canvas.drawText(value, x + 8f, boxY + 26f, Paint().apply { color = valueColor; textSize = 11f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) })
+        }
+        summaryBox(0, "Opening balance", formatMoney(statement.details.openingBalance))
+        summaryBox(1, "Total credits", formatMoney(statement.totalCredit), Color.parseColor("#2E7D32"))
+        summaryBox(2, "Total debits", formatMoney(statement.totalDebit), Color.parseColor("#B3261E"))
+        summaryBox(3, "Closing balance", formatMoney(statement.closingBalance))
+        y = boxY + boxH + 14f
+
         y = drawTableHeader(canvas, y)
-
-        // Transactions
         val firstPageTxns = statement.transactions.take(ROWS_PER_PAGE)
         y = drawTransactions(canvas, firstPageTxns, y)
-
-        // Totals footer
         y += 10f
         drawTotals(canvas, statement, y)
-
-        // Page footer with disclaimer
         drawPageFooter(canvas, 1, totalPages(statement))
     }
 
