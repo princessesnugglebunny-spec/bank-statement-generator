@@ -94,7 +94,7 @@ dependencies {
     implementation("com.google.zxing:core:3.5.3")
 
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:1.9.22")
-    testImplementation("org.junit.jupiter:junit-jupiter:5.11.0")
+    testImplementation("org.junit.jupiter:junit-jupiter:6.1.3")
     testImplementation("org.json:json:20240303")
 
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.2")
