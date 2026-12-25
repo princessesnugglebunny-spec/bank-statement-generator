@@ -16,7 +16,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -27,6 +26,7 @@ internal data class GridAction(
     val icon: ImageVector = Icons.Default.AutoAwesome,
     val onClick: () -> Unit,
     val accent: Boolean = false,
+    val enabled: Boolean = true,
 )
 
 @Composable
@@ -43,12 +43,13 @@ internal fun ActionButtonGrid(
                         Button(
                             modifier = gridModifier,
                             onClick = action.onClick,
+                            enabled = action.enabled,
                             colors = ButtonDefaults.buttonColors(containerColor = PiraxColors.Accent),
                         ) {
                             GridActionContent(action)
                         }
                     } else {
-                        OutlinedButton(modifier = gridModifier, onClick = action.onClick) {
+                        OutlinedButton(modifier = gridModifier, onClick = action.onClick, enabled = action.enabled) {
                             GridActionContent(action)
                         }
                     }

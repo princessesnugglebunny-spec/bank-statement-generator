@@ -36,8 +36,6 @@ import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
@@ -55,7 +53,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -265,7 +262,7 @@ private fun PreviewCard(
             accent = true,
         ),
         GridAction(stringResource(R.string.save_pdf), Icons.Default.PictureAsPdf, onSavePdf),
-        GridAction(if (canShare) stringResource(R.string.share) else stringResource(R.string.share_after_save), Icons.Default.Share, onShare),
+        GridAction(if (canShare) stringResource(R.string.share) else stringResource(R.string.share_after_save), Icons.Default.Share, onShare, enabled = canShare),
         GridAction(stringResource(R.string.save_to_library), Icons.Default.Save, onSaveStatement),
         GridAction(
             stringResource(if (fullPagePreview) R.string.preview_fit_pane else R.string.preview_full_page),

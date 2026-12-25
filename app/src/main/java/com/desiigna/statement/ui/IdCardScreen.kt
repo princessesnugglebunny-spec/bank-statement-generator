@@ -247,10 +247,13 @@ private fun PreviewPanel(
             }
         }
         if (editingLayout) {
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text(dragLabel ?: "Drag photo, details, or QR blocks", style = MaterialTheme.typography.labelSmall, color = PiraxColors.Muted)
-                OutlinedButton(onClick = onResetLayout) { Text(stringResource(R.string.reset_layout)) }
-            }
+            Text(dragLabel ?: "Drag photo, details, or QR blocks", style = MaterialTheme.typography.labelSmall, color = PiraxColors.Muted)
+            Text(
+                "Photo ${pct(layout.photo.x)},${pct(layout.photo.y)} · Details ${pct(layout.details.x)},${pct(layout.details.y)} · QR ${pct(layout.qr.x)},${pct(layout.qr.y)}",
+                style = MaterialTheme.typography.labelSmall,
+                color = PiraxColors.Muted,
+            )
+            OutlinedButton(onClick = onResetLayout) { Text(stringResource(R.string.reset_layout)) }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
             OutlinedButton(onClick = onPickPhoto, modifier = Modifier.weight(1f)) {
@@ -277,7 +280,7 @@ private fun PreviewPanel(
                 GridAction(stringResource(R.string.generate_sample), Icons.Default.AutoAwesome, onGenerate, accent = true),
                 GridAction(stringResource(R.string.save_png), Icons.Default.Image, onSavePng),
                 GridAction(stringResource(R.string.save_pdf), Icons.Default.PictureAsPdf, onSavePdf),
-                GridAction(if (canShare) stringResource(R.string.share) else stringResource(R.string.share_after_save), Icons.Default.Share, onShare),
+                GridAction(if (canShare) stringResource(R.string.share) else stringResource(R.string.share_after_save), Icons.Default.Share, onShare, enabled = canShare),
             ),
         )
         if (exportStatus.isNotBlank()) {
@@ -310,6 +313,9 @@ private fun LayoutEditorOverlay(
 }
 
 @Composable
+private fun pct(v: Float): String = "${(v * 100).roundToInt()}%"
+
+@Composable
 private fun DraggableBlock(
     label: String,
     pos: com.desiigna.statement.core.IdElementPos,
@@ -335,10 +341,18 @@ private fun DraggableBlock(
                     onDragCancel = { onDragLabel(null) },
                     onDrag = { change, drag ->
                         change.consume()
-                        val nx = ((pos.x * parentW + drag.x) / parentW).coerceIn(0f, 0.95f)
-                        val ny = ((pos.y * parentH + drag.y) / parentH).coerceIn(0f, 0.95f)
+                        fun snap(v: Float): Float {
+                            val g = (v * 20f).roundToInt() / 20f // 5% grid
+                            return when {
+                                kotlin.math.abs(v - 0.5f) < 0.02f -> 0.5f
+                                kotlin.math.abs(v - g) < 0.015f -> g
+                                else -> v
+                            }.coerceIn(0f, 0.95f)
+                        }
+                        val nx = snap(((pos.x * parentW + drag.x) / parentW).coerceIn(0f, 0.95f))
+                        val ny = snap(((pos.y * parentH + drag.y) / parentH).coerceIn(0f, 0.95f))
                         onChange(pos.copy(x = nx, y = ny))
-                        onDragLabel("$label  x:${(nx * 100).roundToInt()}% y:${(ny * 100).roundToInt()}%")
+                        onDragLabel("$label  x:${(nx * 100).roundToInt()}% y:${(ny * 100).roundToInt()}% (snap on)")
                     },
                 )
             },
