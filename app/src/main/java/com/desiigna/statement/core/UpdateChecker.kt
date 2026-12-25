@@ -43,37 +43,31 @@ object UpdateChecker {
                 setRequestProperty("User-Agent", "Pirax-UpdateCheck/$currentVersionName")
             }
             conn.use { c ->
-                val code = c.responseCode
-                if (code != 200) {
-                    return UpdateResult.Error("GitHub returned HTTP $code")
+                when (c.responseCode) {
+                    404 -> UpdateResult.UpToDate(currentVersionName) // no published releases yet
+                    200 -> parseAndCompare(c.inputStream.bufferedReader().use { it.readText() }, currentVersionName, currentVersionCode)
+                    else -> UpdateResult.Error("GitHub returned HTTP ${c.responseCode}")
                 }
-                val body = c.inputStream.bufferedReader().use { it.readText() }
-                val json = JSONObject(body)
-                val tag = json.optString("tag_name", "")
-                val latestName = normalizeVersion(tag)
-                val htmlUrl = json.optString("html_url", RELEASES_PAGE)
-                val notes = json.optString("body", "").take(500)
-                val downloadUrl = pickApkUrl(json) ?: htmlUrl
-                val latestCode = versionCodeFromTag(tag)
-                val info = ReleaseInfo(
-                    tagName = tag,
-                    versionName = latestName,
-                    htmlUrl = htmlUrl,
-                    downloadUrl = downloadUrl,
-                    body = notes,
-                )
-                val newer = isNewer(
-                    latestName = latestName,
-                    latestCode = latestCode,
-                    currentName = currentVersionName,
-                    currentCode = currentVersionCode,
-                )
-                if (newer) UpdateResult.UpdateAvailable(currentVersionName, info)
-                else UpdateResult.UpToDate(currentVersionName)
             }
         } catch (e: Exception) {
             UpdateResult.Error(e.message ?: "Update check failed")
         }
+    }
+
+    private fun parseAndCompare(body: String, currentVersionName: String, currentVersionCode: Int): UpdateResult {
+        val json = JSONObject(body)
+        val tag = json.optString("tag_name", "")
+        val latestName = normalizeVersion(tag)
+        val info = ReleaseInfo(
+            tagName = tag,
+            versionName = latestName,
+            htmlUrl = json.optString("html_url", RELEASES_PAGE),
+            downloadUrl = pickApkUrl(json) ?: json.optString("html_url", RELEASES_PAGE),
+            body = json.optString("body", "").take(500),
+        )
+        val newer = isNewer(latestName, versionCodeFromTag(tag), currentVersionName, currentVersionCode)
+        return if (newer) UpdateResult.UpdateAvailable(currentVersionName, info)
+        else UpdateResult.UpToDate(currentVersionName)
     }
 
     /** Visible for tests: compares semantic version names then version code. */
