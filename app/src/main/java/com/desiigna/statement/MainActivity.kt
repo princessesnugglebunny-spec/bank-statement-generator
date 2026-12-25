@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.lifecycleScope
 import com.desiigna.statement.core.DocumentExporter
 import com.desiigna.statement.core.IdCardRecord
@@ -42,7 +43,7 @@ class MainActivity : ComponentActivity() {
     private val statementViewModel: StatementViewModel by lazy {
         ViewModelProvider(this, object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
                 return StatementViewModel(StatementRepository(), statementStore) as T
             }
         })[StatementViewModel::class.java]
@@ -50,7 +51,7 @@ class MainActivity : ComponentActivity() {
     private val idCardViewModel: IdCardViewModel by lazy {
         ViewModelProvider(this, object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
                 return IdCardViewModel(imageStore) as T
             }
         })[IdCardViewModel::class.java]
