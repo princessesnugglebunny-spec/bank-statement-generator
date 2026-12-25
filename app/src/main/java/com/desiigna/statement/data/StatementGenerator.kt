@@ -36,14 +36,7 @@ object StatementGenerator {
         val deterministic: Boolean = true,
         val weekendBias: Boolean = true,
         val roundCents: Boolean = false,
-    )
-
-    data class GenerationOptions(
-        val seed: Long? = null,
-        val deterministic: Boolean = true,
-        val weekendBias: Boolean = true,
-        val roundCents: Boolean = false,
-        val payCadenceDays: Int = 14,
+        val payCadenceDays: Int = 14, // 14 = fortnightly (common AU cadence)
         val density: Double = 1.0,
     )
 
@@ -226,7 +219,7 @@ object StatementGenerator {
         }
 
         val baseDetails = AccountDetails.initial().copy(
-            bankTemplateId = template.id,
+            bankTemplateId = templateId,
             fromDate = DATE_FMT.format(from),
             toDate = DATE_FMT.format(to),
             openingBalance = opening,
@@ -234,7 +227,7 @@ object StatementGenerator {
 
         // Use randomized AU holder/location; keep generated period/balance/bank.
         val randomized = randomize(baseDetails, rng).copy(
-            bankTemplateId = template.id,
+            bankTemplateId = templateId,
             fromDate = DATE_FMT.format(from),
             toDate = DATE_FMT.format(to),
             openingBalance = opening,
