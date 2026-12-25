@@ -412,6 +412,8 @@ private fun DetailsPanel(viewModel: IdCardViewModel, modifier: Modifier = Modifi
                     onValueChange = { viewModel.update { x -> x.copy(dateOfBirth = it) } },
                     label = { Text(stringResource(R.string.dob_label)) },
                     modifier = Modifier.weight(1.1f),
+                    isError = d.dateOfBirth.isNotBlank() && com.desiigna.statement.core.AuIdFormat.parseDate(d.dateOfBirth) == null,
+                    supportingText = if (d.dateOfBirth.isNotBlank() && com.desiigna.statement.core.AuIdFormat.parseDate(d.dateOfBirth) == null) { { Text("dd/MM/yyyy") } } else null,
                 )
                 OutlinedTextField(
                     value = d.idNumber,
@@ -458,6 +460,8 @@ private fun DetailsPanel(viewModel: IdCardViewModel, modifier: Modifier = Modifi
                     onValueChange = { viewModel.update { x -> x.copy(postcode = formatPostcodeInput(it)) } },
                     label = { Text(stringResource(R.string.postcode)) },
                     modifier = Modifier.weight(0.8f),
+                    isError = d.postcode.isNotBlank() && !com.desiigna.statement.core.AuIdFormat.isValidPostcode(d.postcode),
+                    supportingText = if (d.postcode.isNotBlank() && !com.desiigna.statement.core.AuIdFormat.isValidPostcode(d.postcode)) { { Text("4 digits") } } else null,
                 )
             }
             OutlinedTextField(

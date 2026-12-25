@@ -57,11 +57,12 @@ class MainActivity : ComponentActivity() {
         })[IdCardViewModel::class.java]
     }
 
-    private var lastPdfUri: Uri? = null
-    private var lastIdUri: Uri? = null
+    private var lastPdfUri by mutableStateOf<Uri?>(null)
+    private var lastIdUri by mutableStateOf<Uri?>(null)
     private var pendingExportUri: Uri? = null
     private var updateStatus by mutableStateOf("Not checked yet.")
     private var updatePrompt by mutableStateOf<UpdateChecker.UpdateResult.UpdateAvailable?>(null)
+    private var exportStatus by mutableStateOf("")
 
     private val saveDocumentLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { dest ->
         val source = pendingExportUri

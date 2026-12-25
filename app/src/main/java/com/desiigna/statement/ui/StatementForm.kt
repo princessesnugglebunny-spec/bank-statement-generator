@@ -58,6 +58,8 @@ internal fun AccountDetailsFields(
                 keyboardType = KeyboardType.Number,
                 imeAction = ImeAction.Next,
                 modifier = Modifier.weight(1f),
+                isError = viewModel.details.bsb.isNotBlank() && !viewModel.details.bsb.matches(Regex("""\d{3}-\d{3}""")),
+                supportingText = if (viewModel.details.bsb.isNotBlank() && !viewModel.details.bsb.matches(Regex("""\d{3}-\d{3}"""))) "Use format XXX-XXX" else null,
             )
             Field(
                 value = viewModel.details.accountNumber,
@@ -68,6 +70,8 @@ internal fun AccountDetailsFields(
                 keyboardType = KeyboardType.Number,
                 imeAction = ImeAction.Next,
                 modifier = Modifier.weight(1f),
+                isError = viewModel.details.accountNumber.isNotBlank() && viewModel.details.accountNumber.length !in 6..9,
+                supportingText = if (viewModel.details.accountNumber.isNotBlank() && viewModel.details.accountNumber.length !in 6..9) "6–9 digits" else null,
             )
         }
         TwoFields {
@@ -183,6 +187,8 @@ internal fun AccountDetailsFields(
                 keyboardType = KeyboardType.Phone,
                 imeAction = ImeAction.Next,
                 modifier = Modifier.weight(1f),
+                isError = viewModel.details.customerPhone.isNotBlank() && !com.desiigna.statement.core.AuIdFormat.isValidPhone(viewModel.details.customerPhone),
+                supportingText = if (viewModel.details.customerPhone.isNotBlank() && !com.desiigna.statement.core.AuIdFormat.isValidPhone(viewModel.details.customerPhone)) "Use AU phone (e.g. 0412 345 678)" else null,
             )
             Field(
                 value = viewModel.details.customerEmail,
@@ -191,6 +197,8 @@ internal fun AccountDetailsFields(
                 keyboardType = KeyboardType.Email,
                 imeAction = ImeAction.Done,
                 modifier = Modifier.weight(1f),
+                isError = viewModel.details.customerEmail.isNotBlank() && !android.util.Patterns.EMAIL_ADDRESS.matcher(viewModel.details.customerEmail).matches(),
+                supportingText = if (viewModel.details.customerEmail.isNotBlank() && !android.util.Patterns.EMAIL_ADDRESS.matcher(viewModel.details.customerEmail).matches()) "Enter a valid email" else null,
             )
         }
     }
@@ -216,6 +224,8 @@ private fun Field(
     leading: (@Composable (() -> Unit))? = null,
     keyboardType: KeyboardType = KeyboardType.Text,
     imeAction: ImeAction = ImeAction.Default,
+    supportingText: String? = null,
+    isError: Boolean = false,
 ) {
     OutlinedTextField(
         value = value,
@@ -228,6 +238,8 @@ private fun Field(
         colors = fieldColors(),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         singleLine = true,
+        isError = isError,
+        supportingText = supportingText?.let { { Text(it) } },
     )
 }
 
