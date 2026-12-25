@@ -78,13 +78,22 @@ object StatementPdfRenderer {
         if (statement.transactions.isEmpty()) 1 else
             (statement.transactions.size + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE
 
+    private enum class LayoutStyle { CLASSIC, MODERN, COMPACT }
+    private fun styleFor(id: String): LayoutStyle = when {
+        id in setOf("cba","westpac","anz","nab") -> LayoutStyle.CLASSIC
+        id in setOf("ing","up","macquarie","ubank","revolut") -> LayoutStyle.MODERN
+        else -> LayoutStyle.values()[kotlin.math.abs(id.hashCode()) % LayoutStyle.values().size]
+    }
+
     private fun drawStatement(canvas: Canvas, statement: Statement, logoBitmap: Bitmap? = null) {
         val d = statement.details
         val template = findTemplate(d.bankTemplateId)
         val accent = Color.parseColor(template.headerColor)
+        val layoutStyle = styleFor(template.id)
+        val headerH = when (layoutStyle) { LayoutStyle.CLASSIC -> 92f; LayoutStyle.MODERN -> 84f; LayoutStyle.COMPACT -> 78f }
 
         // Header band
-        canvas.drawRect(0f, 0f, PAGE_WIDTH, 92f, Paint().apply { color = accent })
+        canvas.drawRect(0f, 0f, PAGE_WIDTH, headerH, Paint().apply { color = accent })
         if (logoBitmap != null) {
             val logoWidth = 52f
             val scale = logoWidth / logoBitmap.width.toFloat()
@@ -93,7 +102,8 @@ object StatementPdfRenderer {
             canvas.drawBitmap(logoBitmap, null, dstRect, Paint())
         }
         val nameX = if (logoBitmap != null) PAGE_MARGIN + 62f else PAGE_MARGIN
-        canvas.drawText(template.shortName, nameX, 34f, Paint().apply { color = White; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD); textSize = 22f })
+        val titleSize = when (layoutStyle) { LayoutStyle.CLASSIC -> 22f; LayoutStyle.MODERN -> 20f; LayoutStyle.COMPACT -> 18f }
+        canvas.drawText(template.shortName, nameX, 34f, Paint().apply { color = White; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD); textSize = titleSize })
         canvas.drawText(template.name, nameX, 50f, Paint().apply { color = Color.argb(210,255,255,255); typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL); textSize = 9f })
         canvas.drawText("ACCOUNT STATEMENT", PAGE_WIDTH - PAGE_MARGIN, 30f, Paint().apply { color = Color.argb(230,255,255,255); typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD); textSize = 10f; textAlign = Paint.Align.RIGHT })
         canvas.drawText("Statement ${d.statementNumber}", PAGE_WIDTH - PAGE_MARGIN, 46f, Paint().apply { color = White; textSize = 9f; textAlign = Paint.Align.RIGHT })
@@ -127,6 +137,7 @@ object StatementPdfRenderer {
         meta("Account type", d.accountType.ifBlank { "Transaction" })
         meta("Branch", d.branch)
         meta("Statement no.", d.statementNumber)
+        meta("Enquiries", "13 ${d.bsb.take(2).ifBlank { "00" }} ${d.accountNumber.takeLast(2).ifBlank { "00" }}")
 
         y = maxOf(y, ry) + 10f
 
