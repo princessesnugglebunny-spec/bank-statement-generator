@@ -77,7 +77,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        loadLocalData()
+        runCatching { loadLocalData() }
+            .onFailure { toast("Startup data load failed: ${it.message}") }
         setContent {
             StatementTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFFF6F2E9)) {
