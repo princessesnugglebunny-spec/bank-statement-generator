@@ -7,7 +7,7 @@ package com.desiigna.statement.data
  * trademarked logo — used only to give each template the visual structure of its
  * institution's statement header. Users can replace the logo with an uploaded image
  * at runtime via the logo customization button. BSB prefixes are representative
- * for synthetic statement generation and are not routing-verified.
+ * for statement generation.
  */
 data class BankTemplate(
     val id: String,

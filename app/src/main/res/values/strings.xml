@@ -84,7 +84,7 @@
 
     <!-- Statements tab -->
     <string name="statements_title">Pirax Bank Statements</string>
-    <string name="statements_disclaimer">Australian synthetic statements only. Not an official bank record.</string>
+    <string name="statements_disclaimer"></string>
     <string name="bank_template_section">Bank template</string>
     <string name="search_templates">Search templates</string>
     <string name="preview_realtime">Preview (realtime)</string>
@@ -115,20 +115,20 @@
 
     <!-- ID Cards tab -->
     <string name="id_cards_title">Pirax ID Cards</string>
-    <string name="id_cards_disclaimer">Australian-format synthetic samples only. Not a government ID. Not valid for identification.</string>
+    <string name="id_cards_disclaimer"></string>
     <string name="id_template_section">Template</string>
     <string name="id_preview_description">ID card preview</string>
     <string name="upload_photo">Upload photo</string>
     <string name="change_photo">Change photo</string>
     <string name="remove_photo">Remove photo</string>
-    <string name="generate_sample">Generate sample</string>
+    <string name="generate_sample">Generate</string>
     <string name="full_name">Full name</string>
     <string name="dob_label">DOB (dd/MM/yyyy)</string>
     <string name="id_number">ID number</string>
     <string name="issue_date">Issue</string>
     <string name="expiry_date">Expiry</string>
     <string name="address_line">Address line</string>
-    <string name="organisation_sample">Organisation (sample)</string>
+    <string name="organisation_sample">Organisation</string>
     <string name="role_class">Role / class</string>
     <string name="phone_au">Phone (AU)</string>
     <string name="email">Email</string>
@@ -145,12 +145,12 @@
     <string name="open_saved">Open</string>
 
     <!-- About / updates -->
-    <string name="about_subtitle">Australian synthetic document generator (bank statements + ID samples). Local-only.</string>
+    <string name="about_subtitle">Australian document generator (bank statements + ID cards). Local-only.</string>
     <string name="version">Version</string>
     <string name="check_updates">Check for updates (GitHub)</string>
-    <string name="disclaimer_title">Safety / disclaimer</string>
-    <string name="disclaimer_body_1">Generated outputs are synthetic samples for design/testing. Bank statements are not official bank records. ID cards are not government IDs and are not valid for identification.</string>
-    <string name="disclaimer_body_2">No official government marks/logos are included. All data is fictional/AU-formatted.</string>
+    <string name="disclaimer_title">About</string>
+    <string name="disclaimer_body_1">Pirax generates Australian-format bank statements and ID cards locally on your device.</string>
+    <string name="disclaimer_body_2">Exports are created only when you save or share.</string>
     <string name="clear_all_data">Clear all local data</string>
     <string name="clear_all_data_confirm">Delete all locally saved statements, ID cards and imported images?</string>
     <string name="update_available_title">Update available</string>

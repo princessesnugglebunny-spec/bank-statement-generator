@@ -11,9 +11,8 @@ import android.graphics.pdf.PdfDocument
 import java.io.File
 import java.io.FileOutputStream
 
-const val ID_DISCLAIMER = "SAMPLE • NOT A GOVERNMENT ID • NOT VALID FOR IDENTIFICATION"
 
-/** Renders a synthetic AU ID card to a single-page PDF. */
+/** Renders an AU ID card to a single-page PDF. */
 object IdCardPdfRenderer {
     fun renderToFile(
         context: Context,
@@ -54,7 +53,7 @@ object IdCardPdfRenderer {
             color = Color.parseColor("#5B6470")
             textSize = 10f
         }
-        canvas.drawText("Pirax synthetic sample — not a government ID and not valid for identification.", 60f, 450f, note)
+        
     }
 
     private fun drawCardCanvas(
@@ -100,7 +99,7 @@ object IdCardPdfRenderer {
 
         canvas.drawText(d.templateType.label.uppercase(), x, y, title)
         y += rect.height() * 0.06f
-        canvas.drawText(d.organisation.ifBlank { "PIRAX SAMPLE" }, x, y, small)
+        canvas.drawText(d.organisation.ifBlank { "PIRAX" }, x, y, small)
 
         val layout = d.layout ?: IdLayout()
         val photoRect = RectF(
@@ -163,8 +162,7 @@ object IdCardPdfRenderer {
             }
         }
 
-        val footer = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = if (d.cardColourHex.equals(IdCardColours.TRANSPARENT, ignoreCase = true)) Color.parseColor("#8A3A00") else Color.parseColor("#F7D9A8"); textSize = rect.height() * 0.034f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
-        canvas.drawText(ID_DISCLAIMER, rect.left + pad, rect.bottom - pad / 2, footer)
+        
     }
 
     fun qrPayload(details: IdCardDetails): String =

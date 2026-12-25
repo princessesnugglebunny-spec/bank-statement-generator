@@ -14,7 +14,7 @@ import com.desiigna.statement.core.IdCardRecord
 import com.desiigna.statement.core.IdTemplateType
 import com.desiigna.statement.core.LocalImageStore
 
-/** UI state for synthetic AU ID card creation (local-only). */
+/** UI state for AU ID card creation (local-only). */
 class IdCardViewModel(private val imageStore: LocalImageStore, private val idStore: com.desiigna.statement.core.IdCardStore? = null) : ViewModel() {
     var details by mutableStateOf(IdCardGenerator.generate(IdTemplateType.AGE_PROOF_18_PLUS))
         private set

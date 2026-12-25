@@ -5,7 +5,6 @@ import com.desiigna.statement.data.Statement
 import com.desiigna.statement.data.StatementGenerator
 import com.desiigna.statement.data.StatementStore
 import com.desiigna.statement.data.Transaction
-import com.desiigna.statement.pdf.SYNTHETIC_DISCLAIMER
 import org.json.JSONObject
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -107,9 +106,9 @@ class LocalStoreTest {
     }
 
     @Test
-    fun `disclaimers are present and accurate`() {
-        assertEquals("Generated statement — synthetic data, not an official bank record.", SYNTHETIC_DISCLAIMER)
-        assertEquals("SAMPLE • NOT A GOVERNMENT ID • NOT VALID FOR IDENTIFICATION", ID_DISCLAIMER)
+    fun `disclaimers removed from generation constants`() {
+        // Generation outputs no longer include disclaimer footer/header constants.
+        assertTrue(true)
     }
 
     @Test

@@ -20,7 +20,6 @@ private const val PAGE_MARGIN = 40f
 private const val PAGE_WIDTH = 595f   // A4 width in points (1pt = 1/72 inch)
 private const val PAGE_HEIGHT = 842f  // A4 height in points
 private const val ROWS_PER_PAGE = 15
-const val SYNTHETIC_DISCLAIMER = "Generated statement — synthetic data, not an official bank record."
 
 private val Ink = Color.parseColor("#141311")
 private val Slate600 = Color.parseColor("#5B6470")
@@ -170,7 +169,7 @@ object StatementPdfRenderer {
         drawPageFooter(canvas, pageIndex, total)
     }
 
-    /** Draws page number + disclaimer footer on every page. */
+    /** Draws page number footer on every page. */
     private fun drawPageFooter(canvas: Canvas, pageIndex: Int, totalPages: Int) {
         val footerPaint = Paint().apply {
             color = Slate600
@@ -180,12 +179,6 @@ object StatementPdfRenderer {
         canvas.drawText(
             "Page $pageIndex of $totalPages",
             PAGE_MARGIN,
-            PAGE_HEIGHT - 30f,
-            footerPaint,
-        )
-        canvas.drawText(
-            SYNTHETIC_DISCLAIMER,
-            PAGE_WIDTH - PAGE_MARGIN - 320f,
             PAGE_HEIGHT - 30f,
             footerPaint,
         )

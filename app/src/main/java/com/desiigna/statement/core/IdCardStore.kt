@@ -3,7 +3,7 @@ package com.desiigna.statement.core
 import android.content.Context
 import org.json.JSONObject
 
-/** Local JSON store for saved ID card samples. No server, no database. */
+/** Local JSON store for saved ID cards. No server, no database. */
 class IdCardStore(private val store: LocalJsonStore, private val layoutStore: LocalJsonStore) {
     constructor(context: Context) : this(
         LocalJsonStore(AndroidStorage(context, "pirax_id_cards"), "saved_cards_v1"),

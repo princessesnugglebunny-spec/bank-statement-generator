@@ -4,7 +4,7 @@ import kotlin.random.Random
 
 /**
  * Australian-only data pools for generating legitimate-looking bank statement data.
- * All names, merchants and locations are synthetic composites — no real
+ * All names, merchants and locations are fictional composites — no real
  * person's data, no real account numbers. Amounts are two-decimal AUD values.
  *
  * Merchants are ranked by income tier: higher income tiers unlock higher-class

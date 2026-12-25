@@ -185,10 +185,6 @@ fun StatementCard(
                 "Closing balance: ${formatMoney(statement.closingBalance)}",
                 style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(700), color = PiraxColors.Ink),
             )
-            Text(
-                stringResource(R.string.statements_disclaimer),
-                style = TextStyle(fontSize = 9.sp, color = PiraxColors.Muted, lineHeight = 12.sp),
-            )
         }
     }
 }

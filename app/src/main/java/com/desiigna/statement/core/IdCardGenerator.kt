@@ -4,7 +4,7 @@ import java.time.LocalDate
 import kotlin.random.Random
 
 /**
- * Deterministic AU-only synthetic ID generator. No government-issued formats.
+ * Deterministic AU-only ID generator.
  */
 object IdCardGenerator {
     private val firstNames = listOf(

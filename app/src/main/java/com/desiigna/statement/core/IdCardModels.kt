@@ -7,7 +7,7 @@ import java.util.Locale
 /** Australian states/territories for ID address fields. */
 val AU_STATES = listOf("NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT")
 
-/** Selectable synthetic card colours; also the defaults per template type. */
+/** Selectable card colours; also the defaults per template type. */
 object IdCardColours {
     const val TRANSPARENT = "transparent"
     const val AGE_PROOF = "#1F4F46"
@@ -26,15 +26,15 @@ object IdCardColours {
     }
 }
 
-/** Supported synthetic ID template types. No government-issued IDs. */
+/** Supported ID template types. */
 enum class IdTemplateType(val label: String, val requires18Plus: Boolean) {
-    AGE_PROOF_18_PLUS("18+ Proof of Age (Novelty Sample)", true),
-    DRIVER_STYLE_NOVELTY("Driver-Style (Novelty Sample)", true),
-    EMPLOYEE("Employee ID (Sample)", false),
-    STUDENT("Student ID (Sample)", false),
-    VISITOR("Visitor Pass (Sample)", false),
-    MEMBERSHIP("Membership Card (Sample)", false),
-    VOLUNTEER("Volunteer ID (Sample)", false),
+    AGE_PROOF_18_PLUS("18+ Proof of Age", true),
+    DRIVER_STYLE_NOVELTY("Driver Card", true),
+    EMPLOYEE("Employee ID", false),
+    STUDENT("Student ID", false),
+    VISITOR("Visitor Pass", false),
+    MEMBERSHIP("Membership Card", false),
+    VOLUNTEER("Volunteer ID", false),
 }
 
 data class IdCardDetails(
