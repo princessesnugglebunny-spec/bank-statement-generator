@@ -403,6 +403,7 @@ private fun SavedStatementsCard(
                             color = PiraxColors.Muted,
                         )
                     }
+                    OutlinedButton(onClick = { viewModel.duplicateRecord(rec) }) { Text("Copy") }
                     IconButton(onClick = { onDelete(rec) }) {
                         Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete_saved_statement))
                     }

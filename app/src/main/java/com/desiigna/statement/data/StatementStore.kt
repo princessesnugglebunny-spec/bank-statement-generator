@@ -39,6 +39,17 @@ class StatementStore(
         store.save(load().filterNot { it.id == record.id }.map { it.toJson() })
     }
 
+    fun exportJson(): String = org.json.JSONArray(load().map { it.toJson() }).toString(2)
+
+    fun importJson(raw: String) {
+        val arr = org.json.JSONArray(raw)
+        val imported = (0 until arr.length()).mapNotNull { i ->
+            runCatching { arr.getJSONObject(i).toStatementRecord() }.getOrNull()
+        }
+        val merged = (imported + load()).distinctBy { it.id }.take(50)
+        store.save(merged.map { it.toJson() })
+    }
+
     fun clear() {
         store.clear()
         draftStore.clear()

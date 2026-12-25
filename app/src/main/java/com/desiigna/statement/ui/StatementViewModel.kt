@@ -78,6 +78,11 @@ class StatementViewModel(
         savedRecords = store.load()
     }
 
+    fun duplicateRecord(record: StatementRecord) {
+        store.save(record.statement)
+        savedRecords = store.load()
+    }
+
     fun clearSaved() = store.clear().also { savedRecords = emptyList() }
 
     fun loadRecord(record: StatementRecord) {
