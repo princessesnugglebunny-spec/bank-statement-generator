@@ -13,10 +13,30 @@ android {
         applicationId = "com.desiigna.statement"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.2.0"
+        versionCode = 4
+        versionName = "1.3.0"
         vectorDrawables {
             useSupportLibrary = true
+        }
+    }
+
+    val releaseKeystore = System.getenv("PIRAX_KEYSTORE_PATH")
+    val releaseRequested = gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+    if (releaseRequested && releaseKeystore == null) {
+        throw GradleException(
+            "Release builds require PIRAX_KEYSTORE_PATH, PIRAX_KEYSTORE_PASSWORD, " +
+                "PIRAX_KEY_ALIAS and PIRAX_KEY_PASSWORD."
+        )
+    }
+
+    signingConfigs {
+        if (releaseKeystore != null) {
+            create("release") {
+                storeFile = file(releaseKeystore)
+                storePassword = System.getenv("PIRAX_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("PIRAX_KEY_ALIAS")
+                keyPassword = System.getenv("PIRAX_KEY_PASSWORD")
+            }
         }
     }
 
@@ -27,6 +47,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (releaseKeystore != null) signingConfig = signingConfigs.getByName("release")
         }
     }
 
@@ -53,6 +74,10 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+    }
 }
 
 dependencies {
@@ -70,6 +95,7 @@ dependencies {
 
     testImplementation("org.jetbrains.kotlin:kotlin-test-junit5:1.9.22")
     testImplementation("org.junit.jupiter:junit-jupiter:5.11.0")
+    testImplementation("org.json:json:20240303")
 
     implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.2")
     implementation("androidx.lifecycle:lifecycle-viewmodel-compose:2.8.2")

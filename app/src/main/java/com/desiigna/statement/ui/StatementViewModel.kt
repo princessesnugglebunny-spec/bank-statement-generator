@@ -1,51 +1,102 @@
 package com.desiigna.statement.ui
 
-import androidx.lifecycle.ViewModel
+import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.desiigna.statement.data.AccountDetails
 import com.desiigna.statement.data.Statement
+import com.desiigna.statement.data.StatementRecord
 import com.desiigna.statement.data.StatementRepository
+import com.desiigna.statement.data.StatementStore
 import com.desiigna.statement.data.StatementGenerator
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import android.net.Uri
 
-/**
- * ViewModel for the statement generation screen.
- *
- * Holds account details, triggers generation via [StatementRepository],
- * and exposes UI state to [MainScreen]. All long-running work is dispatched
- * off the main thread via viewModelScope.
- */
-class StatementViewModel(private val repository: StatementRepository) : ViewModel() {
+/** Holds statement editing state, realtime preview, and the local statement library. */
+class StatementViewModel(
+    private val repository: StatementRepository,
+    private val store: StatementStore,
+) : ViewModel() {
 
-    private val accountDetailsState = mutableStateOf(AccountDetails.initial())
-    var details by accountDetailsState
+    var details by mutableStateOf(AccountDetails.initial())
+        private set
 
-    private val uiStateHolder = mutableStateOf<StatementUiState>(StatementUiState.Empty)
-    var uiState by uiStateHolder
+    var uiState by mutableStateOf<StatementUiState>(StatementUiState.Empty)
+        private set
 
-    private val errorState = mutableStateOf<String?>(null)
-    var bankError by errorState
+    var bankError by mutableStateOf<String?>(null)
+        private set
 
-    private val logoState = mutableStateOf<Uri?>(null)
-    var logoUri by logoState
+    var logoUri by mutableStateOf<Uri?>(null)
+        private set
 
     var options by mutableStateOf(StatementGenerator.GenerationOptions())
         private set
 
-    fun replaceDetails(updated: AccountDetails) {
-        details = updated
-        bankError = repository.bankDetailsError(updated)
-        maybeRealtimePreview()
+    var monthlyIncomeText by mutableStateOf("")
+        private set
+
+    var openingBalanceText by mutableStateOf("0.00")
+        private set
+
+    var realtimePreview by mutableStateOf(true)
+        private set
+
+    var savedRecords by mutableStateOf<List<StatementRecord>>(emptyList())
+        private set
+
+    private var activeIncome by mutableStateOf<Double?>(null)
+    private var previewJob: Job? = null
+
+    fun setSaved(records: List<StatementRecord>) {
+        savedRecords = records
+    }
+
+    fun saveCurrent(): StatementRecord? {
+        val statement = (uiState as? StatementUiState.Success)?.statement ?: return null
+        val record = store.save(statement)
+        savedRecords = store.load()
+        return record
+    }
+
+    fun deleteRecord(record: StatementRecord) {
+        store.delete(record)
+        savedRecords = store.load()
+    }
+
+    fun clearSaved() = store.clear().also { savedRecords = emptyList() }
+
+    fun loadRecord(record: StatementRecord) {
+        details = record.statement.details
+        openingBalanceText = formatBalanceInput(details.openingBalance)
+        uiState = StatementUiState.Success(record.statement)
+        activeIncome = null
+        monthlyIncomeText = ""
+        bankError = repository.bankDetailsError(details)
+    }
+
+    fun setOpeningBalance(raw: String) {
+        openingBalanceText = raw
+        val parsed = raw.replace(",", "").replace("$", "").trim().toDoubleOrNull() ?: 0.0
+        details = details.copy(openingBalance = parsed)
+        bankError = repository.bankDetailsError(details)
+        scheduleRealtimePreview()
+    }
+
+    fun toggleRealtimePreview(enabled: Boolean) {
+        realtimePreview = enabled
+        if (enabled) scheduleRealtimePreview(force = true, delayMs = 0)
     }
 
     fun updateField(update: (AccountDetails) -> AccountDetails) {
         details = update(details)
+        openingBalanceText = formatBalanceInput(details.openingBalance)
         bankError = repository.bankDetailsError(details)
-        maybeRealtimePreview()
+        scheduleRealtimePreview()
     }
 
     fun selectLogoUri(uri: Uri?) {
@@ -54,28 +105,48 @@ class StatementViewModel(private val repository: StatementRepository) : ViewMode
 
     fun updateOptions(update: (StatementGenerator.GenerationOptions) -> StatementGenerator.GenerationOptions) {
         options = update(options)
-        maybeRealtimePreview(force = true)
+        scheduleRealtimePreview(force = true)
     }
 
-    private fun maybeRealtimePreview(force: Boolean = false) {
-        if (!options.deterministic && !force) return
-        val err = repository.bankDetailsError(details)
-        if (err != null) return
-        runCatching { repository.generate(details, options) }
-            .onSuccess { uiState = StatementUiState.Success(it) }
+    fun setMonthlyIncome(raw: String) {
+        monthlyIncomeText = raw
+        val income = raw.toDoubleOrNull()
+        if (income != null && income > 0) {
+            activeIncome = income
+            scheduleRealtimePreview(force = true)
+        }
+    }
+
+    private fun scheduleRealtimePreview(force: Boolean = false, delayMs: Long = 350) {
+        if (!realtimePreview || (!options.deterministic && !force)) return
+        if (repository.bankDetailsError(details) != null) return
+        previewJob?.cancel()
+        previewJob = viewModelScope.launch {
+            delay(delayMs)
+            val result = activeIncome?.let { income ->
+                runCatching {
+                    repository.generateFromMonthlyIncome(income, details.bankTemplateId, options)
+                        .copy(details = details)
+                }
+            } ?: runCatching { repository.generate(details, options) }
+            result.onSuccess { uiState = StatementUiState.Success(it) }
+        }
     }
 
     fun generate() {
+        previewJob?.cancel()
+        activeIncome = null
+        monthlyIncomeText = ""
         bankError = repository.bankDetailsError(details)
-        if (bankError != null) {
-            uiState = StatementUiState.Error(bankError!!)
+        val err = bankError
+        if (err != null) {
+            uiState = StatementUiState.Error(err)
             return
         }
         uiState = StatementUiState.Loading
         viewModelScope.launch {
             try {
-                val statement = repository.generate(details, options)
-                uiState = StatementUiState.Success(statement)
+                uiState = StatementUiState.Success(repository.generate(details, options))
             } catch (e: Exception) {
                 uiState = StatementUiState.Error(e.message ?: "Generation failed")
             }
@@ -83,6 +154,9 @@ class StatementViewModel(private val repository: StatementRepository) : ViewMode
     }
 
     fun generateFromMonthlyIncome(monthlyIncome: Double) {
+        previewJob?.cancel()
+        activeIncome = monthlyIncome
+        monthlyIncomeText = monthlyIncome.toInt().toString()
         bankError = null
         uiState = StatementUiState.Loading
         viewModelScope.launch {
@@ -100,9 +174,10 @@ class StatementViewModel(private val repository: StatementRepository) : ViewMode
         }
     }
 
-    fun regenerate() {
-        generate()
-    }
+    fun regenerate() = generate()
+
+    private fun formatBalanceInput(value: Double): String =
+        if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()
 
     sealed class StatementUiState {
         object Empty : StatementUiState()

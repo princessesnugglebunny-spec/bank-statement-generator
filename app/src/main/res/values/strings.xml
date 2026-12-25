@@ -3,7 +3,9 @@
     <string name="screen_title">Pirax — Bank Statements</string>
     <string name="generate">Generate Statement</string>
     <string name="regenerate">Regenerate Data</string>
+    <string name="regenerate_short">Regenerate</string>
     <string name="save_pdf">Save PDF</string>
+    <string name="save_png">Save PNG</string>
     <string name="share">Share</string>
     <string name="bank_template">Bank Template</string>
     <string name="account_holder">Account Holder Name</string>
@@ -19,11 +21,17 @@
     <string name="address_line2">Suburb / State</string>
     <string name="city">City</string>
     <string name="state">State</string>
+    <string name="suburb">Suburb</string>
     <string name="postcode">Postcode</string>
     <string name="opening_balance">Opening Balance</string>
+    <string name="account_type">Account Type</string>
+    <string name="statement_number">Statement No.</string>
+    <string name="customer_phone">Customer Phone</string>
+    <string name="customer_email">Customer Email</string>
+    <string name="period">Period</string>
     <string name="placeholder_name">e.g. Jack Wilson</string>
     <string name="placeholder_account">e.g. 12345678</string>
-        <string name="placeholder_balance">e.g. 24500.00</string>
+    <string name="placeholder_balance">e.g. 24500.00</string>
     <string name="error_title">Could not generate statement</string>
     <string name="error_retry">Try again</string>
     <string name="empty_state_title">No statement yet</string>
@@ -58,4 +66,87 @@
     <string name="account_statement">Account Statement</string>
     <string name="passbook">Bank Statement</string>
     <string name="page_number_of">Page %1$d of %2$d</string>
+
+    <!-- Shared shell -->
+    <string name="tab_statements">Statements</string>
+    <string name="tab_id_cards">ID Cards</string>
+    <string name="tab_about">About</string>
+    <string name="cancel">Cancel</string>
+    <string name="clear">Clear</string>
+    <string name="delete">Delete</string>
+    <string name="upload_logo">Upload logo</string>
+    <string name="change_logo">Change logo</string>
+    <string name="remove_logo">Remove logo</string>
+    <string name="details_editable">Details (editable)</string>
+    <string name="saved_locally">Saved locally</string>
+
+    <!-- Statements tab -->
+    <string name="statements_title">Pirax Bank Statements</string>
+    <string name="statements_disclaimer">Australian synthetic statements only. Not an official bank record.</string>
+    <string name="bank_template_section">Bank template</string>
+    <string name="preview_realtime">Preview (realtime)</string>
+    <string name="preview_static">Preview</string>
+    <string name="preview_updates">Updates as you edit</string>
+    <string name="preview_realtime_toggle">Realtime</string>
+    <string name="preview_realtime_hint">Turn on Realtime + Deterministic for live updates</string>
+    <string name="preview_full_page">Full page</string>
+    <string name="preview_fit_pane">Fit pane</string>
+    <string name="save_to_library">Save locally</string>
+    <string name="saved_statements">Saved statements</string>
+    <string name="no_saved_statements">No saved statements yet. Save a generated statement to keep it here.</string>
+    <string name="delete_saved_statement">Delete saved statement</string>
+    <string name="generating_statement">Generating statement…</string>
+    <string name="empty_state_realtime">Fill in details or use the income generator. The preview updates in real time when deterministic mode is on.</string>
+
+    <!-- Generation controls -->
+    <string name="generation_controls">Generation controls</string>
+    <string name="generation_controls_detail">Tune realism without leaving the form.</string>
+    <string name="control_deterministic">Deterministic</string>
+    <string name="control_deterministic_detail">Stable output for same inputs</string>
+    <string name="control_weekend_bias">Weekend bias</string>
+    <string name="control_weekend_bias_detail">More spend on Sat/Sun</string>
+    <string name="control_round_cents">Round to whole dollars</string>
+    <string name="control_round_cents_detail">Cleaner presentation amounts</string>
+    <string name="control_density">Transaction density: %1$dx</string>
+    <string name="control_pay_cadence">Pay cadence: every %1$d days</string>
+
+    <!-- ID Cards tab -->
+    <string name="id_cards_title">Pirax ID Cards</string>
+    <string name="id_cards_disclaimer">Australian-format synthetic samples only. Not a government ID. Not valid for identification.</string>
+    <string name="id_template_section">Template</string>
+    <string name="id_preview_description">ID card preview</string>
+    <string name="upload_photo">Upload photo</string>
+    <string name="change_photo">Change photo</string>
+    <string name="remove_photo">Remove photo</string>
+    <string name="magic_generate">Magic generate</string>
+    <string name="full_name">Full name</string>
+    <string name="dob_label">DOB (dd/MM/yyyy)</string>
+    <string name="id_number">ID number</string>
+    <string name="issue_date">Issue</string>
+    <string name="expiry_date">Expiry</string>
+    <string name="address_line">Address line</string>
+    <string name="organisation_sample">Organisation (sample)</string>
+    <string name="role_class">Role / class</string>
+    <string name="phone_au">Phone (AU)</string>
+    <string name="email">Email</string>
+    <string name="optional_qr">Optional QR</string>
+    <string name="emergency_contact">Emergency Contact</string>
+    <string name="signature">Signature</string>
+    <string name="card_colour">Card colour</string>
+    <string name="no_saved_cards">No saved cards yet. Save a PNG or PDF to keep it here.</string>
+    <string name="delete_saved_id">Delete saved ID</string>
+
+    <!-- About / updates -->
+    <string name="about_subtitle">Australian synthetic document generator (bank statements + ID samples). Local-only.</string>
+    <string name="version">Version</string>
+    <string name="check_updates">Check for updates (GitHub)</string>
+    <string name="disclaimer_title">Safety / disclaimer</string>
+    <string name="disclaimer_body_1">Generated outputs are synthetic samples for design/testing. Bank statements are not official bank records. ID cards are not government IDs and are not valid for identification.</string>
+    <string name="disclaimer_body_2">No official government marks/logos are included. All data is fictional/AU-formatted.</string>
+    <string name="clear_all_data">Clear all local data</string>
+    <string name="clear_all_data_confirm">Delete all locally saved statements, ID cards and imported images?</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_body">Current: %1$s\nLatest: %2$s\n\n%3$s</string>
+    <string name="open_release_page">Release page</string>
+    <string name="download_apk">Download APK</string>
 </resources>

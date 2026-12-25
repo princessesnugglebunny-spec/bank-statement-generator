@@ -3,15 +3,16 @@ package com.desiigna.statement.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.AttachMoney
-import androidx.compose.material.icons.filled.Label
-import androidx.compose.material.icons.filled.ListAlt
+import androidx.compose.material.icons.filled.Numbers
+import androidx.compose.material.icons.filled.Tag
+import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -27,359 +28,210 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.desiigna.statement.R
+import com.desiigna.statement.data.formatAccountNumberInput
+import com.desiigna.statement.data.formatAuPhoneInput
+import com.desiigna.statement.data.formatBsbInput
+import com.desiigna.statement.data.formatPostcodeInput
 
 @Composable
-fun FormColumn(
-    modifier: Modifier,
+internal fun AccountDetailsFields(
+    modifier: Modifier = Modifier,
     viewModel: StatementViewModel,
-    secondColumn: Boolean = false,
 ) {
-    Column(
-        modifier = modifier,
-        verticalArrangement = Arrangement.spacedBy(BlockSpacing),
-    ) {
-        if (!secondColumn) {
-            OutlinedTextField(
-                value = viewModel.details.accountHolder,
-                onValueChange = { raw ->
-                    viewModel.updateField { it.copy(accountHolder = raw) }
-                },
-                label = { Text(stringResource(R.string.account_holder)) },
-                placeholder = { Text(stringResource(R.string.placeholder_name)) },
-                leadingIcon = {
-                    androidx.compose.material3.Icon(
-                        imageVector = Icons.Default.AccountCircle,
-                        contentDescription = null,
-                    )
-                },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(48.dp),
-                textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFEEF2F6),
-                    focusedContainerColor = Color(0xFFFFFFFF),
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            )
-        }
-
-        OutlinedTextField(
-            value = viewModel.details.accountNumber,
-            onValueChange = { raw ->
-                viewModel.updateField { it.copy(accountNumber = raw) }
-            },
-            label = { Text(stringResource(R.string.account_number)) },
-            placeholder = { Text(stringResource(R.string.placeholder_account)) },
-            leadingIcon = {
-                androidx.compose.material3.Icon(
-                    imageVector = Icons.Default.ListAlt,
-                    contentDescription = null,
-                )
-            },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = Color(0xFFEEF2F6),
-                focusedContainerColor = Color(0xFFFFFFFF),
-            ),
-            keyboardOptions = KeyboardOptions(
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
+        Field(
+            value = viewModel.details.accountHolder,
+            onValueChange = { raw -> viewModel.updateField { it.copy(accountHolder = raw) } },
+            label = stringResource(R.string.account_holder),
+            placeholder = stringResource(R.string.placeholder_name),
+            leading = { Icon(Icons.Default.AccountCircle, contentDescription = null) },
+            imeAction = ImeAction.Next,
+        )
+        TwoFields {
+            Field(
+                value = viewModel.details.bsb,
+                onValueChange = { raw -> viewModel.updateField { it.copy(bsb = formatBsbInput(raw)) } },
+                label = stringResource(R.string.bsb_code),
+                placeholder = stringResource(R.string.bsb_placeholder),
+                leading = { Icon(Icons.Default.Tag, contentDescription = null) },
                 keyboardType = KeyboardType.Number,
                 imeAction = ImeAction.Next,
-            ),
-        )
-
-        OutlinedTextField(
-            value = viewModel.details.bsb,
-            onValueChange = { raw ->
-                viewModel.updateField { it.copy(bsb = raw.uppercase()) }
-            },
-            label = { Text(stringResource(R.string.bsb_code)) },
-            placeholder = { Text(stringResource(R.string.bsb_placeholder)) },
-            leadingIcon = {
-                androidx.compose.material3.Icon(
-                    imageVector = Icons.Default.Label,
-                    contentDescription = null,
-                )
-            },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = Color(0xFFEEF2F6),
-                focusedContainerColor = Color(0xFFFFFFFF),
-            ),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-        )
-
-        OutlinedTextField(
-            value = viewModel.details.branch,
-            onValueChange = { raw ->
-                viewModel.updateField { it.copy(branch = raw) }
-            },
-            label = { Text(stringResource(R.string.branch)) },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = Color(0xFFEEF2F6),
-                focusedContainerColor = Color(0xFFFFFFFF),
-            ),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-        )
-
-        OutlinedTextField(
-            value = viewModel.details.customerId,
-            onValueChange = { raw ->
-                viewModel.updateField { it.copy(customerId = raw) }
-            },
-            label = { Text(stringResource(R.string.customer_id)) },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
-            textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = Color(0xFFEEF2F6),
-                focusedContainerColor = Color(0xFFFFFFFF),
-            ),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-        )
-
-        if (secondColumn) {
-            OutlinedTextField(
-                value = viewModel.details.addressLine1,
-                onValueChange = { raw ->
-                    viewModel.updateField { it.copy(addressLine1 = raw) }
-                },
-                label = { Text(stringResource(R.string.address_line1)) },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFEEF2F6),
-                    focusedContainerColor = Color(0xFFFFFFFF),
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                modifier = Modifier.weight(1f),
             )
-            OutlinedTextField(
-                value = viewModel.details.addressLine2,
-                onValueChange = { raw ->
-                    viewModel.updateField { it.copy(addressLine2 = raw) }
-                },
-                label = { Text(stringResource(R.string.address_line2)) },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFEEF2F6),
-                    focusedContainerColor = Color(0xFFFFFFFF),
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(TightSpacing),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedTextField(
-                    value = viewModel.details.city,
-                    onValueChange = { raw ->
-                        viewModel.updateField { it.copy(city = raw) }
-                    },
-                    label = { Text(stringResource(R.string.city)) },
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color(0xFFEEF2F6),
-                        focusedContainerColor = Color(0xFFFFFFFF),
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                )
-                OutlinedTextField(
-                    value = viewModel.details.state,
-                    onValueChange = { raw ->
-                        viewModel.updateField { it.copy(state = raw) }
-                    },
-                    label = { Text(stringResource(R.string.state)) },
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color(0xFFEEF2F6),
-                        focusedContainerColor = Color(0xFFFFFFFF),
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                )
-            }
-            OutlinedTextField(
-                value = viewModel.details.postcode,
-                onValueChange = { raw ->
-                    viewModel.updateField { it.copy(postcode = raw) }
-                },
-                label = { Text(stringResource(R.string.postcode)) },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFEEF2F6),
-                    focusedContainerColor = Color(0xFFFFFFFF),
-                ),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done,
-                ),
-                maxLines = 1,
-            )
-        } else {
-            OutlinedTextField(
-                value = viewModel.details.addressLine1,
-                onValueChange = { raw ->
-                    viewModel.updateField { it.copy(addressLine1 = raw) }
-                },
-                label = { Text(stringResource(R.string.address_line1)) },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFEEF2F6),
-                    focusedContainerColor = Color(0xFFFFFFFF),
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            )
-            OutlinedTextField(
-                value = viewModel.details.addressLine2,
-                onValueChange = { raw ->
-                    viewModel.updateField { it.copy(addressLine2 = raw) }
-                },
-                label = { Text(stringResource(R.string.address_line2)) },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFEEF2F6),
-                    focusedContainerColor = Color(0xFFFFFFFF),
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(TightSpacing),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                OutlinedTextField(
-                    value = viewModel.details.city,
-                    onValueChange = { raw ->
-                        viewModel.updateField { it.copy(city = raw) }
-                    },
-                    label = { Text(stringResource(R.string.city)) },
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color(0xFFEEF2F6),
-                        focusedContainerColor = Color(0xFFFFFFFF),
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                )
-                OutlinedTextField(
-                    value = viewModel.details.state,
-                    onValueChange = { raw ->
-                        viewModel.updateField { it.copy(state = raw) }
-                    },
-                    label = { Text(stringResource(R.string.state)) },
-                    modifier = Modifier.weight(1f).height(48.dp),
-                    textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedContainerColor = Color(0xFFEEF2F6),
-                        focusedContainerColor = Color(0xFFFFFFFF),
-                    ),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
-                )
-            }
-            OutlinedTextField(
-                value = viewModel.details.postcode,
-                onValueChange = { raw ->
-                    viewModel.updateField { it.copy(postcode = raw) }
-                },
-                label = { Text(stringResource(R.string.postcode)) },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFEEF2F6),
-                    focusedContainerColor = Color(0xFFFFFFFF),
-                ),
-                keyboardOptions = KeyboardOptions(
-                    keyboardType = KeyboardType.Number,
-                    imeAction = ImeAction.Done,
-                ),
-                maxLines = 1,
+            Field(
+                value = viewModel.details.accountNumber,
+                onValueChange = { raw -> viewModel.updateField { it.copy(accountNumber = formatAccountNumberInput(raw)) } },
+                label = stringResource(R.string.account_number),
+                placeholder = stringResource(R.string.placeholder_account),
+                leading = { Icon(Icons.Default.Numbers, contentDescription = null) },
+                keyboardType = KeyboardType.Number,
+                imeAction = ImeAction.Next,
+                modifier = Modifier.weight(1f),
             )
         }
+        TwoFields {
+            Field(
+                value = viewModel.details.branch,
+                onValueChange = { raw -> viewModel.updateField { it.copy(branch = raw) } },
+                label = stringResource(R.string.branch),
+                imeAction = ImeAction.Next,
+                modifier = Modifier.weight(1f),
+            )
+            Field(
+                value = viewModel.details.customerId,
+                onValueChange = { raw -> viewModel.updateField { it.copy(customerId = raw) } },
+                label = stringResource(R.string.customer_id),
+                imeAction = ImeAction.Next,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        TwoFields {
+            Field(
+                value = viewModel.details.accountType,
+                onValueChange = { raw -> viewModel.updateField { it.copy(accountType = raw) } },
+                label = stringResource(R.string.account_type),
+                imeAction = ImeAction.Next,
+                modifier = Modifier.weight(1f),
+            )
+            Field(
+                value = viewModel.details.statementNumber,
+                onValueChange = { raw -> viewModel.updateField { it.copy(statementNumber = raw) } },
+                label = stringResource(R.string.statement_number),
+                imeAction = ImeAction.Next,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Field(
+            value = viewModel.details.addressLine1,
+            onValueChange = { raw -> viewModel.updateField { it.copy(addressLine1 = raw) } },
+            label = stringResource(R.string.address_line1),
+            imeAction = ImeAction.Next,
+        )
+        Field(
+            value = viewModel.details.addressLine2,
+            onValueChange = { raw -> viewModel.updateField { it.copy(addressLine2 = raw) } },
+            label = stringResource(R.string.address_line2),
+            imeAction = ImeAction.Next,
+        )
+        TwoFields {
+            Field(
+                value = viewModel.details.city,
+                onValueChange = { raw -> viewModel.updateField { it.copy(city = raw) } },
+                label = stringResource(R.string.city),
+                imeAction = ImeAction.Next,
+                modifier = Modifier.weight(1f),
+            )
+            Field(
+                value = viewModel.details.state,
+                onValueChange = { raw -> viewModel.updateField { it.copy(state = raw) } },
+                label = stringResource(R.string.state),
+                imeAction = ImeAction.Next,
+                modifier = Modifier.weight(1f),
+            )
+        }
+        Field(
+            value = viewModel.details.postcode,
+            onValueChange = { raw -> viewModel.updateField { it.copy(postcode = formatPostcodeInput(raw)) } },
+            label = stringResource(R.string.postcode),
+            keyboardType = KeyboardType.Number,
+            imeAction = ImeAction.Next,
+        )
 
-        // Statement period with date pickers
         Text(
             text = stringResource(R.string.statement_period),
             style = TextStyle(
-                fontSize = 11.sp, fontWeight = FontWeight(500),
-                letterSpacing = 0.5.sp, color = Color(0xFF5B6470),
+                fontSize = 11.sp,
+                fontWeight = FontWeight(500),
+                letterSpacing = 0.5.sp,
+                color = Color(0xFF5B6470),
             ),
         )
-        Spacer(modifier = Modifier.height(TightSpacing))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(TightSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedTextField(
+        TwoFields {
+            Field(
                 value = viewModel.details.fromDate,
-                onValueChange = { raw ->
-                    viewModel.updateField { it.copy(fromDate = raw) }
-                },
-                label = { Text(stringResource(R.string.from_date)) },
-                modifier = Modifier.weight(1f).height(48.dp),
-                textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFEEF2F6),
-                    focusedContainerColor = Color(0xFFFFFFFF),
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
+                onValueChange = { raw -> viewModel.updateField { it.copy(fromDate = raw) } },
+                label = stringResource(R.string.from_date),
+                imeAction = ImeAction.Next,
+                modifier = Modifier.weight(1f),
             )
-            OutlinedTextField(
+            Field(
                 value = viewModel.details.toDate,
-                onValueChange = { raw ->
-                    viewModel.updateField { it.copy(toDate = raw) }
-                },
-                label = { Text(stringResource(R.string.to_date)) },
-                modifier = Modifier.weight(1f).height(48.dp),
-                textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFEEF2F6),
-                    focusedContainerColor = Color(0xFFFFFFFF),
-                ),
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                onValueChange = { raw -> viewModel.updateField { it.copy(toDate = raw) } },
+                label = stringResource(R.string.to_date),
+                imeAction = ImeAction.Next,
+                modifier = Modifier.weight(1f),
             )
         }
-
-        OpeningBalanceField(viewModel)
+        OutlinedTextField(
+            value = viewModel.openingBalanceText,
+            onValueChange = viewModel::setOpeningBalance,
+            label = { Text(stringResource(R.string.opening_balance)) },
+            placeholder = { Text(stringResource(R.string.placeholder_balance)) },
+            leadingIcon = { Icon(Icons.Default.AttachMoney, contentDescription = null) },
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
+            colors = fieldColors(),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
+            singleLine = true,
+        )
+        TwoFields {
+            Field(
+                value = viewModel.details.customerPhone,
+                onValueChange = { raw -> viewModel.updateField { it.copy(customerPhone = formatAuPhoneInput(raw)) } },
+                label = stringResource(R.string.customer_phone),
+                keyboardType = KeyboardType.Phone,
+                imeAction = ImeAction.Next,
+                modifier = Modifier.weight(1f),
+            )
+            Field(
+                value = viewModel.details.customerEmail,
+                onValueChange = { raw -> viewModel.updateField { it.copy(customerEmail = raw) } },
+                label = stringResource(R.string.customer_email),
+                keyboardType = KeyboardType.Email,
+                imeAction = ImeAction.Done,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }
 
 @Composable
-private fun OpeningBalanceField(viewModel: StatementViewModel) {
-    OutlinedTextField(
-        value = viewModel.details.openingBalance.toString(),
-        onValueChange = {
-            val cleaned = it.replace(",", "").replace("$", "").trim()
-            val parsed = cleaned.toDoubleOrNull()
-            viewModel.updateField { it.copy(openingBalance = parsed ?: 0.0) }
-        },
-        label = { Text(stringResource(R.string.opening_balance)) },
-        placeholder = { Text(stringResource(R.string.placeholder_balance)) },
-        leadingIcon = {
-            androidx.compose.material3.Icon(
-                imageVector = Icons.Default.AttachMoney,
-                contentDescription = null,
-            )
-        },
-        modifier = Modifier.fillMaxWidth().height(48.dp),
-        textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-        colors = OutlinedTextFieldDefaults.colors(
-            unfocusedContainerColor = Color(0xFFEEF2F6),
-            focusedContainerColor = Color(0xFFFFFFFF),
-        ),
-        keyboardOptions = KeyboardOptions(
-            keyboardType = KeyboardType.Decimal,
-            imeAction = ImeAction.Done,
-        ),
+private fun TwoFields(content: @Composable RowScope.() -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TightSpacing),
+        verticalAlignment = Alignment.Top,
+        content = content,
     )
 }
 
+@Composable
+private fun Field(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    placeholder: String? = null,
+    leading: (@Composable (() -> Unit))? = null,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    imeAction: ImeAction = ImeAction.Default,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } },
+        leadingIcon = leading,
+        modifier = modifier.height(48.dp),
+        textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
+        colors = fieldColors(),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
+        singleLine = true,
+    )
+}
+
+@Composable
+private fun fieldColors() = OutlinedTextFieldDefaults.colors(
+    unfocusedContainerColor = Color(0xFFEEF2F6),
+    focusedContainerColor = Color(0xFFFFFFFF),
+)

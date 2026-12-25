@@ -9,9 +9,9 @@ Android app (Kotlin + Jetpack Compose) for creating **synthetic** Australian-for
 - 18+ templates validate date of birth (`dd/MM/yyyy`, age >= 18).
 
 ## Features
-- **Bank Statements (AU):** 55 selectable Australian bank templates (stylized wordmarks, not trademark reproductions), custom logo upload, editable identity/BSB/account/address/period/balance, magic monthly-income generator, deterministic stable-seed generation, weekend spend bias, rounding, density and pay cadence controls, realtime preview, AUD `$` / BSB `XXX-XXX` / 6–9 digit account numbers / AU data pools, PDF export & share.
-- **ID Cards (AU synthetic port):** 7 templates (18+ Proof of Age Novelty, Driver-Style Novelty, Employee, Student, Visitor, Membership, Volunteer), full field editor, photo + logo upload, optional QR (ZXing), deterministic "magic generate", realtime preview, local save/load/delete (SharedPreferences JSON, up to 50 records), PNG and PDF export + Android share.
-- **Updates:** About tab → "Check for updates (GitHub)" queries `https://api.github.com/repos/princessesnugglebunny-spec/bank-statement-generator/releases/latest`, compares semver/versionCode, opens the release APK page when newer. No auto-install. Requires `INTERNET` permission; degrades gracefully offline.
+- **Bank Statements (AU):** 54 selectable Australian bank templates (stylized wordmarks, not trademark reproductions), custom logo upload, editable identity/BSB/account/address/period/balance plus account type, statement number, customer phone/email, magic monthly-income generator with income-tier-ranked merchants, deterministic stable-seed generation, weekend spend bias, rounding, density and pay cadence controls, realtime preview toggle, 2-column action button grid, full-page preview toggle, AUD `$` / BSB `XXX-XXX` / 6–9 digit account numbers / AU data pools, PDF export & share.
+- **ID Cards (AU synthetic port):** 7 templates (18+ Proof of Age Novelty, Driver-Style Novelty, Employee, Student, Visitor, Membership, Volunteer), full field editor, photo + logo upload, optional QR (ZXing), deterministic "magic generate", realtime preview, 2-column action button grid, card colour swatches, emergency contact + signature fields, local save/load/delete (versioned JSON, up to 50 records, corruption backup), PNG and PDF export + Android share.
+- **Updates:** About tab → "Check for updates (GitHub)" queries `https://api.github.com/repos/princessesnugglebunny-spec/bank-statement-generator/releases/latest`, compares semver/versionCode, shows an explicit confirmation dialog (Release page / Download APK) before opening. No auto-install. Requires `INTERNET` permission; degrades gracefully offline.
 - **Australian defaults:** en-AU dates (`dd/MM/yyyy`), AU states/suburbs/postcodes, `+61`/`04xx xxx xxx` phones, `Australia/Sydney` convention.
 
 ## Ported from `The-Online-ID-Generator-System`
@@ -33,7 +33,9 @@ On aarch64 Linux/proot where the Maven AAPT2 x86_64 binary cannot run directly:
 where `/tmp/opencode/qemu-aapt2/aapt2` wraps `qemu-x86_64 <sdk>/build-tools/35.0.0/aapt2 "$@"`.
 
 ## CI
-`.github/workflows/android-ci.yml` runs unit tests, lint, detekt and debug APK assembly on x86_64 GitHub runners.
+`.github/workflows/android-ci.yml` runs unit tests, lint, detekt and debug APK assembly on x86_64 GitHub runners. On tags matching `v*`, a release job builds a signed APK (from `PIRAX_*` env secrets) and creates a GitHub Release. Dependabot keeps Gradle and GitHub Actions dependencies current; Gitleaks scans for secrets.
+
+Release signing requires `PIRAX_KEYSTORE_PATH`, `PIRAX_KEYSTORE_PASSWORD`, `PIRAX_KEY_ALIAS` and `PIRAX_KEY_PASSWORD` environment variables.
 
 ## Install / update
 ```bash

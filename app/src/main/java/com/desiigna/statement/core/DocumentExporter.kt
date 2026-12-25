@@ -1,0 +1,70 @@
+package com.desiigna.statement.core
+
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.net.Uri
+import androidx.core.content.FileProvider
+import com.desiigna.statement.data.Statement
+import com.desiigna.statement.pdf.StatementPdfRenderer
+import java.io.File
+import java.io.FileOutputStream
+
+/**
+ * Single boundary for document export and sharing.
+ *
+ * Writes to app-owned cache with neutral filenames (no account/ID numbers in
+ * the share sheet) and exposes files through FileProvider.
+ */
+class DocumentExporter(
+    private val context: Context,
+    private val imageStore: LocalImageStore,
+) {
+    fun loadImage(pathOrUri: String?): Bitmap? = imageStore.loadBitmap(context, pathOrUri)
+
+    fun saveStatementPdf(statement: Statement, logoBitmap: Bitmap?): Uri {
+        val file = outputFile("statement", "pdf")
+        return StatementPdfRenderer.renderToFile(context, statement, file, logoBitmap)
+    }
+
+    fun saveIdPng(record: IdCardRecord): Uri {
+        val photo = loadImage(record.photoUri)
+        val logo = loadImage(record.logoUri)
+        val qr = if (record.details.showQr) QrCode.render(record.qrPayload) else null
+        val bmp = IdCardPdfRenderer.renderBitmap(record, photo, logo, qr)
+        val file = outputFile("id-card", "png")
+        FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return uriFor(file)
+    }
+
+    fun saveIdPdf(record: IdCardRecord): Uri {
+        val file = outputFile("id-card", "pdf")
+        return IdCardPdfRenderer.renderToFile(context, record, loadImage(record.photoUri), loadImage(record.logoUri), file)
+    }
+
+    fun share(uri: Uri, mime: String, title: String): Boolean = try {
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = mime
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        context.startActivity(Intent.createChooser(intent, title))
+        true
+    } catch (_: Exception) {
+        false
+    }
+
+    fun pruneExports(keepNewest: Int = 10) {
+        val dir = context.externalCacheDir ?: context.cacheDir
+        val exports = dir.listFiles { f -> f.name.startsWith("pirax-") && (f.name.endsWith(".pdf") || f.name.endsWith(".png")) }
+            ?.sortedByDescending { it.lastModified() }
+            .orEmpty()
+        exports.drop(keepNewest).forEach { it.delete() }
+    }
+
+    private fun outputFile(prefix: String, extension: String): File =
+        File(context.externalCacheDir ?: context.cacheDir, "pirax-$prefix-${System.currentTimeMillis()}.$extension")
+
+    private fun uriFor(file: File): Uri =
+        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+}

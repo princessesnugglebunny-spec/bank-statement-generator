@@ -88,13 +88,13 @@ object IdCardGenerator {
             emergencyContact = "04${rng.nextInt(10,99)} ${rng.nextInt(100,999)} ${rng.nextInt(100,999)}",
             signature = "$first $last",
             cardColourHex = when (type) {
-                IdTemplateType.AGE_PROOF_18_PLUS -> "#1F4F46"
-                IdTemplateType.DRIVER_STYLE_NOVELTY -> "#2B3A67"
-                IdTemplateType.EMPLOYEE -> "#2E5C3A"
-                IdTemplateType.STUDENT -> "#6B3F2A"
-                IdTemplateType.VISITOR -> "#7A4B1F"
-                IdTemplateType.MEMBERSHIP -> "#4B3F72"
-                IdTemplateType.VOLUNTEER -> "#2F5D62"
+                IdTemplateType.AGE_PROOF_18_PLUS -> IdCardColours.AGE_PROOF
+                IdTemplateType.DRIVER_STYLE_NOVELTY -> IdCardColours.DRIVER_STYLE
+                IdTemplateType.EMPLOYEE -> IdCardColours.EMPLOYEE
+                IdTemplateType.STUDENT -> IdCardColours.STUDENT
+                IdTemplateType.VISITOR -> IdCardColours.VISITOR
+                IdTemplateType.MEMBERSHIP -> IdCardColours.MEMBERSHIP
+                IdTemplateType.VOLUNTEER -> IdCardColours.VOLUNTEER
             },
             showQr = false,
             seed = seed,

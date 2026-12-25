@@ -19,6 +19,8 @@ import java.io.FileOutputStream
 private const val PAGE_MARGIN = 40f
 private const val PAGE_WIDTH = 595f   // A4 width in points (1pt = 1/72 inch)
 private const val PAGE_HEIGHT = 842f  // A4 height in points
+private const val ROWS_PER_PAGE = 15
+const val SYNTHETIC_DISCLAIMER = "Generated statement — synthetic data, not an official bank record."
 
 private val Ink = Color.parseColor("#141311")
 private val Slate600 = Color.parseColor("#5B6470")
@@ -62,7 +64,7 @@ object StatementPdfRenderer {
                 document.finishPage(p)
             }
 
-            file.parentFile.mkdirs()
+            file.parentFile?.mkdirs()
             FileOutputStream(file).use { document.writeTo(it) }
         } finally {
             document.close()
@@ -73,20 +75,9 @@ object StatementPdfRenderer {
         )
     }
 
-    /** Convenience: render to the app's external cache dir and return a URI. */
-    fun render(context: Context, statement: Statement, logoBitmap: Bitmap? = null): Uri {
-        val file = File(
-            context.externalCacheDir ?: context.cacheDir,
-            "statement_${statement.details.accountNumber}_${System.currentTimeMillis()}.pdf",
-        )
-        return renderToFile(context, statement, file, logoBitmap)
-    }
-
-    private fun totalPages(statement: Statement): Int {
-        val perPage = 18
-        return if (statement.transactions.isEmpty()) 1 else
-            (statement.transactions.size + perPage - 1) / perPage
-    }
+    private fun totalPages(statement: Statement): Int =
+        if (statement.transactions.isEmpty()) 1 else
+            (statement.transactions.size + ROWS_PER_PAGE - 1) / ROWS_PER_PAGE
 
     private fun drawStatement(canvas: Canvas, statement: Statement, logoBitmap: Bitmap? = null) {
         val d = statement.details
@@ -167,8 +158,7 @@ object StatementPdfRenderer {
         y = drawTableHeader(canvas, y)
 
         // Transactions
-        val perPage = 18
-        val firstPageTxns = statement.transactions.take(perPage)
+        val firstPageTxns = statement.transactions.take(ROWS_PER_PAGE)
         y = drawTransactions(canvas, firstPageTxns, y)
 
         // Totals footer
@@ -180,8 +170,7 @@ object StatementPdfRenderer {
     }
 
     private fun drawOverflowPage(canvas: Canvas, statement: Statement, pageIndex: Int, total: Int) {
-        val d = statement.details
-        val perPage = 18
+        val perPage = ROWS_PER_PAGE
         val start = (pageIndex - 1) * perPage
         val end = (start + perPage).coerceAtMost(statement.transactions.size)
         val pageTxns = statement.transactions.subList(start, end)
@@ -210,8 +199,8 @@ object StatementPdfRenderer {
             footerPaint,
         )
         canvas.drawText(
-            "Generated statement — synthetic data, not an official bank record.",
-            PAGE_WIDTH - PAGE_MARGIN - 220f,
+            SYNTHETIC_DISCLAIMER,
+            PAGE_WIDTH - PAGE_MARGIN - 320f,
             PAGE_HEIGHT - 30f,
             footerPaint,
         )
@@ -234,12 +223,12 @@ object StatementPdfRenderer {
         var y = startY
         val col1X = PAGE_MARGIN
         val col2X = PAGE_MARGIN + 260f
-        val rowH = 20f
+        val rowH = 18f
 
         fun row(label: String, value: String, x1: Float, x2: Float) {
-            canvas.drawText(label, x1, y + 14f, labelPaint)
-            canvas.drawText(value, x2, y + 14f, valuePaint)
-            canvas.drawLine(PAGE_MARGIN, y + 17f, PAGE_WIDTH - PAGE_MARGIN, y + 17f, divider)
+            canvas.drawText(label, x1, y + 13f, labelPaint)
+            canvas.drawText(value, x2, y + 13f, valuePaint)
+            canvas.drawLine(PAGE_MARGIN, y + 16f, PAGE_WIDTH - PAGE_MARGIN, y + 16f, divider)
             y += rowH
         }
 
@@ -247,7 +236,11 @@ object StatementPdfRenderer {
         row("Account Number", d.accountNumber, col1X, col2X)
         row("BSB", d.bsb, col1X, col2X)
         row("Branch", d.branch, col1X, col2X)
+        row("Account Type", d.accountType, col1X, col2X)
+        row("Statement No.", d.statementNumber, col1X, col2X)
         row("Customer ID", d.customerId, col1X, col2X)
+        row("Customer Phone", d.customerPhone, col1X, col2X)
+        row("Customer Email", d.customerEmail, col1X, col2X)
         row("City", d.city, col1X, col2X)
         row("State", d.state, col1X, col2X)
 

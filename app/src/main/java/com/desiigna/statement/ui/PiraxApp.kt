@@ -1,40 +1,59 @@
 package com.desiigna.statement.ui
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.desiigna.statement.R
+import com.desiigna.statement.core.IdCardRecord
+import com.desiigna.statement.core.UpdateChecker
+import com.desiigna.statement.data.StatementRecord
 
 /** Pirax app shell: Bank Statements + AU ID Cards + About/Updates (local-only). */
 @Composable
 fun PiraxApp(
     statementViewModel: StatementViewModel,
     idCardViewModel: IdCardViewModel,
-    onSavePdf: (Bitmap?) -> Unit,
+    loadImage: (String?) -> Bitmap?,
+    onSavePdf: () -> Unit,
     onShare: () -> Unit,
-    onSaveIdPng: (com.desiigna.statement.core.IdCardRecord) -> Unit,
-    onSaveIdPdf: (com.desiigna.statement.core.IdCardRecord) -> Unit,
+    onSaveStatement: () -> Unit,
+    onDeleteStatement: (StatementRecord) -> Unit,
+    onSaveIdPng: (IdCardRecord) -> Unit,
+    onSaveIdPdf: (IdCardRecord) -> Unit,
     onShareId: () -> Unit,
-    onDeleteId: (com.desiigna.statement.core.IdCardRecord) -> Unit,
+    onDeleteId: (IdCardRecord) -> Unit,
+    onClearAllData: () -> Unit,
     onCheckUpdates: () -> Unit,
     updateStatus: String,
+    updatePrompt: UpdateChecker.UpdateResult.UpdateAvailable?,
+    onDismissUpdate: () -> Unit,
+    onConfirmUpdate: (Boolean) -> Unit,
     currentVersion: String,
 ) {
     var tab by remember { mutableIntStateOf(0) }
-    val items = listOf("Statements", "ID Cards", "About")
+    var confirmClear by remember { mutableStateOf(false) }
+    val items = listOf(R.string.tab_statements, R.string.tab_id_cards, R.string.tab_about)
     val icons = listOf(Icons.Filled.Description, Icons.Filled.Badge, Icons.Filled.Info)
 
     Scaffold(
@@ -44,8 +63,8 @@ fun PiraxApp(
                     NavigationBarItem(
                         selected = tab == index,
                         onClick = { tab = index },
-                        icon = { Icon(icons[index], contentDescription = label) },
-                        label = { Text(label) },
+                        icon = { Icon(icons[index], contentDescription = stringResource(label)) },
+                        label = { Text(stringResource(label)) },
                     )
                 }
             }
@@ -56,10 +75,13 @@ fun PiraxApp(
                 viewModel = statementViewModel,
                 onSavePdf = onSavePdf,
                 onShare = onShare,
+                onSaveStatement = onSaveStatement,
+                onDeleteStatement = onDeleteStatement,
                 modifier = Modifier.padding(inner),
             )
             1 -> IdCardScreen(
                 viewModel = idCardViewModel,
+                loadImage = loadImage,
                 onSavePng = onSaveIdPng,
                 onSavePdf = onSaveIdPdf,
                 onShare = onShareId,
@@ -70,8 +92,57 @@ fun PiraxApp(
                 currentVersion = currentVersion,
                 updateStatus = updateStatus,
                 onCheckUpdates = onCheckUpdates,
+                onClearAllData = { confirmClear = true },
                 modifier = Modifier.padding(inner),
             )
         }
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text(stringResource(R.string.clear_all_data)) },
+            text = { Text(stringResource(R.string.clear_all_data_confirm)) },
+            confirmButton = {
+                TextButton(onClick = { confirmClear = false; onClearAllData() }) {
+                    Text(stringResource(R.string.clear))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmClear = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
+
+    updatePrompt?.let { prompt ->
+        AlertDialog(
+            onDismissRequest = onDismissUpdate,
+            title = { Text(stringResource(R.string.update_available_title)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.update_available_body,
+                        prompt.current,
+                        prompt.latest.versionName,
+                        prompt.latest.releaseNotes.take(600).ifBlank { prompt.latest.tagName },
+                    ),
+                )
+            },
+            confirmButton = {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TextButton(onClick = onDismissUpdate) {
+                        Text(stringResource(R.string.cancel))
+                    }
+                    TextButton(onClick = { onConfirmUpdate(true) }) {
+                        Text(stringResource(R.string.download_apk))
+                    }
+                    TextButton(onClick = { onConfirmUpdate(false) }) {
+                        Text(stringResource(R.string.open_release_page))
+                    }
+                }
+            },
+        )
     }
 }

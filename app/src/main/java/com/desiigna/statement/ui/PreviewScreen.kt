@@ -1,20 +1,16 @@
 package com.desiigna.statement.ui
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.requiredWidth
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -22,90 +18,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.background
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.unit.sp
 import com.desiigna.statement.R
 import com.desiigna.statement.data.Statement
+import com.desiigna.statement.data.findTemplate
 import com.desiigna.statement.data.formatMoney
-
-
-@Composable
-fun StatementPreview(
-    statement: Statement,
-    onSavePdf: () -> Unit,
-    onShare: () -> Unit,
-    onRegenerate: () -> Unit,
-) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(SectionSpacing),
-    ) {
-        StatementCard(
-            modifier = Modifier
-                .fillMaxWidth()
-                .requiredWidth(MaxCardWidthDp)
-                .align(Alignment.CenterHorizontally),
-            statement = statement,
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(TightSpacing),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            OutlinedButton(
-                modifier = Modifier.weight(1f).height(48.dp),
-                onClick = onRegenerate,
-                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color(0xFF141311),
-                ),
-            ) {
-                Text(
-                    text = stringResource(R.string.regenerate),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xFF141311),
-                )
-            }
-            OutlinedButton(
-                modifier = Modifier.weight(1f).height(48.dp),
-                onClick = onSavePdf,
-                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color(0xFFC7380F),
-                ),
-            ) {
-                Text(
-                    text = stringResource(R.string.save_pdf),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xFFC7380F),
-                )
-            }
-            OutlinedButton(
-                modifier = Modifier.weight(1f).height(48.dp),
-                onClick = onShare,
-                colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color(0xFF5B6470),
-                ),
-            ) {
-                Text(
-                    text = stringResource(R.string.share),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xFF5B6470),
-                )
-            }
-        }
-    }
-}
 
 @Composable
 fun StatementCard(
     modifier: Modifier,
     statement: Statement,
 ) {
+    val template = findTemplate(statement.details.bankTemplateId)
     Column(modifier = modifier.clip(RoundedCornerShape(12.dp)).shadow(6.dp)) {
         // Header band
         Column(
@@ -128,14 +56,11 @@ fun StatementCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
                     Text(
-                        text = com.desiigna.statement.data.findTemplate(statement.details.bankTemplateId).shortName,
-                        style = TextStyle(
-                            fontSize = 15.sp, fontWeight = FontWeight(600),
-                            color = Color(0xFFFFFFFF),
-                        ),
+                        text = template.shortName,
+                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight(600), color = Color.White),
                     )
                     Text(
-                        text = com.desiigna.statement.data.findTemplate(statement.details.bankTemplateId).name,
+                        text = template.name,
                         style = TextStyle(
                             fontSize = 11.sp, fontWeight = FontWeight(500),
                             color = Color(0xFFC9D1DE), letterSpacing = 1.sp,
@@ -146,10 +71,7 @@ fun StatementCard(
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.account_statement),
-                style = TextStyle(
-                    fontSize = 16.sp, fontWeight = FontWeight(500),
-                    color = Color(0xFFFFFFFF),
-                ),
+                style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(500), color = Color.White),
             )
         }
 
@@ -158,29 +80,35 @@ fun StatementCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(20.dp)
-                .background(Color(0xFFFFFFFF)),
+                .background(Color.White),
         ) {
-            DetailRow(
-                label = "Account Holder",
-                value = statement.details.accountHolder,
-            )
+            val d = statement.details
+            DetailRow(stringResource(R.string.account_holder), d.accountHolder)
             DividerLine()
-            DetailRow(label = "Account Number", value = statement.details.accountNumber)
+            DetailRow(stringResource(R.string.account_number), d.accountNumber)
             DividerLine()
-            DetailRow(label = "BSB", value = statement.details.bsb)
+            DetailRow(stringResource(R.string.bsb_code), d.bsb)
             DividerLine()
-            DetailRow(label = "Branch", value = statement.details.branch)
+            DetailRow(stringResource(R.string.branch), d.branch)
             DividerLine()
-            DetailRow(label = "Customer ID", value = statement.details.customerId)
+            DetailRow(stringResource(R.string.account_type), d.accountType)
             DividerLine()
-            DetailRow(label = "City", value = statement.details.city)
+            DetailRow(stringResource(R.string.statement_number), d.statementNumber)
             DividerLine()
-            DetailRow(label = "State", value = statement.details.state)
+            DetailRow(stringResource(R.string.customer_id), d.customerId)
+            DividerLine()
+            DetailRow(stringResource(R.string.customer_phone), d.customerPhone)
+            DividerLine()
+            DetailRow(stringResource(R.string.customer_email), d.customerEmail)
+            DividerLine()
+            DetailRow(stringResource(R.string.city), d.city)
+            DividerLine()
+            DetailRow(stringResource(R.string.state), d.state)
             DividerLine()
             AddressBlock(
-                line1 = statement.details.addressLine1,
-                line2 = statement.details.addressLine2,
-                postcode = statement.details.postcode,
+                line1 = d.addressLine1,
+                line2 = d.addressLine2,
+                postcode = d.postcode,
             )
         }
 
@@ -195,30 +123,16 @@ fun StatementCard(
             horizontalArrangement = Arrangement.spacedBy(SectionSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
-                Text(
-                    text = "Period",
-                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(500),
-                        color = Color(0xFF5B6470), letterSpacing = 0.5.sp),
-                )
-                Text(
-                    text = "${statement.details.fromDate}  \u2013  ${statement.details.toDate}",
-                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight(600),
-                        color = Color(0xFF141311)),
-                )
-            }
-            Column {
-                Text(
-                    text = "Opening Balance",
-                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(500),
-                        color = Color(0xFF5B6470), letterSpacing = 0.5.sp),
-                )
-                Text(
-                    text = formatMoney(statement.details.openingBalance),
-                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight(600),
-                        color = Color(0xFF141311)),
-                )
-            }
+            MetaBlock(
+                label = stringResource(R.string.period),
+                value = "${statement.details.fromDate}  –  ${statement.details.toDate}",
+                modifier = Modifier.weight(1f),
+            )
+            MetaBlock(
+                label = stringResource(R.string.opening_balance),
+                value = formatMoney(statement.details.openingBalance),
+                modifier = Modifier.weight(1f),
+            )
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -228,131 +142,85 @@ fun StatementCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 10.dp)
-                .background(Color(0xFFFFFFFF)),
+                .background(Color.White),
         ) {
-            Text(text = stringResource(R.string.column_date),
-                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(600),
-                    color = Color(0xFF5B6470)),
-                modifier = Modifier.weight(0.18f))
-            Text(text = stringResource(R.string.column_particulars),
-                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(600),
-                    color = Color(0xFF5B6470)),
-                modifier = Modifier.weight(0.42f))
-            Text(text = stringResource(R.string.column_ref),
-                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(600),
-                    color = Color(0xFF5B6470)),
-                modifier = Modifier.weight(0.18f))
-            Text(text = stringResource(R.string.column_debit),
-                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(600),
-                    color = Color(0xFF5B6470)),
-                modifier = Modifier.weight(0.08f).padding(start = 4.dp))
-            Text(text = stringResource(R.string.column_credit),
-                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(600),
-                    color = Color(0xFF5B6470)),
-                modifier = Modifier.weight(0.08f).padding(start = 4.dp))
-            Text(text = stringResource(R.string.column_balance),
-                style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(600),
-                    color = Color(0xFF141311)),
-                modifier = Modifier.weight(0.12f).padding(start = 4.dp))
+            TableHeaderCell(stringResource(R.string.column_date), Modifier.weight(0.18f))
+            TableHeaderCell(stringResource(R.string.column_particulars), Modifier.weight(0.42f))
+            TableHeaderCell(stringResource(R.string.column_ref), Modifier.weight(0.18f))
+            TableHeaderCell(stringResource(R.string.column_debit), Modifier.weight(0.08f).padding(start = 4.dp))
+            TableHeaderCell(stringResource(R.string.column_credit), Modifier.weight(0.08f).padding(start = 4.dp))
+            TableHeaderCell(stringResource(R.string.column_balance), Modifier.weight(0.12f).padding(start = 4.dp), bold = true)
         }
 
-        // Transactions
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 20.dp),
+        // Transactions (bounded parent scrolls; Column avoids nested lazy containers)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(PaddingValues(horizontal = 20.dp)),
         ) {
-            itemsIndexed(statement.transactions) { index, txn ->
+            statement.transactions.forEachIndexed { index, txn ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 6.dp)
-                        .background(
-                            if (index % 2 == 1) Color(0xFFEEF2F6) else Color(0xFFFFFFFF),
-                        ),
+                        .background(if (index % 2 == 1) Color(0xFFEEF2F6) else Color.White),
                 ) {
-                    Text(text = txn.date,
-                        style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(500),
-                            color = Color(0xFF141311)),
-                        modifier = Modifier.weight(0.18f))
-                    Text(text = txn.particulars,
+                    Text(
+                        text = txn.date,
+                        style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(500), color = Color(0xFF141311)),
+                        modifier = Modifier.weight(0.18f),
+                    )
+                    Text(
+                        text = txn.particulars,
                         style = TextStyle(fontSize = 13.sp, color = Color(0xFF141311)),
-                        modifier = Modifier.weight(0.42f))
-                    Text(text = txn.refNo,
+                        modifier = Modifier.weight(0.42f),
+                    )
+                    Text(
+                        text = txn.refNo,
                         style = TextStyle(fontSize = 13.sp, color = Color(0xFF5B6470)),
-                        modifier = Modifier.weight(0.18f))
+                        modifier = Modifier.weight(0.18f),
+                    )
                     txn.debit?.let { d ->
-                        Text(text = "-${formatMoney(d)}",
+                        Text(
+                            text = "-${formatMoney(d)}",
                             style = TextStyle(fontSize = 13.sp, color = Color(0xFFB3261E)),
-                            modifier = Modifier.weight(0.08f).padding(start = 4.dp))
-                    } ?: Text(text = "\u2014",
+                            modifier = Modifier.weight(0.08f).padding(start = 4.dp),
+                        )
+                    } ?: Text(
+                        text = "—",
                         style = TextStyle(fontSize = 13.sp, color = Color(0xFFC9D1DE)),
-                        modifier = Modifier.weight(0.08f).padding(start = 4.dp))
+                        modifier = Modifier.weight(0.08f).padding(start = 4.dp),
+                    )
                     txn.credit?.let { c ->
-                        Text(text = "+${formatMoney(c)}",
+                        Text(
+                            text = "+${formatMoney(c)}",
                             style = TextStyle(fontSize = 13.sp, color = Color(0xFF2E7D32)),
-                            modifier = Modifier.weight(0.08f).padding(start = 4.dp))
-                    } ?: Text(text = "\u2014",
+                            modifier = Modifier.weight(0.08f).padding(start = 4.dp),
+                        )
+                    } ?: Text(
+                        text = "—",
                         style = TextStyle(fontSize = 13.sp, color = Color(0xFFC9D1DE)),
-                        modifier = Modifier.weight(0.08f).padding(start = 4.dp))
-                    Text(text = formatMoney(txn.balance),
-                        style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(600),
-                            color = Color(0xFF141311)),
-                        modifier = Modifier.weight(0.12f).padding(start = 4.dp))
+                        modifier = Modifier.weight(0.08f).padding(start = 4.dp),
+                    )
+                    Text(
+                        text = formatMoney(txn.balance),
+                        style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(600), color = Color(0xFF141311)),
+                        modifier = Modifier.weight(0.12f).padding(start = 4.dp),
+                    )
                 }
                 if (index < statement.transactions.size - 1) {
-                    Spacer(
-                        modifier = Modifier
-                            .fillMaxWidth(0.82f)
-                            .height(1.dp)
-                            .background(Color(0xFFC9D1DE)),
-                    )
+                    Spacer(modifier = Modifier.fillMaxWidth(0.82f).height(1.dp).background(Color(0xFFC9D1DE)))
                 }
             }
         }
 
         // Totals footer
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 14.dp)
-                .background(Color(0xFFFFFFFF)),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp).background(Color.White),
         ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.label_total_debit),
-                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(500),
-                        color = Color(0xFF5B6470)),
-                )
-                Text(
-                    text = formatMoney(statement.totalDebit),
-                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight(600),
-                        color = Color(0xFF141311)),
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.label_total_credit),
-                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(500),
-                        color = Color(0xFF5B6470)),
-                )
-                Text(
-                    text = formatMoney(statement.totalCredit),
-                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight(600),
-                        color = Color(0xFF141311)),
-                )
-            }
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(R.string.row_closing_balance),
-                    style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(500),
-                        color = Color(0xFF5B6470)),
-                )
-                Text(
-                    text = formatMoney(statement.closingBalance),
-                    style = TextStyle(fontSize = 14.sp, fontWeight = FontWeight(700),
-                        color = Color(0xFF141311)),
-                )
-            }
+            MetaBlock(stringResource(R.string.label_total_debit), formatMoney(statement.totalDebit), Modifier.weight(1f))
+            MetaBlock(stringResource(R.string.label_total_credit), formatMoney(statement.totalCredit), Modifier.weight(1f))
+            MetaBlock(stringResource(R.string.row_closing_balance), formatMoney(statement.closingBalance), Modifier.weight(1f), bold = true)
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -367,38 +235,53 @@ private fun DetailRow(label: String, value: String) {
     ) {
         Text(
             text = label,
-            style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(500),
-                color = Color(0xFF5B6470)),
+            style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(500), color = Color(0xFF5B6470)),
             modifier = Modifier.width(110.dp),
         )
-        Text(
-            text = value,
-            style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(400),
-                color = Color(0xFF141311)),
-        )
+        Text(text = value, style = TextStyle(fontSize = 13.sp, color = Color(0xFF141311)))
     }
 }
 
 @Composable
 private fun DividerLine() {
-    Spacer(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(1.dp)
-            .background(Color(0xFFC9D1DE)),
-    )
+    Spacer(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFC9D1DE)))
 }
 
 @Composable
 private fun AddressBlock(line1: String, line2: String, postcode: String) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
+        Text(text = line1, style = TextStyle(fontSize = 13.sp, color = Color(0xFF141311)))
+        Text(text = "$line2 - $postcode", style = TextStyle(fontSize = 13.sp, color = Color(0xFF141311)))
+    }
+}
+
+@Composable
+private fun MetaBlock(label: String, value: String, modifier: Modifier = Modifier, bold: Boolean = false) {
+    Column(modifier) {
         Text(
-            text = line1,
-            style = TextStyle(fontSize = 13.sp, color = Color(0xFF141311)),
+            text = label,
+            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(500), color = Color(0xFF5B6470)),
         )
         Text(
-            text = "$line2 - $postcode",
-            style = TextStyle(fontSize = 13.sp, color = Color(0xFF141311)),
+            text = value,
+            style = TextStyle(
+                fontSize = 14.sp,
+                fontWeight = if (bold) FontWeight(700) else FontWeight(600),
+                color = Color(0xFF141311),
+            ),
         )
     }
+}
+
+@Composable
+private fun TableHeaderCell(label: String, modifier: Modifier = Modifier, bold: Boolean = false) {
+    Text(
+        text = label,
+        style = TextStyle(
+            fontSize = 11.sp,
+            fontWeight = FontWeight(600),
+            color = if (bold) Color(0xFF141311) else Color(0xFF5B6470),
+        ),
+        modifier = modifier,
+    )
 }

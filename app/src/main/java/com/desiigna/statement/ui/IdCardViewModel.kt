@@ -1,5 +1,6 @@
 package com.desiigna.statement.ui
 
+import android.content.Context
 import android.net.Uri
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -8,19 +9,49 @@ import androidx.lifecycle.ViewModel
 import com.desiigna.statement.core.AuIdFormat
 import com.desiigna.statement.core.IdCardDetails
 import com.desiigna.statement.core.IdCardGenerator
+import com.desiigna.statement.core.IdCardPdfRenderer
 import com.desiigna.statement.core.IdCardRecord
 import com.desiigna.statement.core.IdTemplateType
+import com.desiigna.statement.core.LocalImageStore
 
 /** UI state for synthetic AU ID card creation (local-only). */
-class IdCardViewModel : ViewModel() {
+class IdCardViewModel(private val imageStore: LocalImageStore) : ViewModel() {
     var details by mutableStateOf(IdCardGenerator.generate(IdTemplateType.AGE_PROOF_18_PLUS))
         private set
-    var photoUri by mutableStateOf<Uri?>(null)
-    var logoUri by mutableStateOf<Uri?>(null)
+    var photoPath by mutableStateOf<String?>(null)
+        private set
+    var logoPath by mutableStateOf<String?>(null)
+        private set
     var error by mutableStateOf<String?>(null)
         private set
     var savedRecords by mutableStateOf<List<IdCardRecord>>(emptyList())
         private set
+
+    fun importPhoto(context: Context, uri: Uri): Boolean {
+        val path = imageStore.import(context, uri)
+        if (path == null) {
+            error = "Could not import photo. Try a smaller image."
+            return false
+        }
+        photoPath = path
+        error = null
+        return true
+    }
+
+    fun importLogo(context: Context, uri: Uri): Boolean {
+        val path = imageStore.import(context, uri)
+        if (path == null) {
+            error = "Could not import logo. Try a smaller image."
+            return false
+        }
+        logoPath = path
+        error = null
+        return true
+    }
+
+    fun clearPhoto() { photoPath = null }
+
+    fun clearLogo() { logoPath = null }
 
     fun update(block: (IdCardDetails) -> IdCardDetails) {
         details = block(details)
@@ -68,13 +99,17 @@ class IdCardViewModel : ViewModel() {
             error = err
             return null
         }
-        val d = details.copy(idNumber = details.idNumber.ifBlank { AuIdFormat.generateIdNumber(details.templateType, details.seed.takeIf { it != 0L } ?: System.currentTimeMillis()) })
+        val d = details.copy(
+            idNumber = details.idNumber.ifBlank {
+                AuIdFormat.generateIdNumber(details.templateType, details.seed.takeIf { it != 0L } ?: System.currentTimeMillis())
+            },
+        )
         details = d
         return IdCardRecord(
             details = d,
-            photoUri = photoUri?.toString(),
-            logoUri = logoUri?.toString(),
-            qrPayload = com.desiigna.statement.core.IdCardPdfRenderer.qrPayload(d),
+            photoUri = photoPath,
+            logoUri = logoPath,
+            qrPayload = IdCardPdfRenderer.qrPayload(d),
         )
     }
 
@@ -82,8 +117,8 @@ class IdCardViewModel : ViewModel() {
 
     fun loadRecord(record: IdCardRecord) {
         details = record.details
-        photoUri = record.photoUri?.let { Uri.parse(it) }
-        logoUri = record.logoUri?.let { Uri.parse(it) }
+        photoPath = record.photoUri
+        logoPath = record.logoUri
         error = null
     }
 

@@ -11,6 +11,8 @@ import android.graphics.pdf.PdfDocument
 import java.io.File
 import java.io.FileOutputStream
 
+const val ID_DISCLAIMER = "SAMPLE • NOT A GOVERNMENT ID • NOT VALID FOR IDENTIFICATION"
+
 /** Renders a synthetic AU ID card to a single-page PDF. */
 object IdCardPdfRenderer {
     fun renderToFile(
@@ -133,8 +135,23 @@ object IdCardPdfRenderer {
             canvas.drawBitmap(qr, null, RectF(qrRect.left + 4f, qrRect.top + 4f, qrRect.right - 4f, qrRect.bottom - 4f), null)
         }
 
+        val extraLabel = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#E8EFEC"); textSize = rect.height() * 0.028f }
+        val extraValue = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = rect.height() * 0.036f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
+        if (d.emergencyContact.isNotBlank() || d.signature.isNotBlank()) {
+            var ey = rect.bottom - pad - rect.height() * 0.15f
+            if (d.emergencyContact.isNotBlank()) {
+                canvas.drawText("EMERGENCY", x, ey, extraLabel)
+                canvas.drawText(d.emergencyContact, x, ey + extraValue.textSize + 2f, extraValue)
+                ey += extraValue.textSize + extraLabel.textSize + rect.height() * 0.02f
+            }
+            if (d.signature.isNotBlank()) {
+                canvas.drawText("SIGNATURE", x, ey, extraLabel)
+                canvas.drawText(d.signature, x, ey + extraValue.textSize + 2f, extraValue)
+            }
+        }
+
         val footer = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.parseColor("#F7D9A8"); textSize = rect.height() * 0.034f; typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD) }
-        canvas.drawText("SAMPLE • NOT A GOVERNMENT ID • NOT VALID FOR IDENTIFICATION", rect.left + pad, rect.bottom - pad / 2, footer)
+        canvas.drawText(ID_DISCLAIMER, rect.left + pad, rect.bottom - pad / 2, footer)
     }
 
     fun qrPayload(details: IdCardDetails): String =

@@ -222,7 +222,28 @@ fun Random.nextPostcode(): String {
     return sb.toString()
 }
 
-// ============ Validation ============
+// ============ Validation & formatting ============
+
+/** Formats BSB input as XXX-XXX (max 6 digits). */
+fun formatBsbInput(raw: String): String {
+    val digits = raw.filter { it.isDigit() }.take(6)
+    return when {
+        digits.length <= 3 -> digits
+        else -> "${digits.take(3)}-${digits.drop(3)}"
+    }
+}
+
+/** Formats AU phone input loosely: allows +61/0 prefix, digits/spaces, max 15 chars. */
+fun formatAuPhoneInput(raw: String): String {
+    val cleaned = raw.filter { it.isDigit() || it == '+' || it == ' ' }
+    return cleaned.take(16).trimStart()
+}
+
+/** Keeps postcode to 4 digits. */
+fun formatPostcodeInput(raw: String): String = raw.filter { it.isDigit() }.take(4)
+
+/** Keeps account number to 6-9 digits while typing. */
+fun formatAccountNumberInput(raw: String): String = raw.filter { it.isDigit() }.take(9)
 
 /**
  * Validates an Australian BSB code: XXX-XXX (6 digits with hyphen).

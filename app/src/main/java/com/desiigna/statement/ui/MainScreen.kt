@@ -1,40 +1,49 @@
 package com.desiigna.statement.ui
 
 import android.net.Uri
-import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Business
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,349 +51,348 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.desiigna.statement.R
 import com.desiigna.statement.data.BANK_TEMPLATES
+import com.desiigna.statement.data.StatementRecord
 import com.desiigna.statement.data.findTemplate
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.ExperimentalAnimationApi
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.togetherWith
+import com.desiigna.statement.data.formatBsb
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
+/** Statements tab. Wide screens split preview and controls; phones keep a single-column flow. */
+@OptIn(ExperimentalAnimationApi::class)
 @Composable
 fun MainScreen(
     viewModel: StatementViewModel,
-    onSavePdf: (android.graphics.Bitmap?) -> Unit,
+    onSavePdf: () -> Unit,
     onShare: () -> Unit,
+    onSaveStatement: () -> Unit,
+    onDeleteStatement: (StatementRecord) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    val isTablet = false
-
+    val logoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
+        if (uri != null) viewModel.selectLogoUri(uri)
+    }
+    var fullPagePreview by remember { mutableStateOf(false) }
     val bank = findTemplate(viewModel.details.bankTemplateId)
 
-    // Image picker launcher for logo customization
-    val pickImageLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.GetContent(),
-        onResult = { uri: Uri? ->
-            uri?.let { viewModel.selectLogoUri(it) }
-        },
-    )
-
-    // Monthly income input (for magic generator)
-    var monthlyIncome by remember { mutableStateOf("") }
-
-    Scaffold(
-        modifier = modifier.fillMaxSize(),
-        topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.screen_title)) },
-            )
-        },
-    ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(SectionSpacing),
-        ) {
-            // ===== Logo customization area =====
-            LogoArea(
+    BoxWithConstraints(modifier = modifier.fillMaxSize()) {
+        val wide = maxWidth >= 700.dp
+        val previewHeight: Dp = if (fullPagePreview) {
+            (maxHeight - 120.dp).coerceIn(360.dp, 1400.dp)
+        } else if (wide) {
+            (maxHeight - 120.dp).coerceIn(360.dp, 760.dp)
+        } else {
+            240.dp
+        }
+        val bankCard: @Composable () -> Unit = {
+            BankTemplateCard(
                 viewModel = viewModel,
-                bank = bank,
-                onPickImage = { pickImageLauncher.launch("image/*") },
+                bankName = bank.name,
+                bsb = bank.bsbPrefix,
+                hasLogo = viewModel.logoUri != null,
+                onPickLogo = { logoPicker.launch("image/*") },
             )
+        }
+        val previewCard: @Composable () -> Unit = {
+            PreviewCard(
+                viewModel = viewModel,
+                previewHeight = previewHeight,
+                fullPagePreview = fullPagePreview,
+                onToggleFullPage = { fullPagePreview = !fullPagePreview },
+                onSavePdf = onSavePdf,
+                onShare = onShare,
+                onSaveStatement = onSaveStatement,
+            )
+        }
+        val detailsCard: @Composable () -> Unit = { DetailsCard(viewModel = viewModel) }
+        val libraryCard: @Composable () -> Unit = { SavedStatementsCard(viewModel, onDeleteStatement) }
 
-            StatementSurface(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .shadow(4.dp),
+        if (wide) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Column(modifier = Modifier.padding(BlockSpacing)) {
-                    Text(
-                        text = stringResource(R.string.screen_title),
-                        style = MaterialTheme.typography.displayLarge,
-                    )
-                    Spacer(modifier = Modifier.height(TightSpacing))
-                    Text(
-                        text = "Deterministic Australian statement generator. Same inputs produce the same output; real-world spend cadence, weekend bias and income-tier merchant ranking drive the numbers.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = Color(0xFF5B6470),
-                    )
-                    Text(
-                        text = "Behaviour model: fortnightly pay (common AU cadence, ABS/Fair Work context), housing/utilities/discretionary shares and weekend spend bias. Data is synthetic, ranked by income tier.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF5B6470),
-                    )
-
-                    GenerationControls(viewModel = viewModel)
-
-                    // Bank template selector
-                    Text(
-                        text = stringResource(R.string.bank_template),
-                        style = TextStyle(
-                            fontSize = 11.sp, fontWeight = FontWeight(500),
-                            letterSpacing = 0.5.sp, color = Color(0xFF5B6470),
-                        ),
-                    )
-                    Spacer(modifier = Modifier.height(TightSpacing))
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 40.dp),
-                    ) {
-                        items(BANK_TEMPLATES) { template ->
-                            FilterChip(
-                                selected = viewModel.details.bankTemplateId == template.id,
-                                onClick = {
-                                    viewModel.updateField { it.copy(bankTemplateId = template.id) }
-                                },
-                                label = { Text(template.shortName) },
-                                colors = androidx.compose.material3.FilterChipDefaults.filterChipColors(
-                                    containerColor = if (viewModel.details.bankTemplateId == template.id)
-                                        Color(0xFFC7380F) else Color(0xFFEEF2F6),
-                                    labelColor = if (viewModel.details.bankTemplateId == template.id)
-                                        Color(0xFFFFFFFF) else Color(0xFF141311),
-                                ),
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(SectionSpacing))
-
-                    // ---- Form ----
-                    if (isTablet) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(BlockSpacing),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            FormColumn(
-                                modifier = Modifier.weight(1f),
-                                viewModel = viewModel,
-                            )
-                            FormColumn(
-                                modifier = Modifier.weight(1f),
-                                viewModel = viewModel,
-                                secondColumn = true,
-                            )
-                        }
-                    } else {
-                        FormColumn(
-                            modifier = Modifier.fillMaxWidth(),
-                            viewModel = viewModel,
-                        )
-                        FormColumn(
-                            modifier = Modifier.fillMaxWidth(),
-                            viewModel = viewModel,
-                            secondColumn = true,
-                        )
-                    }
-
-                    // ---- Bank error ----
-                    viewModel.bankError?.let { error ->
-                        Text(
-                            text = error,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = Color(0xFFB3261E),
-                        )
-                        Spacer(modifier = Modifier.height(TightSpacing))
-                    }
-
-                    // ---- Monthly income + magic button ----
-                    Text(
-                        text = stringResource(R.string.magic_income_generator),
-                        style = TextStyle(
-                            fontSize = 11.sp, fontWeight = FontWeight(500),
-                            letterSpacing = 0.5.sp, color = Color(0xFF5B6470),
-                        ),
-                    )
-                    Spacer(modifier = Modifier.height(TightSpacing))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(TightSpacing),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        OutlinedTextField(
-                            value = monthlyIncome,
-                            onValueChange = { monthlyIncome = it },
-                            label = { Text(stringResource(R.string.monthly_income_label)) },
-                            placeholder = { Text(stringResource(R.string.monthly_income_placeholder)) },
-                            modifier = Modifier.weight(1f).height(48.dp),
-                            textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                unfocusedContainerColor = Color(0xFFEEF2F6),
-                                focusedContainerColor = Color(0xFFFFFFFF),
-                            ),
-                            keyboardOptions = KeyboardOptions(
-                                keyboardType = KeyboardType.Number,
-                                imeAction = ImeAction.Done,
-                            ),
-                        )
-                        Button(
-                            modifier = Modifier.height(48.dp),
-                            onClick = {
-                                val income = monthlyIncome.toDoubleOrNull()
-                                if (income != null && income > 0) {
-                                    viewModel.generateFromMonthlyIncome(income)
-                                }
-                            },
-                            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                                containerColor = Color(0xFF007D44),
-                                contentColor = Color(0xFFFFFFFF),
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.AutoAwesome,
-                                contentDescription = null,
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = stringResource(R.string.generate_from_income),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = Color(0xFFFFFFFF),
-                            )
-                        }
-                    }
-
-                    Spacer(modifier = Modifier.height(SectionSpacing))
-
-                    // ---- Main generate button ----
-                    Button(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(48.dp),
-                        onClick = { viewModel.generate() },
-                        colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                            containerColor = Color(0xFFC7380F),
-                            contentColor = Color(0xFFFFFFFF),
-                        ),
-                        enabled = viewModel.uiState !is StatementViewModel.StatementUiState.Loading,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.PictureAsPdf,
-                            contentDescription = stringResource(
-                                R.string.content_description_generate_button),
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = if (viewModel.uiState is StatementViewModel.StatementUiState.Success)
-                                stringResource(R.string.regenerate)
-                            else stringResource(R.string.generate),
-                            style = MaterialTheme.typography.labelLarge,
-                            color = Color(0xFFFFFFFF),
-                        )
-                    }
+                LazyColumn(
+                    modifier = Modifier.weight(0.95f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(BlockSpacing),
+                ) {
+                    item { Header() }
+                    item { previewCard() }
+                    item { Spacer(Modifier.height(16.dp)) }
+                }
+                LazyColumn(
+                    modifier = Modifier.weight(1.05f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(BlockSpacing),
+                ) {
+                    item { bankCard() }
+                    item { detailsCard() }
+                    item { libraryCard() }
+                    item { Spacer(Modifier.height(16.dp)) }
                 }
             }
-
-            // ===== Realtime preview / results =====
-            AnimatedContent(
-                targetState = viewModel.uiState,
-                transitionSpec = { fadeIn() togetherWith fadeOut() },
-                label = "preview-state",
-            ) { state ->
-                when (state) {
-                    is StatementViewModel.StatementUiState.Loading -> LoadingState()
-                    is StatementViewModel.StatementUiState.Error -> ErrorState(
-                        message = state.message,
-                        onRetry = { viewModel.generate() },
-                    )
-                    is StatementViewModel.StatementUiState.Success -> StatementPreview(
-                        statement = state.statement,
-                        onSavePdf = { onSavePdf(viewModel.logoUri?.let { loadBitmap(context, it) }) },
-                        onShare = onShare,
-                        onRegenerate = { viewModel.regenerate() },
-                    )
-                    StatementViewModel.StatementUiState.Empty -> EmptyState()
-                }
+        } else {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(BlockSpacing),
+            ) {
+                item { Header() }
+                item { bankCard() }
+                item { previewCard() }
+                item { detailsCard() }
+                item { libraryCard() }
+                item { Spacer(Modifier.height(16.dp)) }
             }
         }
-    }
-}
-
-/** Loads a Bitmap from a content URI. Returns null on failure. */
-private fun loadBitmap(context: android.content.Context, uri: Uri): android.graphics.Bitmap? {
-    return try {
-        MediaStore.Images.Media.getBitmap(context.contentResolver, uri)
-    } catch (e: Exception) {
-        null
     }
 }
 
 @Composable
-private fun LogoArea(
+private fun Header() {
+    Column {
+        Text(stringResource(R.string.statements_title), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+        Text(
+            stringResource(R.string.statements_disclaimer),
+            style = MaterialTheme.typography.bodySmall,
+            color = Color(0xFF8A3A00),
+        )
+    }
+}
+
+@Composable
+private fun BankTemplateCard(
     viewModel: StatementViewModel,
-    bank: com.desiigna.statement.data.BankTemplate,
-    onPickImage: () -> Unit,
+    bankName: String,
+    bsb: String,
+    hasLogo: Boolean,
+    onPickLogo: () -> Unit,
 ) {
-    val hasCustomLogo = viewModel.logoUri != null
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(16.dp)
-            .clickable { onPickImage() },
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Logo placeholder / custom image
-            if (hasCustomLogo) {
-                // Custom logo shown as a small preview; actual bitmap passed to PDF at save time
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "Custom logo uploaded",
-                    tint = Color(0xFFC7380F),
-                    modifier = Modifier.size(32.dp),
-                )
-            } else {
-                Icon(
-                    imageVector = Icons.Default.Business,
-                    contentDescription = "Bank logo",
-                    tint = Color(0xFFC7380F),
-                    modifier = Modifier.size(32.dp),
-                )
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
+            Text(stringResource(R.string.bank_template_section), fontWeight = FontWeight.SemiBold)
+            Row(
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                BANK_TEMPLATES.forEach { template ->
+                    val selected = viewModel.details.bankTemplateId == template.id
+                    FilterChip(
+                        selected = selected,
+                        onClick = { viewModel.updateField { it.copy(bankTemplateId = template.id) } },
+                        label = { Text(template.shortName) },
+                        colors = FilterChipDefaults.filterChipColors(
+                            containerColor = if (selected) Color(0xFFC7380F) else Color(0xFFEEF2F6),
+                            labelColor = if (selected) Color.White else Color(0xFF141311),
+                        ),
+                    )
+                }
             }
-            Spacer(modifier = Modifier.width(12.dp))
-            Column {
-                Text(
-                    text = bank.name,
-                    style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight(700), color = Color(0xFF141311)),
-                )
-                Text(
-                    text = bank.shortName,
-                    style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(500), color = Color(0xFF5B6470)),
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Column(modifier = Modifier.fillMaxWidth(0.2f)) {
-                Text(
-                    text = if (hasCustomLogo) stringResource(R.string.custom_logo_uploaded) else stringResource(R.string.tap_to_upload_logo),
-                    style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(500), color = Color(0xFF007D44)),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                )
-                Text(
-                    text = com.desiigna.statement.data.formatBsb(viewModel.details.bsb.ifBlank { bank.bsbPrefix }),
-                    style = TextStyle(fontSize = 11.sp, color = Color(0xFF5B6470)),
-                    textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(bankName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
+                    Text(formatBsb(viewModel.details.bsb.ifBlank { bsb }), style = MaterialTheme.typography.bodySmall, color = Color(0xFF5B6470))
+                }
+                OutlinedButton(onClick = onPickLogo) {
+                    Text(stringResource(if (!hasLogo) R.string.upload_logo else R.string.change_logo))
+                }
             }
         }
     }
 }
 
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+private fun PreviewCard(
+    viewModel: StatementViewModel,
+    previewHeight: Dp,
+    fullPagePreview: Boolean,
+    onToggleFullPage: () -> Unit,
+    onSavePdf: () -> Unit,
+    onShare: () -> Unit,
+    onSaveStatement: () -> Unit,
+) {
+    val previewDescription = stringResource(R.string.content_description_statement_card)
+    val realtimeEnabled = viewModel.realtimePreview && viewModel.options.deterministic
+    val actions = listOf(
+        GridAction(stringResource(R.string.regenerate_short), Icons.Default.AutoAwesome, viewModel::regenerate),
+        GridAction(
+            if (viewModel.uiState is StatementViewModel.StatementUiState.Success) {
+                stringResource(R.string.regenerate)
+            } else stringResource(R.string.generate),
+            Icons.Default.PictureAsPdf,
+            viewModel::generate,
+            accent = true,
+        ),
+        GridAction(stringResource(R.string.save_pdf), Icons.Default.PictureAsPdf, onSavePdf),
+        GridAction(stringResource(R.string.share), Icons.Default.PictureAsPdf, onShare),
+        GridAction(stringResource(R.string.save_to_library), Icons.Default.AutoAwesome, onSaveStatement),
+        GridAction(
+            stringResource(if (fullPagePreview) R.string.preview_fit_pane else R.string.preview_full_page),
+            Icons.Default.PictureAsPdf,
+            onToggleFullPage,
+        ),
+    )
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(if (realtimeEnabled) R.string.preview_realtime else R.string.preview_static),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        stringResource(if (realtimeEnabled) R.string.preview_updates else R.string.preview_realtime_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF5B6470),
+                    )
+                }
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.preview_realtime_toggle), style = MaterialTheme.typography.bodySmall)
+                    Spacer(Modifier.width(4.dp))
+                    Switch(
+                        checked = viewModel.realtimePreview,
+                        onCheckedChange = viewModel::toggleRealtimePreview,
+                    )
+                }
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(previewHeight)
+                    .background(Color(0xFFF2F2F2), RoundedCornerShape(12.dp))
+                    .semantics { contentDescription = previewDescription },
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(8.dp),
+                ) {
+                    AnimatedContent(
+                        targetState = viewModel.uiState,
+                        transitionSpec = { fadeIn() togetherWith fadeOut() },
+                        label = "preview-state",
+                    ) { state ->
+                        when (state) {
+                            is StatementViewModel.StatementUiState.Loading -> LoadingState()
+                            is StatementViewModel.StatementUiState.Error -> ErrorState(
+                                message = state.message,
+                                onRetry = viewModel::generate,
+                            )
+                            is StatementViewModel.StatementUiState.Success -> StatementCard(
+                                modifier = Modifier.fillMaxWidth(),
+                                statement = state.statement,
+                            )
+                            StatementViewModel.StatementUiState.Empty -> EmptyState()
+                        }
+                    }
+                }
+            }
+            ActionButtonGrid(actions)
+        }
+    }
+}
+
+@Composable
+private fun DetailsCard(viewModel: StatementViewModel) {
+    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
+            Text(stringResource(R.string.details_editable), fontWeight = FontWeight.SemiBold)
+            AccountDetailsFields(modifier = Modifier.fillMaxWidth(), viewModel = viewModel)
+            GenerationControls(viewModel = viewModel)
+            viewModel.bankError?.let { error ->
+                Text(error, color = Color(0xFFB3261E), style = MaterialTheme.typography.bodySmall)
+            }
+            OutlinedTextField(
+                value = viewModel.monthlyIncomeText,
+                onValueChange = { viewModel.setMonthlyIncome(it) },
+                label = { Text(stringResource(R.string.monthly_income_label)) },
+                placeholder = { Text(stringResource(R.string.monthly_income_placeholder)) },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = Color(0xFFEEF2F6),
+                    focusedContainerColor = Color.White,
+                ),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                singleLine = true,
+            )
+            ActionButtonGrid(
+                listOf(
+                    GridAction(
+                        stringResource(R.string.generate_from_income),
+                        Icons.Default.AutoAwesome,
+                        {
+                            val income = viewModel.monthlyIncomeText.toDoubleOrNull()
+                            if (income != null && income > 0) viewModel.generateFromMonthlyIncome(income)
+                        },
+                        accent = true,
+                    ),
+                    GridAction(
+                        stringResource(R.string.magic_generate),
+                        Icons.Default.PictureAsPdf,
+                        viewModel::generate,
+                    ),
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun SavedStatementsCard(
+    viewModel: StatementViewModel,
+    onDelete: (StatementRecord) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        shape = RoundedCornerShape(16.dp),
+    ) {
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(stringResource(R.string.saved_statements), fontWeight = FontWeight.SemiBold)
+            if (viewModel.savedRecords.isEmpty()) {
+                Text(
+                    stringResource(R.string.no_saved_statements),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color(0xFF5B6470),
+                )
+            }
+            viewModel.savedRecords.take(10).forEach { rec ->
+                Row(
+                    Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f).clickable { viewModel.loadRecord(rec) }) {
+                        Text(rec.statement.details.accountHolder.ifBlank { "(unnamed)" }, fontWeight = FontWeight.Medium)
+                        Text(
+                            "${findTemplate(rec.statement.details.bankTemplateId).shortName} • ${rec.statement.details.accountNumber}",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                    IconButton(onClick = { onDelete(rec) }) {
+                        Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete_saved_statement))
+                    }
+                }
+            }
+        }
+    }
+}

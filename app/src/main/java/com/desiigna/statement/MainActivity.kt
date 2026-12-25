@@ -1,16 +1,11 @@
 package com.desiigna.statement
 
-import android.Manifest
-import android.content.Intent
-import android.content.pm.PackageManager
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
@@ -18,65 +13,100 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.core.app.ActivityCompat
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
-import com.desiigna.statement.core.IdCardPdfRenderer
+import com.desiigna.statement.core.DocumentExporter
 import com.desiigna.statement.core.IdCardRecord
 import com.desiigna.statement.core.IdCardStore
+import com.desiigna.statement.core.LocalImageStore
+import com.desiigna.statement.core.LocalJsonStore
 import com.desiigna.statement.core.UpdateChecker
+import com.desiigna.statement.core.UpdateController
 import com.desiigna.statement.data.StatementRepository
-import com.desiigna.statement.pdf.StatementPdfRenderer
+import com.desiigna.statement.data.StatementStore
 import com.desiigna.statement.ui.IdCardViewModel
 import com.desiigna.statement.ui.PiraxApp
 import com.desiigna.statement.ui.StatementTheme
 import com.desiigna.statement.ui.StatementViewModel
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
-import java.io.FileOutputStream
 
 class MainActivity : ComponentActivity() {
+
+    private val imageStore by lazy { LocalImageStore(filesDir) }
+    private val idStore by lazy { IdCardStore(this) }
+    private val statementStore by lazy { StatementStore(this) }
+    private val exporter by lazy { DocumentExporter(this, imageStore) }
+    private val updateController by lazy { UpdateController(this) }
 
     private val statementViewModel: StatementViewModel by lazy {
         ViewModelProvider(this, object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
-                return StatementViewModel(StatementRepository()) as T
+                return StatementViewModel(StatementRepository(), statementStore) as T
             }
         })[StatementViewModel::class.java]
     }
     private val idCardViewModel: IdCardViewModel by lazy {
-        ViewModelProvider(this)[IdCardViewModel::class.java]
+        ViewModelProvider(this, object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>): T {
+                return IdCardViewModel(imageStore) as T
+            }
+        })[IdCardViewModel::class.java]
     }
 
     private var lastPdfUri: Uri? = null
     private var lastIdUri: Uri? = null
-    private lateinit var idStore: IdCardStore
+    private var pendingExportUri: Uri? = null
     private var updateStatus by mutableStateOf("Not checked yet.")
+    private var updatePrompt by mutableStateOf<UpdateChecker.UpdateResult.UpdateAvailable?>(null)
+
+    private val saveDocumentLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { dest ->
+        val source = pendingExportUri
+        pendingExportUri = null
+        if (dest == null || source == null) return@registerForActivityResult
+        val ok = runCatching {
+            contentResolver.openOutputStream(dest)?.use { out ->
+                contentResolver.openInputStream(source)?.use { input -> input.copyTo(out) }
+            } ?: error("No output stream")
+        }.isSuccess
+        toast(if (ok) "Saved to selected location" else "Save failed")
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        idStore = IdCardStore(this)
-        idCardViewModel.setSaved(idStore.load())
-        requestStoragePermissions()
+        loadLocalData()
         setContent {
             StatementTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFFF6F2E9)) {
                     PiraxApp(
                         statementViewModel = statementViewModel,
                         idCardViewModel = idCardViewModel,
-                        onSavePdf = { logoBitmap -> savePdf(logoBitmap) },
-                        onShare = { sharePdf() },
-                        onSaveIdPng = { rec -> saveIdPng(rec) },
-                        onSaveIdPdf = { rec -> saveIdPdf(rec) },
-                        onShareId = { shareLastId() },
-                        onDeleteId = { rec -> idStore.delete(rec); idCardViewModel.setSaved(idStore.load()) },
+                        loadImage = { path -> exporter.loadImage(path) },
+                        onSavePdf = { savePdf() },
+                        onShare = { share(lastPdfUri, "application/pdf", "Share statement", "Save a PDF first") },
+                        onSaveStatement = { saveStatement() },
+                        onDeleteStatement = { rec -> statementViewModel.deleteRecord(rec) },
+                        onSaveIdPng = { rec -> saveId(rec, png = true) },
+                        onSaveIdPdf = { rec -> saveId(rec, png = false) },
+                        onShareId = {
+                            val type = if (lastIdUri?.toString().orEmpty().endsWith(".png")) "image/png" else "application/pdf"
+                            share(lastIdUri, type, "Share ID", "Save an ID first")
+                        },
+                        onDeleteId = { rec -> deleteId(rec) },
+                        onClearAllData = { clearAllData() },
                         onCheckUpdates = { checkForUpdates() },
                         updateStatus = updateStatus,
+                        updatePrompt = updatePrompt,
+                        onDismissUpdate = { updatePrompt = null },
+                        onConfirmUpdate = { directApk ->
+                            val result = updatePrompt
+                            updatePrompt = null
+                            if (result != null && !updateController.openRelease(result, directApk)) {
+                                toast("No browser available. Open Releases on the web.")
+                            }
+                        },
                         currentVersion = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
                     )
                 }
@@ -84,110 +114,96 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun requestStoragePermissions() {
-        val perms = if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.S) {
-            arrayOf(
-                Manifest.permission.WRITE_EXTERNAL_STORAGE,
-                Manifest.permission.READ_EXTERNAL_STORAGE,
-            )
-        } else emptyArray()
-        if (perms.isNotEmpty() &&
-            perms.any { ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED }
-        ) {
-            ActivityCompat.requestPermissions(this, perms, 1001)
-        }
+    private fun loadLocalData() {
+        val ids = runCatching { idStore.load() }
+            .onFailure { if (it is LocalJsonStore.CorruptDataException) toast("Saved ID data was damaged and reset") }
+            .getOrDefault(emptyList())
+        val statements = runCatching { statementStore.load() }
+            .onFailure { if (it is LocalJsonStore.CorruptDataException) toast("Saved statement data was damaged and reset") }
+            .getOrDefault(emptyList())
+        idCardViewModel.setSaved(ids)
+        statementViewModel.setSaved(statements)
+        pruneImages()
+        exporter.pruneExports()
     }
 
-    private fun savePdf(logoBitmap: Bitmap?) {
-        val statement = (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement ?: return
+    private fun savePdf() {
+        val statement = (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement
+        if (statement == null) {
+            toast("Generate a statement first")
+            return
+        }
         try {
-            val file = File(externalCacheDir ?: cacheDir, "statement_${statement.details.accountNumber}_${System.currentTimeMillis()}.pdf")
-            lastPdfUri = StatementPdfRenderer.renderToFile(this, statement, file, logoBitmap)
-            toast("Statement PDF saved")
+            lastPdfUri = exporter.saveStatementPdf(statement, exporter.loadImage(statementViewModel.logoUri?.toString()))
+            exporter.pruneExports()
+            pendingExportUri = lastPdfUri
+            saveDocumentLauncher.launch("pirax-statement.pdf")
         } catch (e: Exception) {
-            statementViewModel.uiState = StatementViewModel.StatementUiState.Error(e.message ?: "Save failed")
+            toast("PDF save failed: ${e.message}")
         }
     }
 
-    private fun sharePdf() {
-        val uri = lastPdfUri ?: run { toast("Save a PDF first"); return }
-        shareUri(uri, "application/pdf", "Share statement")
+    private fun saveStatement() {
+        if (statementViewModel.saveCurrent() != null) toast("Statement saved locally")
+        else toast("Generate a statement first")
     }
 
-    private fun saveIdPng(record: IdCardRecord) {
+    private fun saveId(record: IdCardRecord, png: Boolean) {
         try {
-            val photo = loadBitmap(record.photoUri)
-            val logo = loadBitmap(record.logoUri)
-            val qr = if (record.details.showQr) com.desiigna.statement.core.QrCode.render(record.qrPayload) else null
-            val bmp = IdCardPdfRenderer.renderBitmap(record, photo, logo, qr)
-            val file = File(externalCacheDir ?: cacheDir, "id_${record.details.idNumber}_${System.currentTimeMillis()}.png")
-            FileOutputStream(file).use { bmp.compress(Bitmap.CompressFormat.PNG, 100, it) }
-            lastIdUri = androidx.core.content.FileProvider.getUriForFile(this, "$packageName.fileprovider", file)
+            lastIdUri = if (png) exporter.saveIdPng(record) else exporter.saveIdPdf(record)
             idStore.save(record)
             idCardViewModel.setSaved(idStore.load())
-            toast("ID PNG saved")
+            pruneImages()
+            pendingExportUri = lastIdUri
+            saveDocumentLauncher.launch(if (png) "pirax-id-card.png" else "pirax-id-card.pdf")
         } catch (e: Exception) {
             toast("Save failed: ${e.message}")
         }
     }
 
-    private fun saveIdPdf(record: IdCardRecord) {
-        try {
-            val photo = loadBitmap(record.photoUri)
-            val logo = loadBitmap(record.logoUri)
-            val file = File(externalCacheDir ?: cacheDir, "id_${record.details.idNumber}_${System.currentTimeMillis()}.pdf")
-            lastIdUri = IdCardPdfRenderer.renderToFile(this, record, photo, logo, file)
-            idStore.save(record)
-            idCardViewModel.setSaved(idStore.load())
-            toast("ID PDF saved")
-        } catch (e: Exception) {
-            toast("Save failed: ${e.message}")
-        }
+    private fun deleteId(record: IdCardRecord) {
+        idStore.delete(record)
+        idCardViewModel.setSaved(idStore.load())
+        pruneImages()
+        toast("Saved ID deleted")
     }
 
-    private fun shareLastId() {
-        val uri = lastIdUri ?: run { toast("Save an ID first"); return }
-        val type = if (uri.toString().endsWith(".png")) "image/png" else "application/pdf"
-        shareUri(uri, type, "Share ID")
+    private fun pruneImages() {
+        val referenced = idCardViewModel.savedRecords.flatMap { listOf(it.photoUri, it.logoUri) }
+            .filterNotNull().toSet() + listOfNotNull(idCardViewModel.photoPath, idCardViewModel.logoPath)
+        imageStore.prune(referenced)
     }
 
-    private fun shareUri(uri: Uri, mime: String, title: String) {
-        val intent = Intent(Intent.ACTION_SEND).apply {
-            type = mime
-            putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    private fun clearAllData() {
+        idStore.clear()
+        statementStore.clear()
+        imageStore.prune(emptySet())
+        idCardViewModel.setSaved(emptyList())
+        statementViewModel.setSaved(emptyList())
+        toast("All local data cleared")
+    }
+
+    private fun share(uri: Uri?, mime: String, title: String, emptyMessage: String) {
+        if (uri == null) {
+            toast(emptyMessage)
+            return
         }
-        startActivity(Intent.createChooser(intent, title))
+        if (!exporter.share(uri, mime, title)) toast("No app available to share this file")
     }
 
     private fun checkForUpdates() {
         updateStatus = "Checking GitHub for updates…"
         lifecycleScope.launch {
-            val result = withContext(Dispatchers.IO) {
-                UpdateChecker.check(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)
-            }
-            when (result) {
-                is UpdateChecker.UpdateResult.UpToDate -> {
-                    updateStatus = "You're up to date (${result.current})."
-                }
+            when (val result = updateController.check(BuildConfig.VERSION_NAME, BuildConfig.VERSION_CODE)) {
+                is UpdateChecker.UpdateResult.UpToDate -> updateStatus = "You're up to date (${result.current})."
                 is UpdateChecker.UpdateResult.UpdateAvailable -> {
-                    updateStatus = "Update available: ${result.latest.versionName} (current ${result.current})."
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(result.latest.downloadUrl))
-                    startActivity(intent)
+                    updateStatus = "Update available: ${result.latest.versionName}"
+                    updatePrompt = result
                 }
                 is UpdateChecker.UpdateResult.Error -> {
-                    updateStatus = "Update check failed: ${result.message}. Releases: ${UpdateChecker.RELEASES_PAGE}"
+                    updateStatus = "Update check failed: ${result.message} · ${UpdateChecker.RELEASES_PAGE}"
                 }
             }
-        }
-    }
-
-    private fun loadBitmap(uriString: String?): Bitmap? {
-        val uri = uriString?.let { Uri.parse(it) } ?: return null
-        return try {
-            contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
-        } catch (_: Exception) {
-            null
         }
     }
 

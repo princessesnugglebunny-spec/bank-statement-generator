@@ -24,6 +24,7 @@ object UpdateChecker {
         val versionName: String,
         val htmlUrl: String,
         val downloadUrl: String,
+        val releaseNotes: String,
     )
 
     sealed class UpdateResult {
@@ -62,6 +63,7 @@ object UpdateChecker {
             versionName = latestName,
             htmlUrl = json.optString("html_url", RELEASES_PAGE),
             downloadUrl = pickApkUrl(json) ?: json.optString("html_url", RELEASES_PAGE),
+            releaseNotes = json.optString("body", "").trim().take(300),
         )
         val newer = isNewer(latestName, versionCodeFromTag(tag), currentVersionName, currentVersionCode)
         return if (newer) UpdateResult.UpdateAvailable(currentVersionName, info)

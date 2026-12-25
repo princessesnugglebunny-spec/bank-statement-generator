@@ -53,6 +53,10 @@ data class AccountDetails(
     val fromDate: String,   // dd/MM/yyyy
     val toDate: String,     // dd/MM/yyyy
     val openingBalance: Double,
+    val accountType: String = "Everyday",
+    val statementNumber: String = "",
+    val customerPhone: String = "",
+    val customerEmail: String = "",
 ) {
 
     companion object {
@@ -71,6 +75,7 @@ data class AccountDetails(
             fromDate = "01/06/2024",
             toDate = "30/06/2024",
             openingBalance = 0.0,
+            accountType = "Everyday",
         )
     }
 }
