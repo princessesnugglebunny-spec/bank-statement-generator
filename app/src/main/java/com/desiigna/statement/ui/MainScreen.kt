@@ -267,8 +267,10 @@ private fun PreviewCard(
             onToggleFullPage,
         ),
     )
-    Card(colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
+    SectionCard(
+        title = if (realtimeEnabled) stringResource(R.string.preview_realtime) else stringResource(R.string.preview_static),
+        subtitle = if (realtimeEnabled) stringResource(R.string.preview_updates) else stringResource(R.string.preview_realtime_hint),
+    ) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.preview_realtime_toggle), style = MaterialTheme.typography.bodySmall)
                 Spacer(Modifier.width(4.dp))
@@ -312,52 +314,52 @@ private fun PreviewCard(
             }
             ActionButtonGrid(actions)
         }
-    }
 }
 
 @Composable
 private fun DetailsCard(viewModel: StatementViewModel) {
-    Card(colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
-            Text(stringResource(R.string.details_editable), fontWeight = FontWeight.SemiBold)
+    Column(verticalArrangement = Arrangement.spacedBy(BlockSpacing)) {
+        SectionCard(title = stringResource(R.string.details_editable), subtitle = stringResource(R.string.statements_disclaimer)) {
             AccountDetailsFields(modifier = Modifier.fillMaxWidth(), viewModel = viewModel)
-            GenerationControls(viewModel = viewModel)
             viewModel.bankError?.let { error ->
                 Text(error, color = PiraxColors.Danger, style = MaterialTheme.typography.bodySmall)
             }
-            OutlinedTextField(
-                value = viewModel.monthlyIncomeText,
-                onValueChange = { viewModel.setMonthlyIncome(it) },
-                label = { Text(stringResource(R.string.monthly_income_label)) },
-                placeholder = { Text(stringResource(R.string.monthly_income_placeholder)) },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                textStyle = TextStyle(fontSize = 15.sp, color = PiraxColors.Ink),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = PiraxColors.SurfaceAlt,
-                    focusedContainerColor = PiraxColors.OnAccent,
-                ),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                singleLine = true,
-            )
-            ActionButtonGrid(
-                listOf(
-                    GridAction(
-                        stringResource(R.string.generate_from_income),
-                        Icons.Default.AutoAwesome,
-                        {
-                            val income = viewModel.monthlyIncomeText.toDoubleOrNull()
-                            if (income != null && income > 0) viewModel.generateFromMonthlyIncome(income)
-                        },
-                        accent = true,
-                    ),
-                    GridAction(
-                        stringResource(R.string.generate),
-                        Icons.Default.Refresh,
-                        viewModel::generate,
-                    ),
-                ),
-            )
         }
+        SectionCard(title = stringResource(R.string.generator_controls), collapsible = true, initiallyExpanded = false) {
+            GenerationControls(viewModel = viewModel)
+        OutlinedTextField(
+            value = viewModel.monthlyIncomeText,
+            onValueChange = { viewModel.setMonthlyIncome(it) },
+            label = { Text(stringResource(R.string.monthly_income_label)) },
+            placeholder = { Text(stringResource(R.string.monthly_income_placeholder)) },
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            textStyle = TextStyle(fontSize = 15.sp, color = PiraxColors.Ink),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = PiraxColors.SurfaceAlt,
+                focusedContainerColor = PiraxColors.OnAccent,
+            ),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            singleLine = true,
+        )
+        ActionButtonGrid(
+            listOf(
+                GridAction(
+                    stringResource(R.string.generate_from_income),
+                    Icons.Default.AutoAwesome,
+                    {
+                        val income = viewModel.monthlyIncomeText.toDoubleOrNull()
+                        if (income != null && income > 0) viewModel.generateFromMonthlyIncome(income)
+                    },
+                    accent = true,
+                ),
+                GridAction(
+                    stringResource(R.string.generate),
+                    Icons.Default.Refresh,
+                    viewModel::generate,
+                ),
+            ),
+        )
+    }
     }
 }
 
