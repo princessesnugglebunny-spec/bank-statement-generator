@@ -47,6 +47,8 @@ fun PiraxApp(
     canShareId: Boolean,
     onDeleteId: (IdCardRecord) -> Unit,
     onClearAllData: () -> Unit,
+    onExportBackup: () -> Unit = {},
+    onImportBackup: () -> Unit = {},
     onCheckUpdates: () -> Unit,
     updateStatus: String,
     updatePrompt: UpdateChecker.UpdateResult.UpdateAvailable?,
@@ -100,6 +102,8 @@ fun PiraxApp(
                 currentVersion = currentVersion,
                 updateStatus = updateStatus,
                 onCheckUpdates = onCheckUpdates,
+                onExportBackup = onExportBackup,
+                onImportBackup = onImportBackup,
                 onClearAllData = { confirmClear = true },
                 modifier = Modifier.padding(inner),
             )

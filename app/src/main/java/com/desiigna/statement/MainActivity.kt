@@ -77,6 +77,31 @@ class MainActivity : ComponentActivity() {
         toast(exportStatus)
     }
 
+    private val exportBackupLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { dest ->
+        if (dest == null) return@registerForActivityResult
+        val ok = runCatching {
+            val payload = org.json.JSONObject().apply {
+                put("statements", org.json.JSONArray(statementStore.exportJson()))
+                put("ids", org.json.JSONArray(idStore.exportJson()))
+            }.toString(2)
+            contentResolver.openOutputStream(dest)?.use { it.write(payload.toByteArray()) } ?: error("No output stream")
+        }.isSuccess
+        toast(if (ok) "Backup exported" else "Backup export failed")
+    }
+
+    private val importBackupLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val ok = runCatching {
+            val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.readText() ?: error("No input")
+            val obj = org.json.JSONObject(raw)
+            if (obj.has("statements")) statementStore.importJson(obj.getJSONArray("statements").toString())
+            if (obj.has("ids")) idStore.importJson(obj.getJSONArray("ids").toString())
+            statementViewModel.setSaved(statementStore.load())
+            idCardViewModel.setSaved(idStore.load())
+        }.isSuccess
+        toast(if (ok) "Backup imported" else "Backup import failed")
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installCrashHandler()
@@ -103,6 +128,8 @@ class MainActivity : ComponentActivity() {
                         canShareId = lastIdUri != null,
                         onDeleteId = { rec -> deleteId(rec) },
                         onClearAllData = { clearAllData() },
+                        onExportBackup = { exportBackupLauncher.launch("pirax-backup.json") },
+                        onImportBackup = { importBackupLauncher.launch(arrayOf("application/json", "text/*")) },
                         onCheckUpdates = { checkForUpdates() },
                         updateStatus = updateStatus,
                         updatePrompt = updatePrompt,

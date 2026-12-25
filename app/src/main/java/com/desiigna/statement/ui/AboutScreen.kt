@@ -30,6 +30,8 @@ fun AboutScreen(
     currentVersion: String,
     updateStatus: String,
     onCheckUpdates: () -> Unit,
+    onExportBackup: () -> Unit = {},
+    onImportBackup: () -> Unit = {},
     onClearAllData: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -60,6 +62,10 @@ fun AboutScreen(
                 Text(stringResource(R.string.disclaimer_body_1), style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.disclaimer_body_2), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
                 Text(stringResource(R.string.about_local_data), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
+            }
+            SectionCard(title = "Local data") {
+                OutlinedButton(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) { Text("Export backup (JSON)") }
+                OutlinedButton(onClick = onImportBackup, modifier = Modifier.fillMaxWidth()) { Text("Import backup (JSON)") }
             }
             OutlinedButton(onClick = onClearAllData, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.clear_all_data), color = PiraxColors.Danger)

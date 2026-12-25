@@ -26,6 +26,17 @@ class IdCardStore(private val store: LocalJsonStore) {
     }
 
     fun clear() = store.clear()
+
+    fun exportJson(): String = org.json.JSONArray(load().map { it.toJson() }).toString(2)
+
+    fun importJson(raw: String) {
+        val arr = org.json.JSONArray(raw)
+        val imported = (0 until arr.length()).mapNotNull { i ->
+            runCatching { arr.getJSONObject(i).toRecord() }.getOrNull()
+        }
+        val merged = (imported + load()).distinctBy { it.details.idNumber + "|" + it.details.fullName + "|" + it.details.dateOfBirth }.take(50)
+        store.save(merged.map { it.toJson() })
+    }
 }
 
 private fun IdCardRecord.toJson(): JSONObject = JSONObject().apply {
