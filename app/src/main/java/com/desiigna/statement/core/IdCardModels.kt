@@ -9,6 +9,7 @@ val AU_STATES = listOf("NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT")
 
 /** Selectable synthetic card colours; also the defaults per template type. */
 object IdCardColours {
+    const val TRANSPARENT = "transparent"
     const val AGE_PROOF = "#1F4F46"
     const val DRIVER_STYLE = "#2B3A67"
     const val EMPLOYEE = "#2E5C3A"
@@ -17,7 +18,12 @@ object IdCardColours {
     const val MEMBERSHIP = "#4B3F72"
     const val VOLUNTEER = "#2F5D62"
 
-    val ALL = listOf(AGE_PROOF, DRIVER_STYLE, EMPLOYEE, STUDENT, VISITOR, MEMBERSHIP, VOLUNTEER)
+    val ALL = listOf(TRANSPARENT, AGE_PROOF, DRIVER_STYLE, EMPLOYEE, STUDENT, VISITOR, MEMBERSHIP, VOLUNTEER)
+
+    fun parse(hex: String, fallback: Int = android.graphics.Color.parseColor(AGE_PROOF)): Int {
+        if (hex.equals(TRANSPARENT, ignoreCase = true)) return android.graphics.Color.TRANSPARENT
+        return runCatching { android.graphics.Color.parseColor(hex) }.getOrDefault(fallback)
+    }
 }
 
 /** Supported synthetic ID template types. No government-issued IDs. */
@@ -51,6 +57,7 @@ data class IdCardDetails(
     val cardColourHex: String = "#1F4F46",
     val showQr: Boolean = false,
     val seed: Long = 0L,
+    val layout: IdLayout? = null,
 )
 
 data class IdCardRecord(

@@ -135,6 +135,10 @@
     <string name="emergency_contact">Emergency Contact</string>
     <string name="signature">Signature</string>
     <string name="card_colour">Card colour</string>
+    <string name="no_colour">No colour</string>
+    <string name="edit_layout">Edit layout</string>
+    <string name="reset_layout">Reset layout</string>
+    <string name="layout_editor_hint">Drag blocks to reposition. Rulers show placement.</string>
     <string name="no_saved_cards">No saved cards yet. Save a PNG or PDF to keep it here.</string>
     <string name="delete_saved_id">Delete saved ID</string>
     <string name="open_saved">Open</string>

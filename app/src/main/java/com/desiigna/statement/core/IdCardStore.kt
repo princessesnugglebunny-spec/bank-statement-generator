@@ -52,6 +52,14 @@ private fun IdCardRecord.toJson(): JSONObject = JSONObject().apply {
         put("cardColourHex", details.cardColourHex)
         put("showQr", details.showQr)
         put("seed", details.seed)
+        details.layout?.let { l ->
+            put("layout", JSONObject().apply {
+                fun putPos(key: String, p: IdElementPos) = put(key, JSONObject().apply {
+                    put("x", p.x.toDouble()); put("y", p.y.toDouble()); put("w", p.w.toDouble()); put("h", p.h.toDouble())
+                })
+                putPos("photo", l.photo); putPos("details", l.details); putPos("qr", l.qr)
+            })
+        }
     })
 }
 
@@ -83,6 +91,14 @@ private fun JSONObject.toRecord(): IdCardRecord {
             cardColourHex = d.optString("cardColourHex", "#1F4F46"),
             showQr = d.optBoolean("showQr", false),
             seed = d.optLong("seed", 0L),
+            layout = d.optJSONObject("layout")?.let { l ->
+                fun pos(key: String, def: IdElementPos): IdElementPos {
+                    val o = l.optJSONObject(key) ?: return def
+                    return IdElementPos(o.optDouble("x", def.x.toDouble()).toFloat(), o.optDouble("y", def.y.toDouble()).toFloat(), o.optDouble("w", def.w.toDouble()).toFloat(), o.optDouble("h", def.h.toDouble()).toFloat())
+                }
+                val def = IdLayout()
+                IdLayout(photo = pos("photo", def.photo), details = pos("details", def.details), qr = pos("qr", def.qr))
+            },
         ),
     )
 }
