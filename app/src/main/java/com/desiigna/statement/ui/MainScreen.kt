@@ -31,7 +31,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Save
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -163,7 +167,7 @@ private fun Header() {
         Text(
             stringResource(R.string.statements_disclaimer),
             style = MaterialTheme.typography.bodySmall,
-            color = Color(0xFF8A3A00),
+            color = PiraxColors.CautionText,
         )
     }
 }
@@ -182,7 +186,7 @@ private fun BankTemplateCard(
         if (q.isBlank()) BANK_TEMPLATES
         else BANK_TEMPLATES.filter { t -> t.name.lowercase().contains(q) || t.shortName.lowercase().contains(q) || t.id.contains(q) }
     }
-    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
             Text(stringResource(R.string.bank_template_section), fontWeight = FontWeight.SemiBold)
             OutlinedTextField(
@@ -190,10 +194,10 @@ private fun BankTemplateCard(
                 onValueChange = { query = it },
                 label = { Text(stringResource(R.string.search_templates)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
-                textStyle = TextStyle(fontSize = 14.sp, color = Color(0xFF141311)),
+                textStyle = TextStyle(fontSize = 14.sp, color = PiraxColors.Ink),
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFEEF2F6),
-                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = PiraxColors.SurfaceAlt,
+                    focusedContainerColor = PiraxColors.OnAccent,
                 ),
                 singleLine = true,
             )
@@ -208,8 +212,8 @@ private fun BankTemplateCard(
                         onClick = { viewModel.updateField { it.copy(bankTemplateId = template.id) } },
                         label = { Text(template.shortName) },
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = if (selected) Color(0xFFC7380F) else Color(0xFFEEF2F6),
-                            labelColor = if (selected) Color.White else Color(0xFF141311),
+                            containerColor = if (selected) PiraxColors.Accent else PiraxColors.SurfaceAlt,
+                            labelColor = if (selected) PiraxColors.OnAccent else PiraxColors.Ink,
                         ),
                     )
                 }
@@ -221,7 +225,7 @@ private fun BankTemplateCard(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(bankName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                    Text(formatBsb(viewModel.details.bsb.ifBlank { bsb }), style = MaterialTheme.typography.bodySmall, color = Color(0xFF5B6470))
+                    Text(formatBsb(viewModel.details.bsb.ifBlank { bsb }), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
                 }
                 OutlinedButton(onClick = onPickLogo) {
                     Text(stringResource(if (!hasLogo) R.string.upload_logo else R.string.change_logo))
@@ -245,25 +249,25 @@ private fun PreviewCard(
     val previewDescription = stringResource(R.string.content_description_statement_card)
     val realtimeEnabled = viewModel.realtimePreview && viewModel.options.deterministic
     val actions = listOf(
-        GridAction(stringResource(R.string.regenerate_short), Icons.Default.AutoAwesome, viewModel::regenerate),
+        GridAction(stringResource(R.string.regenerate_short), Icons.Default.Refresh, viewModel::regenerate),
         GridAction(
             if (viewModel.uiState is StatementViewModel.StatementUiState.Success) {
                 stringResource(R.string.regenerate)
             } else stringResource(R.string.generate),
-            Icons.Default.PictureAsPdf,
+            Icons.Default.AutoAwesome,
             viewModel::generate,
             accent = true,
         ),
         GridAction(stringResource(R.string.save_pdf), Icons.Default.PictureAsPdf, onSavePdf),
-        GridAction(stringResource(R.string.share), Icons.Default.PictureAsPdf, onShare),
-        GridAction(stringResource(R.string.save_to_library), Icons.Default.AutoAwesome, onSaveStatement),
+        GridAction(stringResource(R.string.share), Icons.Default.Share, onShare),
+        GridAction(stringResource(R.string.save_to_library), Icons.Default.Save, onSaveStatement),
         GridAction(
             stringResource(if (fullPagePreview) R.string.preview_fit_pane else R.string.preview_full_page),
-            Icons.Default.PictureAsPdf,
+            Icons.Default.Fullscreen,
             onToggleFullPage,
         ),
     )
-    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -278,7 +282,7 @@ private fun PreviewCard(
                     Text(
                         stringResource(if (realtimeEnabled) R.string.preview_updates else R.string.preview_realtime_hint),
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFF5B6470),
+                        color = PiraxColors.Muted,
                     )
                 }
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -294,7 +298,7 @@ private fun PreviewCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(previewHeight)
-                    .background(Color(0xFFF2F2F2), RoundedCornerShape(12.dp))
+                    .background(PiraxColors.PreviewBg, RoundedCornerShape(12.dp))
                     .semantics { contentDescription = previewDescription },
             ) {
                 Column(
@@ -330,13 +334,13 @@ private fun PreviewCard(
 
 @Composable
 private fun DetailsCard(viewModel: StatementViewModel) {
-    Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
+    Card(colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
             Text(stringResource(R.string.details_editable), fontWeight = FontWeight.SemiBold)
             AccountDetailsFields(modifier = Modifier.fillMaxWidth(), viewModel = viewModel)
             GenerationControls(viewModel = viewModel)
             viewModel.bankError?.let { error ->
-                Text(error, color = Color(0xFFB3261E), style = MaterialTheme.typography.bodySmall)
+                Text(error, color = PiraxColors.Danger, style = MaterialTheme.typography.bodySmall)
             }
             OutlinedTextField(
                 value = viewModel.monthlyIncomeText,
@@ -344,10 +348,10 @@ private fun DetailsCard(viewModel: StatementViewModel) {
                 label = { Text(stringResource(R.string.monthly_income_label)) },
                 placeholder = { Text(stringResource(R.string.monthly_income_placeholder)) },
                 modifier = Modifier.fillMaxWidth().height(48.dp),
-                textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
+                textStyle = TextStyle(fontSize = 15.sp, color = PiraxColors.Ink),
                 colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFEEF2F6),
-                    focusedContainerColor = Color.White,
+                    unfocusedContainerColor = PiraxColors.SurfaceAlt,
+                    focusedContainerColor = PiraxColors.OnAccent,
                 ),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                 singleLine = true,
@@ -364,8 +368,8 @@ private fun DetailsCard(viewModel: StatementViewModel) {
                         accent = true,
                     ),
                     GridAction(
-                        stringResource(R.string.magic_generate),
-                        Icons.Default.PictureAsPdf,
+                        stringResource(R.string.generate),
+                        Icons.Default.Refresh,
                         viewModel::generate,
                     ),
                 ),
@@ -382,7 +386,7 @@ private fun SavedStatementsCard(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent),
         shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -391,7 +395,7 @@ private fun SavedStatementsCard(
                 Text(
                     stringResource(R.string.no_saved_statements),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF5B6470),
+                    color = PiraxColors.Muted,
                 )
             }
             viewModel.savedRecords.take(10).forEach { rec ->

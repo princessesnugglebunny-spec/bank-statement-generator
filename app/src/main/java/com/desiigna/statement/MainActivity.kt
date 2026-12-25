@@ -12,7 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import com.desiigna.statement.ui.PiraxColors
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
@@ -82,7 +82,7 @@ class MainActivity : ComponentActivity() {
             .onFailure { toast("Startup data load failed: ${it.message}") }
         setContent {
             StatementTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = Color(0xFFF6F2E9)) {
+                Surface(modifier = Modifier.fillMaxSize(), color = PiraxColors.Paper) {
                     PiraxApp(
                         statementViewModel = statementViewModel,
                         idCardViewModel = idCardViewModel,

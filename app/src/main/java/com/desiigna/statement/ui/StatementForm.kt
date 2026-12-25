@@ -143,7 +143,7 @@ internal fun AccountDetailsFields(
                 fontSize = 11.sp,
                 fontWeight = FontWeight(500),
                 letterSpacing = 0.5.sp,
-                color = Color(0xFF5B6470),
+                color = PiraxColors.Muted,
             ),
         )
         TwoFields {
@@ -169,7 +169,7 @@ internal fun AccountDetailsFields(
             placeholder = { Text(stringResource(R.string.placeholder_balance)) },
             leadingIcon = { Icon(Icons.Default.AttachMoney, contentDescription = null) },
             modifier = Modifier.fillMaxWidth().height(48.dp),
-            textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
+            textStyle = TextStyle(fontSize = 15.sp, color = PiraxColors.Ink),
             colors = fieldColors(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
             singleLine = true,
@@ -223,7 +223,7 @@ private fun Field(
         placeholder = placeholder?.let { { Text(it) } },
         leadingIcon = leading,
         modifier = modifier.height(48.dp),
-        textStyle = TextStyle(fontSize = 15.sp, color = Color(0xFF141311)),
+        textStyle = TextStyle(fontSize = 15.sp, color = PiraxColors.Ink),
         colors = fieldColors(),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         singleLine = true,
@@ -232,6 +232,6 @@ private fun Field(
 
 @Composable
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    unfocusedContainerColor = Color(0xFFEEF2F6),
-    focusedContainerColor = Color(0xFFFFFFFF),
+    unfocusedContainerColor = PiraxColors.SurfaceAlt,
+    focusedContainerColor = PiraxColors.Surface,
 )

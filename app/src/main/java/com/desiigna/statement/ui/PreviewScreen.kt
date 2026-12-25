@@ -40,7 +40,7 @@ fun StatementCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(20.dp)
-                .background(Color(0xFF141311)),
+                .background(PiraxColors.Ink),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -50,20 +50,20 @@ fun StatementCard(
                     text = statement.details.bankTemplateId.uppercase(),
                     style = TextStyle(
                         fontSize = 20.sp, fontWeight = FontWeight(700),
-                        color = Color(0xFFC7380F), letterSpacing = 2.sp,
+                        color = PiraxColors.Accent, letterSpacing = 2.sp,
                     ),
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Column {
                     Text(
                         text = template.shortName,
-                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight(600), color = Color.White),
+                        style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight(600), color = PiraxColors.OnAccent),
                     )
                     Text(
                         text = template.name,
                         style = TextStyle(
                             fontSize = 11.sp, fontWeight = FontWeight(500),
-                            color = Color(0xFFC9D1DE), letterSpacing = 1.sp,
+                            color = PiraxColors.Line, letterSpacing = 1.sp,
                         ),
                     )
                 }
@@ -71,7 +71,7 @@ fun StatementCard(
             Spacer(modifier = Modifier.height(12.dp))
             Text(
                 text = stringResource(R.string.account_statement),
-                style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(500), color = Color.White),
+                style = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(500), color = PiraxColors.OnAccent),
             )
         }
 
@@ -80,7 +80,7 @@ fun StatementCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(20.dp)
-                .background(Color.White),
+                .background(PiraxColors.OnAccent),
         ) {
             val d = statement.details
             DetailRow(stringResource(R.string.account_holder), d.accountHolder)
@@ -119,7 +119,7 @@ fun StatementCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(20.dp)
-                .background(Color(0xFFEEF2F6)),
+                .background(PiraxColors.SurfaceAlt),
             horizontalArrangement = Arrangement.spacedBy(SectionSpacing),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -142,7 +142,7 @@ fun StatementCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 10.dp)
-                .background(Color.White),
+                .background(PiraxColors.OnAccent),
         ) {
             TableHeaderCell(stringResource(R.string.column_date), Modifier.weight(0.18f))
             TableHeaderCell(stringResource(R.string.column_particulars), Modifier.weight(0.42f))
@@ -163,60 +163,60 @@ fun StatementCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(vertical = 6.dp)
-                        .background(if (index % 2 == 1) Color(0xFFEEF2F6) else Color.White),
+                        .background(if (index % 2 == 1) PiraxColors.SurfaceAlt else PiraxColors.OnAccent),
                 ) {
                     Text(
                         text = txn.date,
-                        style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(500), color = Color(0xFF141311)),
+                        style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(500), color = PiraxColors.Ink),
                         modifier = Modifier.weight(0.18f),
                     )
                     Text(
                         text = txn.particulars,
-                        style = TextStyle(fontSize = 13.sp, color = Color(0xFF141311)),
+                        style = TextStyle(fontSize = 13.sp, color = PiraxColors.Ink),
                         modifier = Modifier.weight(0.42f),
                     )
                     Text(
                         text = txn.refNo,
-                        style = TextStyle(fontSize = 13.sp, color = Color(0xFF5B6470)),
+                        style = TextStyle(fontSize = 13.sp, color = PiraxColors.Muted),
                         modifier = Modifier.weight(0.18f),
                     )
                     txn.debit?.let { d ->
                         Text(
                             text = "-${formatMoney(d)}",
-                            style = TextStyle(fontSize = 13.sp, color = Color(0xFFB3261E)),
+                            style = TextStyle(fontSize = 13.sp, color = PiraxColors.Danger),
                             modifier = Modifier.weight(0.08f).padding(start = 4.dp),
                         )
                     } ?: Text(
                         text = "—",
-                        style = TextStyle(fontSize = 13.sp, color = Color(0xFFC9D1DE)),
+                        style = TextStyle(fontSize = 13.sp, color = PiraxColors.Line),
                         modifier = Modifier.weight(0.08f).padding(start = 4.dp),
                     )
                     txn.credit?.let { c ->
                         Text(
                             text = "+${formatMoney(c)}",
-                            style = TextStyle(fontSize = 13.sp, color = Color(0xFF2E7D32)),
+                            style = TextStyle(fontSize = 13.sp, color = PiraxColors.Success),
                             modifier = Modifier.weight(0.08f).padding(start = 4.dp),
                         )
                     } ?: Text(
                         text = "—",
-                        style = TextStyle(fontSize = 13.sp, color = Color(0xFFC9D1DE)),
+                        style = TextStyle(fontSize = 13.sp, color = PiraxColors.Line),
                         modifier = Modifier.weight(0.08f).padding(start = 4.dp),
                     )
                     Text(
                         text = formatMoney(txn.balance),
-                        style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(600), color = Color(0xFF141311)),
+                        style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(600), color = PiraxColors.Ink),
                         modifier = Modifier.weight(0.12f).padding(start = 4.dp),
                     )
                 }
                 if (index < statement.transactions.size - 1) {
-                    Spacer(modifier = Modifier.fillMaxWidth(0.82f).height(1.dp).background(Color(0xFFC9D1DE)))
+                    Spacer(modifier = Modifier.fillMaxWidth(0.82f).height(1.dp).background(PiraxColors.Line))
                 }
             }
         }
 
         // Totals footer
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp).background(Color.White),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp).background(PiraxColors.OnAccent),
         ) {
             MetaBlock(stringResource(R.string.label_total_debit), formatMoney(statement.totalDebit), Modifier.weight(1f))
             MetaBlock(stringResource(R.string.label_total_credit), formatMoney(statement.totalCredit), Modifier.weight(1f))
@@ -235,23 +235,23 @@ private fun DetailRow(label: String, value: String) {
     ) {
         Text(
             text = label,
-            style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(500), color = Color(0xFF5B6470)),
+            style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(500), color = PiraxColors.Muted),
             modifier = Modifier.width(110.dp),
         )
-        Text(text = value, style = TextStyle(fontSize = 13.sp, color = Color(0xFF141311)))
+        Text(text = value, style = TextStyle(fontSize = 13.sp, color = PiraxColors.Ink))
     }
 }
 
 @Composable
 private fun DividerLine() {
-    Spacer(modifier = Modifier.fillMaxWidth().height(1.dp).background(Color(0xFFC9D1DE)))
+    Spacer(modifier = Modifier.fillMaxWidth().height(1.dp).background(PiraxColors.Line))
 }
 
 @Composable
 private fun AddressBlock(line1: String, line2: String, postcode: String) {
     Column(modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-        Text(text = line1, style = TextStyle(fontSize = 13.sp, color = Color(0xFF141311)))
-        Text(text = "$line2 - $postcode", style = TextStyle(fontSize = 13.sp, color = Color(0xFF141311)))
+        Text(text = line1, style = TextStyle(fontSize = 13.sp, color = PiraxColors.Ink))
+        Text(text = "$line2 - $postcode", style = TextStyle(fontSize = 13.sp, color = PiraxColors.Ink))
     }
 }
 
@@ -260,14 +260,14 @@ private fun MetaBlock(label: String, value: String, modifier: Modifier = Modifie
     Column(modifier) {
         Text(
             text = label,
-            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(500), color = Color(0xFF5B6470)),
+            style = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(500), color = PiraxColors.Muted),
         )
         Text(
             text = value,
             style = TextStyle(
                 fontSize = 14.sp,
                 fontWeight = if (bold) FontWeight(700) else FontWeight(600),
-                color = Color(0xFF141311),
+                color = PiraxColors.Ink,
             ),
         )
     }
@@ -280,7 +280,7 @@ private fun TableHeaderCell(label: String, modifier: Modifier = Modifier, bold: 
         style = TextStyle(
             fontSize = 11.sp,
             fontWeight = FontWeight(600),
-            color = if (bold) Color(0xFF141311) else Color(0xFF5B6470),
+            color = if (bold) PiraxColors.Ink else PiraxColors.Muted,
         ),
         modifier = modifier,
     )

@@ -35,15 +35,15 @@ internal fun GenerationControls(viewModel: StatementViewModel) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .background(Color(0xFFF2EEE6), RoundedCornerShape(12.dp))
+            .background(PiraxColors.SurfaceMuted, RoundedCornerShape(12.dp))
             .padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(stringResource(R.string.generation_controls), style = MaterialTheme.typography.titleMedium, color = Color(0xFF141311))
+        Text(stringResource(R.string.generation_controls), style = MaterialTheme.typography.titleMedium, color = PiraxColors.Ink)
         Text(
             stringResource(R.string.generation_controls_detail),
             style = MaterialTheme.typography.bodySmall,
-            color = Color(0xFF5B6470),
+            color = PiraxColors.Muted,
         )
         Column(verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
@@ -73,7 +73,7 @@ internal fun GenerationControls(viewModel: StatementViewModel) {
         Text(
             stringResource(R.string.control_density, String.format(java.util.Locale.US, "%.2f", opt.density)),
             style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF141311),
+            color = PiraxColors.Ink,
         )
         Slider(
             value = opt.density.toFloat(),
@@ -83,7 +83,7 @@ internal fun GenerationControls(viewModel: StatementViewModel) {
         Text(
             stringResource(R.string.control_pay_cadence, opt.payCadenceDays),
             style = MaterialTheme.typography.bodyMedium,
-            color = Color(0xFF141311),
+            color = PiraxColors.Ink,
         )
         Slider(
             value = opt.payCadenceDays.toFloat(),
@@ -104,14 +104,14 @@ private fun ToggleCell(
 ) {
     Row(
         modifier = modifier
-            .background(Color(0xFFFBF8F2), RoundedCornerShape(10.dp))
+            .background(PiraxColors.SurfaceMutedInner, RoundedCornerShape(10.dp))
             .padding(horizontal = 10.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f).padding(end = 8.dp)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = Color(0xFF141311))
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = Color(0xFF5B6470))
+            Text(title, style = MaterialTheme.typography.bodyMedium, color = PiraxColors.Ink)
+            Text(detail, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
         }
         Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
@@ -123,12 +123,12 @@ internal fun EmptyState() {
         modifier = Modifier.fillMaxWidth().padding(20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text(stringResource(R.string.empty_state_title), style = MaterialTheme.typography.titleLarge, color = Color(0xFF141311))
+        Text(stringResource(R.string.empty_state_title), style = MaterialTheme.typography.titleLarge, color = PiraxColors.Ink)
         Spacer(Modifier.height(TightSpacing))
         Text(
             stringResource(R.string.empty_state_realtime),
             style = MaterialTheme.typography.bodyLarge,
-            color = Color(0xFF5B6470),
+            color = PiraxColors.Muted,
             textAlign = TextAlign.Center,
         )
     }
@@ -141,9 +141,9 @@ internal fun LoadingState() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        CircularProgressIndicator(color = Color(0xFFC7380F), strokeWidth = 4.dp)
+        CircularProgressIndicator(color = PiraxColors.Accent, strokeWidth = 4.dp)
         Spacer(modifier = Modifier.height(TightSpacing))
-        Text(text = stringResource(R.string.generating_statement), style = MaterialTheme.typography.bodyLarge, color = Color(0xFF5B6470))
+        Text(text = stringResource(R.string.generating_statement), style = MaterialTheme.typography.bodyLarge, color = PiraxColors.Muted)
     }
 }
 
@@ -157,14 +157,14 @@ internal fun ErrorState(message: String, onRetry: () -> Unit) {
         Icon(
             imageVector = Icons.Default.ErrorOutline,
             contentDescription = null,
-            tint = Color(0xFFB3261E),
+            tint = PiraxColors.Danger,
             modifier = Modifier.size(40.dp),
         )
         Spacer(modifier = Modifier.height(TightSpacing))
-        Text(text = stringResource(R.string.error_title), style = MaterialTheme.typography.titleLarge, color = Color(0xFF141311))
+        Text(text = stringResource(R.string.error_title), style = MaterialTheme.typography.titleLarge, color = PiraxColors.Ink)
         Spacer(modifier = Modifier.height(TightSpacing))
-        Text(text = message, style = MaterialTheme.typography.bodyLarge, color = Color(0xFF5B6470), textAlign = TextAlign.Center)
+        Text(text = message, style = MaterialTheme.typography.bodyLarge, color = PiraxColors.Muted, textAlign = TextAlign.Center)
         Spacer(modifier = Modifier.height(BlockSpacing))
-        OutlinedButton(onClick = onRetry) { Text(text = stringResource(R.string.error_retry), color = Color(0xFFB3261E)) }
+        OutlinedButton(onClick = onRetry) { Text(text = stringResource(R.string.error_retry), color = PiraxColors.Danger) }
     }
 }

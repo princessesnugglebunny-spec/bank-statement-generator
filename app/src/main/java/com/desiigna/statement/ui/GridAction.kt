@@ -41,7 +41,7 @@ internal fun ActionButtonGrid(
                         Button(
                             modifier = gridModifier,
                             onClick = action.onClick,
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC7380F)),
+                            colors = ButtonDefaults.buttonColors(containerColor = PiraxColors.Accent),
                         ) {
                             GridActionContent(action)
                         }

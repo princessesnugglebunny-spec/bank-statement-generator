@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Image
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Card
@@ -161,7 +162,7 @@ private fun IdCardHeader() {
         Text(
             stringResource(R.string.id_cards_disclaimer),
             style = MaterialTheme.typography.bodySmall,
-            color = Color(0xFF8A3A00),
+            color = PiraxColors.CautionText,
         )
     }
 }
@@ -184,7 +185,7 @@ private fun PreviewPanel(
 ) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent),
         shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -193,7 +194,7 @@ private fun PreviewPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1012f / 638f)
-                    .background(Color(0xFFF2F2F2), RoundedCornerShape(12.dp))
+                    .background(PiraxColors.PreviewBg, RoundedCornerShape(12.dp))
                     .semantics { contentDescription = previewDescription },
             ) {
                 Image(
@@ -225,8 +226,8 @@ private fun PreviewPanel(
             }
             ActionButtonGrid(
                 listOf(
-                    GridAction(stringResource(R.string.magic_generate), Icons.Default.AutoAwesome, onGenerate, accent = true),
-                    GridAction(stringResource(R.string.save_png), Icons.Default.PictureAsPdf, onSavePng),
+                    GridAction(stringResource(R.string.generate_sample), Icons.Default.AutoAwesome, onGenerate, accent = true),
+                    GridAction(stringResource(R.string.save_png), Icons.Default.Image, onSavePng),
                     GridAction(stringResource(R.string.save_pdf), Icons.Default.PictureAsPdf, onSavePdf),
                     GridAction(stringResource(R.string.share), Icons.Default.Share, onShare),
                 ),
@@ -239,7 +240,7 @@ private fun PreviewPanel(
 private fun TemplatePanel(viewModel: IdCardViewModel, modifier: Modifier = Modifier) {
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent),
         shape = RoundedCornerShape(16.dp),
     ) {
         Column(
@@ -258,20 +259,20 @@ private fun TemplatePanel(viewModel: IdCardViewModel, modifier: Modifier = Modif
                         onClick = { viewModel.setTemplate(type) },
                         label = { Text(type.label) },
                         colors = FilterChipDefaults.filterChipColors(
-                            containerColor = if (selected) Color(0xFFC7380F) else Color(0xFFEEF2F6),
-                            labelColor = if (selected) Color.White else Color(0xFF141311),
+                            containerColor = if (selected) PiraxColors.Accent else PiraxColors.SurfaceAlt,
+                            labelColor = if (selected) PiraxColors.OnAccent else PiraxColors.Ink,
                         ),
                     )
                 }
             }
-            Text(stringResource(R.string.card_colour), style = MaterialTheme.typography.bodySmall, color = Color(0xFF5B6470))
+            Text(stringResource(R.string.card_colour), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 IdCardColours.ALL.forEach { hex ->
                     val selected = viewModel.details.cardColourHex.equals(hex, ignoreCase = true)
                     Box(
                         modifier = Modifier
-                            .size(30.dp)
-                            .clip(RoundedCornerShape(50))
+                            .size(40.dp)
+                            .clip(RoundedCornerShape(12.dp))
                             .background(Color(android.graphics.Color.parseColor(hex)))
                             .semantics { contentDescription = hex }
                             .clickable { viewModel.update { it.copy(cardColourHex = hex) } },
@@ -280,7 +281,7 @@ private fun TemplatePanel(viewModel: IdCardViewModel, modifier: Modifier = Modif
                             Icon(
                                 Icons.Filled.Check,
                                 contentDescription = null,
-                                tint = Color.White,
+                                tint = PiraxColors.OnAccent,
                                 modifier = Modifier.align(Alignment.Center).size(18.dp),
                             )
                         }
@@ -296,7 +297,7 @@ private fun DetailsPanel(viewModel: IdCardViewModel, modifier: Modifier = Modifi
     val d = viewModel.details
     Card(
         modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent),
         shape = RoundedCornerShape(16.dp),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -408,7 +409,7 @@ private fun DetailsPanel(viewModel: IdCardViewModel, modifier: Modifier = Modifi
                 Switch(checked = d.showQr, onCheckedChange = { v -> viewModel.update { x -> x.copy(showQr = v) } })
             }
             viewModel.error?.let { error ->
-                Text(error, color = Color(0xFFB3261E), style = MaterialTheme.typography.bodySmall)
+                Text(error, color = PiraxColors.Danger, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -426,13 +427,13 @@ private fun SavedPanel(
             Text(
                 stringResource(R.string.no_saved_cards),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color(0xFF5B6470),
+                color = PiraxColors.Muted,
             )
         }
         viewModel.savedRecords.take(10).forEach { rec ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFF4F6F5)),
+                colors = CardDefaults.cardColors(containerColor = PiraxColors.SurfaceAlt),
                 shape = RoundedCornerShape(12.dp),
             ) {
                 Row(

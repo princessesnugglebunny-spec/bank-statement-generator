@@ -43,11 +43,11 @@ fun AboutScreen(
                 Text(
                     stringResource(R.string.about_subtitle),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color(0xFF5B6470),
+                    color = PiraxColors.Muted,
                 )
             }
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent),
                 shape = RoundedCornerShape(16.dp),
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -57,20 +57,20 @@ fun AboutScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(stringResource(R.string.version), fontWeight = FontWeight.SemiBold)
-                        Text(currentVersion, style = MaterialTheme.typography.labelLarge, color = Color(0xFF5B6470))
+                        Text(currentVersion, style = MaterialTheme.typography.labelLarge, color = PiraxColors.Muted)
                     }
                     Button(
                         onClick = onCheckUpdates,
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFC7380F)),
+                        colors = ButtonDefaults.buttonColors(containerColor = PiraxColors.Accent),
                     ) { Text(stringResource(R.string.check_updates)) }
                     if (updateStatus.isNotBlank()) {
-                        Text(updateStatus, style = MaterialTheme.typography.bodySmall, color = Color(0xFF5B6470))
+                        Text(updateStatus, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
                     }
                 }
             }
             Card(
-                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF8EE)),
+                colors = CardDefaults.cardColors(containerColor = PiraxColors.CautionBg),
                 shape = RoundedCornerShape(16.dp),
             ) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -80,7 +80,7 @@ fun AboutScreen(
                 }
             }
             OutlinedButton(onClick = onClearAllData, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.clear_all_data), color = Color(0xFFB3261E))
+                Text(stringResource(R.string.clear_all_data), color = PiraxColors.Danger)
             }
         }
     }

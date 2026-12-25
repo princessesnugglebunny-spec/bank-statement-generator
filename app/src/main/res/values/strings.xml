@@ -119,7 +119,7 @@
     <string name="upload_photo">Upload photo</string>
     <string name="change_photo">Change photo</string>
     <string name="remove_photo">Remove photo</string>
-    <string name="magic_generate">Magic generate</string>
+    <string name="generate_sample">Generate sample</string>
     <string name="full_name">Full name</string>
     <string name="dob_label">DOB (dd/MM/yyyy)</string>
     <string name="id_number">ID number</string>
