@@ -85,6 +85,43 @@ object StatementPdfRenderer {
         else -> LayoutStyle.values()[kotlin.math.abs(id.hashCode()) % LayoutStyle.values().size]
     }
 
+    private data class BankContact(val phone: String, val web: String)
+    private fun contactFor(id: String): BankContact = when (id) {
+        "cba" -> BankContact("13 2221", "commbank.com.au")
+        "westpac" -> BankContact("132 032", "westpac.com.au")
+        "anz" -> BankContact("13 13 14", "anz.com.au")
+        "nab" -> BankContact("13 22 65", "nab.com.au")
+        "ing" -> BankContact("133 464", "ing.com.au")
+        "up" -> BankContact("In-app support", "up.com.au")
+        "macquarie" -> BankContact("13 31 74", "macquarie.com.au")
+        "bendigo" -> BankContact("1300 236 344", "bendigobank.com.au")
+        "bankwest" -> BankContact("13 17 19", "bankwest.com.au")
+        "suncorp" -> BankContact("13 11 75", "suncorpbank.com.au")
+        "boq" -> BankContact("1300 55 72 72", "boq.com.au")
+        "hsbc" -> BankContact("132 308", "hsbc.com.au")
+        "rabo" -> BankContact("1800 025 484", "rabobank.com.au")
+        "ubank" -> BankContact("13 30 80", "ubank.com.au")
+        "newcastle" -> BankContact("13 19 87", "newcastlepermanent.com.au")
+        "heritage" -> BankContact("13 14 22", "heritage.com.au")
+        "peoples" -> BankContact("13 11 82", "peopleschoice.com.au")
+        "greatsouthern" -> BankContact("133 282", "greatsouthernbank.com.au")
+        "beyond" -> BankContact("13 25 85", "beyondbank.com.au")
+        "amp" -> BankContact("13 30 30", "amp.com.au")
+        "stgeorge" -> BankContact("13 33 30", "stgeorge.com.au")
+        "bankofmelbourne" -> BankContact("13 22 66", "bankofmelbourne.com.au")
+        "banksa" -> BankContact("13 13 76", "banksa.com.au")
+        "me" -> BankContact("13 15 63", "mebank.com.au")
+        "regionalaustralia" -> BankContact("132 067", "regionalaustraliabank.com.au")
+        "imb" -> BankContact("133 462", "imb.com.au")
+        "policebank" -> BankContact("131 728", "policebank.com.au")
+        "bankfirst" -> BankContact("1300 654 822", "bankfirst.com.au")
+        "auswide" -> BankContact("1300 138 831", "auswidebank.com.au")
+        "myState" -> BankContact("138 001", "mystate.com.au")
+        "judo" -> BankContact("13 58 36", "judo.bank")
+        "revolut" -> BankContact("In-app support", "revolut.com/en-AU")
+        else -> BankContact("13 0000", "${id}.com.au")
+    }
+
     private fun drawStatement(canvas: Canvas, statement: Statement, logoBitmap: Bitmap? = null) {
         val d = statement.details
         val template = findTemplate(d.bankTemplateId)
@@ -105,6 +142,8 @@ object StatementPdfRenderer {
         val titleSize = when (layoutStyle) { LayoutStyle.CLASSIC -> 22f; LayoutStyle.MODERN -> 20f; LayoutStyle.COMPACT -> 18f }
         canvas.drawText(template.shortName, nameX, 34f, Paint().apply { color = White; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD); textSize = titleSize })
         canvas.drawText(template.name, nameX, 50f, Paint().apply { color = Color.argb(210,255,255,255); typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL); textSize = 9f })
+        val contact = contactFor(template.id)
+        canvas.drawText("${contact.phone}  |  ${contact.web}", nameX, 66f, Paint().apply { color = Color.argb(190,255,255,255); typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL); textSize = 7.5f })
         canvas.drawText("ACCOUNT STATEMENT", PAGE_WIDTH - PAGE_MARGIN, 30f, Paint().apply { color = Color.argb(230,255,255,255); typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD); textSize = 10f; textAlign = Paint.Align.RIGHT })
         canvas.drawText("Statement ${d.statementNumber}", PAGE_WIDTH - PAGE_MARGIN, 46f, Paint().apply { color = White; textSize = 9f; textAlign = Paint.Align.RIGHT })
         canvas.drawText("Period ${d.fromDate} to ${d.toDate}", PAGE_WIDTH - PAGE_MARGIN, 60f, Paint().apply { color = White; textSize = 9f; textAlign = Paint.Align.RIGHT })
@@ -137,7 +176,7 @@ object StatementPdfRenderer {
         meta("Account type", d.accountType.ifBlank { "Transaction" })
         meta("Branch", d.branch)
         meta("Statement no.", d.statementNumber)
-        meta("Enquiries", "13 ${d.bsb.take(2).ifBlank { "00" }} ${d.accountNumber.takeLast(2).ifBlank { "00" }}")
+        meta("Enquiries", contact.phone)
 
         y = maxOf(y, ry) + 10f
 

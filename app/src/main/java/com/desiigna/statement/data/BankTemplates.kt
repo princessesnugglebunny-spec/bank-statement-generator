@@ -20,6 +20,9 @@ data class BankTemplate(
     val defaultCity: String,
     val defaultState: String,
     val defaultPostcode: String,
+    val contactPhone: String = "13 1998",
+    val contactWeb: String = "www.bank.com.au",
+    val mailingLine: String = "GPO Box 1",
 )
 
 val BANK_TEMPLATES = listOf(
