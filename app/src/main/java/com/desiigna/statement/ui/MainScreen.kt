@@ -4,6 +4,7 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,8 +64,16 @@ import androidx.compose.ui.unit.sp
 import com.desiigna.statement.R
 import com.desiigna.statement.data.BANK_TEMPLATES
 import com.desiigna.statement.data.findTemplate
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Slider
+import kotlin.math.roundToInt
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalAnimationApi::class)
 @Composable
 fun MainScreen(
     viewModel: StatementViewModel,
@@ -123,11 +132,17 @@ fun MainScreen(
                     )
                     Spacer(modifier = Modifier.height(TightSpacing))
                     Text(
-                        text = "Create an Australian bank statement with realistic, " +
-                            "randomized transaction data. All fields are customizable.",
+                        text = "Deterministic Australian statement generator. Same inputs produce the same output; real-world spend cadence, weekend bias and income-tier merchant ranking drive the numbers.",
                         style = MaterialTheme.typography.bodyLarge,
                         color = Color(0xFF5B6470),
                     )
+                    Text(
+                        text = "Behaviour model: fortnightly pay (common AU cadence, ABS/Fair Work context), housing/utilities/discretionary shares and weekend spend bias. Data is synthetic, ranked by income tier.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF5B6470),
+                    )
+
+                    GenerationControls(viewModel = viewModel)
 
                     // Bank template selector
                     Text(
@@ -286,24 +301,25 @@ fun MainScreen(
                 }
             }
 
-            // ===== Statement results =====
-            when (val state = viewModel.uiState) {
-                is StatementViewModel.StatementUiState.Loading -> {
-                    LoadingState()
-                }
-                is StatementViewModel.StatementUiState.Error -> {
-                    ErrorState(message = state.message, onRetry = { viewModel.generate() })
-                }
-                is StatementViewModel.StatementUiState.Success -> {
-                    StatementPreview(
+            // ===== Realtime preview / results =====
+            AnimatedContent(
+                targetState = viewModel.uiState,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "preview-state",
+            ) { state ->
+                when (state) {
+                    is StatementViewModel.StatementUiState.Loading -> LoadingState()
+                    is StatementViewModel.StatementUiState.Error -> ErrorState(
+                        message = state.message,
+                        onRetry = { viewModel.generate() },
+                    )
+                    is StatementViewModel.StatementUiState.Success -> StatementPreview(
                         statement = state.statement,
                         onSavePdf = { onSavePdf(viewModel.logoUri?.let { loadBitmap(context, it) }) },
                         onShare = onShare,
                         onRegenerate = { viewModel.regenerate() },
                     )
-                }
-                StatementViewModel.StatementUiState.Empty -> {
-                    Text("No statement yet")
+                    StatementViewModel.StatementUiState.Empty -> EmptyState()
                 }
             }
         }
@@ -736,60 +752,3 @@ private fun OpeningBalanceField(viewModel: StatementViewModel) {
     )
 }
 
-@Composable
-private fun LoadingState() {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(SectionSpacing),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        androidx.compose.material3.CircularProgressIndicator(
-            color = Color(0xFFFF4D1C),
-            strokeWidth = 4.dp,
-        )
-        Spacer(modifier = Modifier.height(TightSpacing))
-        Text(
-            text = "Generating statement…",
-            style = MaterialTheme.typography.bodyLarge,
-            color = Color(0xFF5B6470),
-        )
-    }
-}
-
-@Composable
-private fun ErrorState(message: String, onRetry: () -> Unit) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(SectionSpacing),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        androidx.compose.material3.Icon(
-            imageVector = Icons.Default.ErrorOutline,
-            contentDescription = null,
-            tint = Color(0xFFB3261E),
-            modifier = Modifier.size(40.dp),
-        )
-        Spacer(modifier = Modifier.height(TightSpacing))
-        Text(
-            text = "Could not generate statement",
-            style = MaterialTheme.typography.titleLarge,
-            color = Color(0xFF141311),
-        )
-        Spacer(modifier = Modifier.height(TightSpacing))
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = Color(0xFF5B6470),
-            textAlign = androidx.compose.ui.text.style.TextAlign.Center,
-        )
-        Spacer(modifier = Modifier.height(BlockSpacing))
-        OutlinedButton(
-            onClick = onRetry,
-            colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                contentColor = Color(0xFFB3261E),
-            ),
-        ) {
-            Text(text = "Try again", color = Color(0xFFB3261E))
-        }
-    }
-}

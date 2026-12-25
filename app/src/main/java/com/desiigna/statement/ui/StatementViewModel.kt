@@ -8,6 +8,7 @@ import androidx.lifecycle.viewModelScope
 import com.desiigna.statement.data.AccountDetails
 import com.desiigna.statement.data.Statement
 import com.desiigna.statement.data.StatementRepository
+import com.desiigna.statement.data.StatementGenerator
 import kotlinx.coroutines.launch
 import android.net.Uri
 
@@ -32,18 +33,36 @@ class StatementViewModel(private val repository: StatementRepository) : ViewMode
     private val logoState = mutableStateOf<Uri?>(null)
     var logoUri by logoState
 
+    var options by mutableStateOf(StatementGenerator.GenerationOptions())
+        private set
+
     fun replaceDetails(updated: AccountDetails) {
         details = updated
         bankError = repository.bankDetailsError(updated)
+        maybeRealtimePreview()
     }
 
     fun updateField(update: (AccountDetails) -> AccountDetails) {
         details = update(details)
         bankError = repository.bankDetailsError(details)
+        maybeRealtimePreview()
     }
 
     fun selectLogoUri(uri: Uri?) {
         logoUri = uri
+    }
+
+    fun updateOptions(update: (StatementGenerator.GenerationOptions) -> StatementGenerator.GenerationOptions) {
+        options = update(options)
+        maybeRealtimePreview(force = true)
+    }
+
+    private fun maybeRealtimePreview(force: Boolean = false) {
+        if (!options.deterministic && !force) return
+        val err = repository.bankDetailsError(details)
+        if (err != null) return
+        runCatching { repository.generate(details, options) }
+            .onSuccess { uiState = StatementUiState.Success(it) }
     }
 
     fun generate() {
@@ -55,7 +74,7 @@ class StatementViewModel(private val repository: StatementRepository) : ViewMode
         uiState = StatementUiState.Loading
         viewModelScope.launch {
             try {
-                val statement = repository.generate(details)
+                val statement = repository.generate(details, options)
                 uiState = StatementUiState.Success(statement)
             } catch (e: Exception) {
                 uiState = StatementUiState.Error(e.message ?: "Generation failed")
@@ -71,7 +90,9 @@ class StatementViewModel(private val repository: StatementRepository) : ViewMode
                 val statement = repository.generateFromMonthlyIncome(
                     monthlyIncome,
                     details.bankTemplateId,
+                    options,
                 )
+                details = statement.details
                 uiState = StatementUiState.Success(statement)
             } catch (e: Exception) {
                 uiState = StatementUiState.Error(e.message ?: "Income generation failed")

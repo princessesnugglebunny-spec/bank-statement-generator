@@ -134,4 +134,30 @@ class StatementGeneratorTest {
         assertTrue(lowMerchants.intersect(premiumOnly).isEmpty(),
             "Low income should not show premium merchants")
     }
+
+    @Test
+    fun `deterministic generation is stable for same inputs`() {
+        val opts = StatementGenerator.GenerationOptions(deterministic = true, seed = 12345L)
+        val a = StatementGenerator.generate(baseDetails, options = opts)
+        val b = StatementGenerator.generate(baseDetails, options = opts)
+        assertEquals(a.transactions.size, b.transactions.size)
+        assertEquals(a.closingBalance, b.closingBalance, 0.01)
+        assertEquals(a.totalDebit, b.totalDebit, 0.01)
+        assertEquals(a.totalCredit, b.totalCredit, 0.01)
+        assertEquals(
+            a.transactions.map { it.date + it.particulars + (it.debit ?: 0.0) + (it.credit ?: 0.0) + it.balance },
+            b.transactions.map { it.date + it.particulars + (it.debit ?: 0.0) + (it.credit ?: 0.0) + it.balance },
+        )
+    }
+
+    @Test
+    fun `magic income generation is deterministic with options`() {
+        val opts = StatementGenerator.GenerationOptions(deterministic = true, seed = 99L, density = 1.1, payCadenceDays = 14)
+        val a = StatementGenerator.generateFromMonthlyIncome(8000.0, "cba", options = opts)
+        val b = StatementGenerator.generateFromMonthlyIncome(8000.0, "cba", options = opts)
+        assertEquals(a.totalCredit, b.totalCredit, 0.01)
+        assertEquals(a.totalDebit, b.totalDebit, 0.01)
+        assertEquals(a.transactions.size, b.transactions.size)
+        assertEquals(a.transactions.first().date, b.transactions.first().date)
+    }
 }

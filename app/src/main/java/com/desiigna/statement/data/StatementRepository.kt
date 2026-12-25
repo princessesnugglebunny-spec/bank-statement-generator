@@ -10,16 +10,16 @@ package com.desiigna.statement.data
  */
 class StatementRepository {
 
-    fun generate(details: AccountDetails): Statement {
-        val randomized = StatementGenerator.randomize(details)
-        return StatementGenerator.generate(randomized)
+    fun generate(details: AccountDetails, options: StatementGenerator.GenerationOptions = StatementGenerator.GenerationOptions()): Statement {
+        return StatementGenerator.generate(details, options = options)
     }
 
     fun generateFromMonthlyIncome(
         monthlyIncome: Double,
         templateId: String = "cba",
+        options: StatementGenerator.GenerationOptions = StatementGenerator.GenerationOptions(),
     ): Statement {
-        return StatementGenerator.generateFromMonthlyIncome(monthlyIncome, templateId)
+        return StatementGenerator.generateFromMonthlyIncome(monthlyIncome, templateId, options = options)
     }
 
     fun randomize(details: AccountDetails): AccountDetails {
