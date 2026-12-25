@@ -182,7 +182,7 @@ object StatementPdfRenderer {
 
         // Summary row
         val boxY = y
-        val boxH = 36f
+        val boxH = if (layoutStyle == LayoutStyle.COMPACT) 32f else 36f
         val gap = 8f
         val boxW = (PAGE_WIDTH - 2 * PAGE_MARGIN - gap * 3) / 4f
         fun summaryBox(i: Int, label: String, value: String, valueColor: Int = Ink) {
@@ -196,8 +196,13 @@ object StatementPdfRenderer {
         summaryBox(1, "Total credits", formatMoney(statement.totalCredit), Color.parseColor("#2E7D32"))
         summaryBox(2, "Total debits", formatMoney(statement.totalDebit), Color.parseColor("#B3261E"))
         summaryBox(3, "Closing balance", formatMoney(statement.closingBalance))
-        y = boxY + boxH + 18f
-        canvas.drawText("Transaction details", PAGE_MARGIN, y - 4f, Paint().apply { color = Ink; textSize = 10f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) })
+        y = boxY + boxH + if (layoutStyle == LayoutStyle.MODERN) 14f else 18f
+        val sectionTitle = when (layoutStyle) {
+            LayoutStyle.CLASSIC -> "Your transactions"
+            LayoutStyle.MODERN -> "Transactions"
+            LayoutStyle.COMPACT -> "Transaction details"
+        }
+        canvas.drawText(sectionTitle, PAGE_MARGIN, y - 4f, Paint().apply { color = Ink; textSize = 10f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) })
         y += 8f
         y = drawTableHeader(canvas, y)
         // Opening balance row
