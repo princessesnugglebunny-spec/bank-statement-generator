@@ -21,7 +21,7 @@ import androidx.compose.ui.unit.sp
 
 private val Ink = Color(0xFF141311)
 private val Paper = Color(0xFFF6F2E9)
-private val Ember = Color(0xFFFF4D1C)
+private val Ember = Color(0xFFC7380F)
 private val Slate600 = Color(0xFF5B6470)
 private val Danger = Color(0xFFB3261E)
 

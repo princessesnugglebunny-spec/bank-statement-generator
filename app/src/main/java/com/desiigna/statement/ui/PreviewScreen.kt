@@ -75,13 +75,13 @@ fun StatementPreview(
                 modifier = Modifier.weight(1f).height(48.dp),
                 onClick = onSavePdf,
                 colors = androidx.compose.material3.ButtonDefaults.outlinedButtonColors(
-                    contentColor = Color(0xFFFF4D1C),
+                    contentColor = Color(0xFFC7380F),
                 ),
             ) {
                 Text(
                     text = stringResource(R.string.save_pdf),
                     style = MaterialTheme.typography.labelLarge,
-                    color = Color(0xFFFF4D1C),
+                    color = Color(0xFFC7380F),
                 )
             }
             OutlinedButton(
@@ -122,7 +122,7 @@ fun StatementCard(
                     text = statement.details.bankTemplateId.uppercase(),
                     style = TextStyle(
                         fontSize = 20.sp, fontWeight = FontWeight(700),
-                        color = Color(0xFFFF4D1C), letterSpacing = 2.sp,
+                        color = Color(0xFFC7380F), letterSpacing = 2.sp,
                     ),
                 )
                 Spacer(modifier = Modifier.width(8.dp))

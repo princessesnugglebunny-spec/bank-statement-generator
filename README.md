@@ -1,46 +1,44 @@
-# Statement (AU Bank Statement Generator)
+# Pirax — Australian synthetic document generator
 
-Android app (Kotlin + Jetpack Compose) that generates realistic Australian bank statement PDFs from customizable inputs.
+Android app (Kotlin + Jetpack Compose) for creating **synthetic** Australian-format bank statements and ID sample cards. Local-only: no server, no login, no remote database.
 
-## What it does
-- Australian-only data: AUD (`$`), BSB (`XXX-XXX`), 6–9 digit account numbers, AU names/addresses/suburbs/postcodes/states.
-- 55 selectable Australian bank templates (stylized wordmark/logomark placeholders, not trademark reproductions). Upload a custom logo image to replace the template mark.
-- Magic income generator: enter monthly income and generate a 30-day statement with income-tier-ranked merchants (Low/Medium/High/Premium), scaled salary/rent/bills/discretionary spend, and a running-balance guard (no overdraft below -$50).
-- Deterministic + automated generation: same inputs/options produce the same output (stable seed). Realtime preview updates when deterministic mode is on.
-- Behaviour model (synthetic, real-world informed): fortnightly/default pay cadence, housing/utilities/discretionary share bands, weekend spend bias, and income-tier merchant selection (ABS/Fair Work context used as modelling basis; no live personal data).
-- Customizable controls: deterministic toggle, weekend bias, round-to-dollars, transaction density, pay cadence.
-- Export/share A4 PDF with page numbers and footer: `Generated statement — synthetic data, not an official bank record.`
+## Safety / disclaimers
+- Bank statements: `Generated statement — synthetic data, not an official bank record.`
+- ID cards: `SAMPLE • NOT A GOVERNMENT ID • NOT VALID FOR IDENTIFICATION`
+- No official government marks, crests, licences, or trademarks are reproduced. Templates marked `Driver-Style (Novelty Sample)` and `18+ Proof of Age (Novelty Sample)` are novelty samples with fictional issuer `Pirax Sample Identity` and synthetic `PX*` numbers.
+- 18+ templates validate date of birth (`dd/MM/yyyy`, age >= 18).
 
-## Build (local)
-Requirements: JDK 21, Android SDK (platform 36, build-tools 35.0.0).
+## Features
+- **Bank Statements (AU):** 55 selectable Australian bank templates (stylized wordmarks, not trademark reproductions), custom logo upload, editable identity/BSB/account/address/period/balance, magic monthly-income generator, deterministic stable-seed generation, weekend spend bias, rounding, density and pay cadence controls, realtime preview, AUD `$` / BSB `XXX-XXX` / 6–9 digit account numbers / AU data pools, PDF export & share.
+- **ID Cards (AU synthetic port):** 7 templates (18+ Proof of Age Novelty, Driver-Style Novelty, Employee, Student, Visitor, Membership, Volunteer), full field editor, photo + logo upload, optional QR (ZXing), deterministic "magic generate", realtime preview, local save/load/delete (SharedPreferences JSON, up to 50 records), PNG and PDF export + Android share.
+- **Updates:** About tab → "Check for updates (GitHub)" queries `https://api.github.com/repos/princessesnugglebunny-spec/bank-statement-generator/releases/latest`, compares semver/versionCode, opens the release APK page when newer. No auto-install. Requires `INTERNET` permission; degrades gracefully offline.
+- **Australian defaults:** en-AU dates (`dd/MM/yyyy`), AU states/suburbs/postcodes, `+61`/`04xx xxx xxx` phones, `Australia/Sydney` convention.
+
+## Ported from `The-Online-ID-Generator-System`
+Ported feature concepts (template catalog, field customization, generation, image export, optional QR) into native Kotlin/Compose. Removed PHP/AdminLTE/DB/admin login/credentials/timezone and all source branding. See `brand.json` for the removal ledger.
+
+## Build & verify
+Requirements: JDK 21, Android SDK (platform 36, build-tools 35.0.0), Gradle 8.10 wrapper.
 
 ```bash
-./gradlew testDebugUnitTest
-./gradlew lintDebug
-./gradlew detekt
-./gradlew assembleDebug
+./gradlew testDebugUnitTest lintDebug detekt assembleDebug
 # APK: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-## CI
-GitHub Actions workflow: `.github/workflows/android-ci.yml` (runs tests, lint, detekt, assembles debug APK, uploads artifact).
+On aarch64 Linux/proot where the Maven AAPT2 x86_64 binary cannot run directly:
+```bash
+./gradlew testDebugUnitTest lintDebug detekt assembleDebug \
+  -Pandroid.aapt2FromMavenOverride=/tmp/opencode/qemu-aapt2/aapt2
+```
+where `/tmp/opencode/qemu-aapt2/aapt2` wraps `qemu-x86_64 <sdk>/build-tools/35.0.0/aapt2 "$@"`.
 
-## Install / verify (ADB)
+## CI
+`.github/workflows/android-ci.yml` runs unit tests, lint, detekt and debug APK assembly on x86_64 GitHub runners.
+
+## Install / update
 ```bash
 adb devices -l
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 adb shell monkey -p com.desiigna.statement -c android.intent.category.LAUNCHER 1
 ```
-If install fails with `INSTALL_FAILED_UPDATE_INCOMPATIBLE` (different debug signature), confirm then:
-```bash
-adb uninstall com.desiigna.statement
-adb install -r app/build/outputs/apk/debug/app-debug.apk
-```
-Uninstall removes local app data.
-
-## Manual checks
-- Pick template, upload logo, edit identity/BSB/account/address/period/balance.
-- Toggle deterministic/weekend bias/rounding/density/cadence and confirm preview updates.
-- Generate from income (e.g. $3000 vs $20000) and confirm tier-appropriate merchants/totals.
-- Save PDF and Share; confirm AUD/BSB/AU address and disclaimer footer.
-- `adb logcat` shows no app crashes.
+If `INSTALL_FAILED_UPDATE_INCOMPATIBLE` occurs (different signing key from an older installed build), confirm before `adb uninstall com.desiigna.statement`; uninstall removes local app data. In-app GitHub update check reports new versions but Android still requires a compatible signature for in-place install.

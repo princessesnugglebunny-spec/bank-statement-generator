@@ -1,0 +1,26 @@
+{
+  "name": "Pirax",
+  "application_id": "com.desiigna.statement",
+  "tagline": "Australian synthetic document generator",
+  "palette": {
+    "paper": "#F6F2E9",
+    "ink": "#141311",
+    "ember": "#C7380F",
+    "slate": "#5B6470",
+    "caution": "#8A3A00",
+    "panel": "#FFFFFF"
+  },
+  "voice": "Direct, plain Australian English; synthetic-only disclaimer on every document.",
+  "disclaimers": {
+    "bank_statement": "Generated statement — synthetic data, not an official bank record.",
+    "id_card": "SAMPLE • NOT A GOVERNMENT ID • NOT VALID FOR IDENTIFICATION"
+  },
+  "source_removed": [
+    "The Online ID Generator System branding",
+    "admin / admin123 default credentials",
+    "dev_oretnom hardcoded developer identity",
+    "Asia/Manila timezone",
+    "PHP/AdminLTE/DB setup/Neon PostgreSQL/Cloudflare D1/Render runtime",
+    "SLeeCompnyId and foreign sample data"
+  ]
+}

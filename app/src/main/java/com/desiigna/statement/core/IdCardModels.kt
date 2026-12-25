@@ -1,0 +1,88 @@
+package com.desiigna.statement.core
+
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.util.Locale
+
+/** Australian states/territories for ID address fields. */
+val AU_STATES = listOf("NSW", "VIC", "QLD", "WA", "SA", "TAS", "ACT", "NT")
+
+/** Supported synthetic ID template types. No government-issued IDs. */
+enum class IdTemplateType(val label: String, val requires18Plus: Boolean) {
+    AGE_PROOF_18_PLUS("18+ Proof of Age (Novelty Sample)", true),
+    DRIVER_STYLE_NOVELTY("Driver-Style (Novelty Sample)", true),
+    EMPLOYEE("Employee ID (Sample)", false),
+    STUDENT("Student ID (Sample)", false),
+    VISITOR("Visitor Pass (Sample)", false),
+    MEMBERSHIP("Membership Card (Sample)", false),
+    VOLUNTEER("Volunteer ID (Sample)", false),
+}
+
+data class IdCardDetails(
+    val templateType: IdTemplateType = IdTemplateType.AGE_PROOF_18_PLUS,
+    val fullName: String = "",
+    val dateOfBirth: String = "", // dd/MM/yyyy
+    val addressLine1: String = "",
+    val suburb: String = "",
+    val state: String = "NSW",
+    val postcode: String = "",
+    val idNumber: String = "",
+    val issueDate: String = "",
+    val expiryDate: String = "",
+    val organisation: String = "",
+    val titleOrRole: String = "",
+    val phone: String = "",
+    val email: String = "",
+    val emergencyContact: String = "",
+    val signature: String = "",
+    val cardColourHex: String = "#1F4F46",
+    val showQr: Boolean = false,
+    val seed: Long = 0L,
+)
+
+data class IdCardRecord(
+    val details: IdCardDetails,
+    val photoUri: String? = null,
+    val logoUri: String? = null,
+    val qrPayload: String = "",
+)
+
+object AuIdFormat {
+    private val dateFmt: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy", Locale.ENGLISH)
+
+    fun formatDate(date: LocalDate): String = date.format(dateFmt)
+
+    fun parseDate(value: String): LocalDate? = try {
+        LocalDate.parse(value.trim(), dateFmt)
+    } catch (_: Exception) {
+        null
+    }
+
+    fun isValidPostcode(postcode: String): Boolean = postcode.trim().matches(Regex("""\d{4}"""))
+
+    fun isValidPhone(phone: String): Boolean {
+        val digits = phone.trim().replace(Regex("""[\s\-()]"""), "")
+        return digits.matches(Regex("""0\d{9}""")) || digits.matches(Regex("""\+61\d{9}"""))
+    }
+
+    fun isAdult(dateOfBirth: String, onDate: LocalDate = LocalDate.now()): Boolean {
+        val dob = parseDate(dateOfBirth) ?: return false
+        var age = onDate.year - dob.year
+        if (onDate.dayOfYear < dob.dayOfYear) age -= 1
+        return age >= 18
+    }
+
+    fun generateIdNumber(type: IdTemplateType, seed: Long): String {
+        val n = (seed and 0x7FFFFFFF).toInt() % 900000 + 100000
+        val prefix = when (type) {
+            IdTemplateType.AGE_PROOF_18_PLUS -> "PXA"
+            IdTemplateType.DRIVER_STYLE_NOVELTY -> "PXD"
+            IdTemplateType.EMPLOYEE -> "PXE"
+            IdTemplateType.STUDENT -> "PXS"
+            IdTemplateType.VISITOR -> "PXV"
+            IdTemplateType.MEMBERSHIP -> "PXM"
+            IdTemplateType.VOLUNTEER -> "PXR"
+        }
+        return "$prefix-$n"
+    }
+}

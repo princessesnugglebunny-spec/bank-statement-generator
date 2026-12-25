@@ -1,6 +1,6 @@
 <resources>
-    <string name="app_name">Statement</string>
-    <string name="screen_title">Bank Statement</string>
+    <string name="app_name">Pirax</string>
+    <string name="screen_title">Pirax — Bank Statements</string>
     <string name="generate">Generate Statement</string>
     <string name="regenerate">Regenerate Data</string>
     <string name="save_pdf">Save PDF</string>

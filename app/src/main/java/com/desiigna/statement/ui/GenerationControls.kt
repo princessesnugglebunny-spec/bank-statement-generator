@@ -59,7 +59,7 @@ internal fun GenerationControls(viewModel: StatementViewModel) {
             }
             Switch(checked = opt.roundCents, onCheckedChange = { v -> viewModel.updateOptions { it.copy(roundCents = v) } })
         }
-        Text("Transaction density: ${String.format("%.2f", opt.density)}x", style = MaterialTheme.typography.bodyMedium)
+        Text("Transaction density: ${"%.2f".format(java.util.Locale.US, opt.density)}x", style = MaterialTheme.typography.bodyMedium)
         Slider(
             value = opt.density.toFloat(),
             onValueChange = { v -> viewModel.updateOptions { it.copy(density = v.toDouble().coerceIn(0.6, 1.6)) } },
@@ -99,7 +99,7 @@ internal fun LoadingState() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center,
     ) {
-        CircularProgressIndicator(color = Color(0xFFFF4D1C), strokeWidth = 4.dp)
+        CircularProgressIndicator(color = Color(0xFFC7380F), strokeWidth = 4.dp)
         Spacer(modifier = Modifier.height(TightSpacing))
         Text(text = "Generating statement…", style = MaterialTheme.typography.bodyLarge, color = Color(0xFF5B6470))
     }
