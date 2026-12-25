@@ -45,15 +45,13 @@ class StatementStore(
     }
 
     fun saveDraft(details: AccountDetails, monthlyIncome: String, realtime: Boolean) {
-        draftStore.save(listOf(details.toDraftJson(monthlyIncome, realtime)))
+        runCatching { draftStore.save(listOf(details.toDraftJson(monthlyIncome, realtime))) }
     }
 
-    fun loadDraft(): Triple<AccountDetails, String, Boolean>? {
+    fun loadDraft(): Triple<AccountDetails, String, Boolean>? = runCatching {
         val obj = draftStore.load().firstOrNull() ?: return null
-        return runCatching {
-            Triple(obj.toDraftDetails(), obj.optString("monthlyIncome", ""), obj.optBoolean("realtimePreview", true))
-        }.getOrNull()
-    }
+        Triple(obj.toDraftDetails(), obj.optString("monthlyIncome", ""), obj.optBoolean("realtimePreview", true))
+    }.getOrNull()
 }
 
 private fun AccountDetails.toDraftJson(monthlyIncome: String, realtime: Boolean): JSONObject = JSONObject().apply {
