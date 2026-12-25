@@ -121,6 +121,7 @@ object StatementPdfRenderer {
             canvas.drawText(value, rightX + 95f, ry, Paint().apply { color = Ink; textSize = 10f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL) })
             ry += 16f
         }
+        meta("Issue date", d.issueDate.ifBlank { d.toDate })
         meta("BSB", d.bsb)
         meta("Account number", d.accountNumber)
         meta("Account type", d.accountType.ifBlank { "Transaction" })

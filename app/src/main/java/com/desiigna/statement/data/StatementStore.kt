@@ -86,6 +86,7 @@ private fun AccountDetails.toDraftJson(monthlyIncome: String, realtime: Boolean)
     put("statementNumber", statementNumber)
     put("customerPhone", customerPhone)
     put("customerEmail", customerEmail)
+    put("issueDate", issueDate)
 }
 
 private fun JSONObject.toDraftDetails(): AccountDetails = AccountDetails(
@@ -140,6 +141,7 @@ private fun StatementRecord.toJson(): JSONObject = JSONObject().apply {
             put("statementNumber", d.statementNumber)
             put("customerPhone", d.customerPhone)
             put("customerEmail", d.customerEmail)
+            put("issueDate", d.issueDate)
         })
         val arr = JSONArray()
         statement.transactions.forEach { t ->
@@ -181,6 +183,7 @@ private fun JSONObject.toStatementRecord(): StatementRecord {
         statementNumber = d.optString("statementNumber", ""),
         customerPhone = d.optString("customerPhone", ""),
         customerEmail = d.optString("customerEmail", ""),
+        issueDate = d.optString("issueDate", d.optString("toDate", "")),
     )
     val arr = s.optJSONArray("transactions") ?: JSONArray()
     val transactions = (0 until arr.length()).mapNotNull { arr.optJSONObject(it) }.map { t ->

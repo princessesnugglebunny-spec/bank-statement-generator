@@ -57,6 +57,7 @@ data class AccountDetails(
     val statementNumber: String = "",
     val customerPhone: String = "",
     val customerEmail: String = "",
+    val issueDate: String = "",
 ) {
 
     companion object {

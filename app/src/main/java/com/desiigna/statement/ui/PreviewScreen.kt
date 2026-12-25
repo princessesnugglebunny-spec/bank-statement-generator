@@ -96,6 +96,7 @@ fun StatementCard(
                 if (d.customerEmail.isNotBlank()) Text(d.customerEmail, style = TextStyle(fontSize = 10.sp, color = PiraxColors.Muted))
             }
             Column(modifier = Modifier.weight(0.9f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                MetaLine("Issue date", d.issueDate.ifBlank { d.toDate })
                 MetaLine("Statement period", "${d.fromDate} to ${d.toDate}")
                 MetaLine("BSB", formatBsb(d.bsb))
                 MetaLine("Account number", d.accountNumber)

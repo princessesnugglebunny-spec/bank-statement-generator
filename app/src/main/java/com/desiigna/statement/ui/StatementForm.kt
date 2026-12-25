@@ -165,6 +165,13 @@ internal fun AccountDetailsFields(
                 modifier = Modifier.weight(1f),
             )
         }
+        Field(
+            value = viewModel.details.issueDate,
+            onValueChange = { raw -> viewModel.updateField { it.copy(issueDate = raw) } },
+            label = stringResource(R.string.issue_date),
+            imeAction = ImeAction.Next,
+            modifier = Modifier.fillMaxWidth(),
+        )
         OutlinedTextField(
             value = viewModel.openingBalanceText,
             onValueChange = viewModel::setOpeningBalance,
