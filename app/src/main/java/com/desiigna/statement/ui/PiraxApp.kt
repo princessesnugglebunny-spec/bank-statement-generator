@@ -38,11 +38,13 @@ fun PiraxApp(
     loadImage: (String?) -> Bitmap?,
     onSavePdf: () -> Unit,
     onShare: () -> Unit,
+    canShareStatement: Boolean,
     onSaveStatement: () -> Unit,
     onDeleteStatement: (StatementRecord) -> Unit,
     onSaveIdPng: (IdCardRecord) -> Unit,
     onSaveIdPdf: (IdCardRecord) -> Unit,
     onShareId: () -> Unit,
+    canShareId: Boolean,
     onDeleteId: (IdCardRecord) -> Unit,
     onClearAllData: () -> Unit,
     onCheckUpdates: () -> Unit,
@@ -51,6 +53,7 @@ fun PiraxApp(
     onDismissUpdate: () -> Unit,
     onConfirmUpdate: (Boolean) -> Unit,
     currentVersion: String,
+    exportStatus: String = "",
 ) {
     var tab by remember { mutableIntStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
@@ -76,8 +79,10 @@ fun PiraxApp(
                 viewModel = statementViewModel,
                 onSavePdf = onSavePdf,
                 onShare = onShare,
+                canShare = canShareStatement,
                 onSaveStatement = onSaveStatement,
                 onDeleteStatement = onDeleteStatement,
+                exportStatus = exportStatus,
                 modifier = Modifier.padding(inner),
             )
             1 -> IdCardScreen(
@@ -86,7 +91,9 @@ fun PiraxApp(
                 onSavePng = onSaveIdPng,
                 onSavePdf = onSaveIdPdf,
                 onShare = onShareId,
+                canShare = canShareId,
                 onDelete = onDeleteId,
+                exportStatus = exportStatus,
                 modifier = Modifier.padding(inner),
             )
             else -> AboutScreen(

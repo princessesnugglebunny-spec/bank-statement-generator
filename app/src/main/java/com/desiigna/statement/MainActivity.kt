@@ -73,7 +73,8 @@ class MainActivity : ComponentActivity() {
                 contentResolver.openInputStream(source)?.use { input -> input.copyTo(out) }
             } ?: error("No output stream")
         }.isSuccess
-        toast(if (ok) "Saved to selected location" else "Save failed")
+        exportStatus = if (ok) "Saved to selected location. Share is ready." else "Save failed."
+        toast(exportStatus)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -90,6 +91,7 @@ class MainActivity : ComponentActivity() {
                         loadImage = { path -> exporter.loadImage(path) },
                         onSavePdf = { savePdf() },
                         onShare = { share(lastPdfUri, "application/pdf", "Share statement", "Save a PDF first") },
+                        canShareStatement = lastPdfUri != null,
                         onSaveStatement = { saveStatement() },
                         onDeleteStatement = { rec -> statementViewModel.deleteRecord(rec) },
                         onSaveIdPng = { rec -> saveId(rec, png = true) },
@@ -98,6 +100,7 @@ class MainActivity : ComponentActivity() {
                             val type = if (lastIdUri?.toString().orEmpty().endsWith(".png")) "image/png" else "application/pdf"
                             share(lastIdUri, type, "Share ID", "Save an ID first")
                         },
+                        canShareId = lastIdUri != null,
                         onDeleteId = { rec -> deleteId(rec) },
                         onClearAllData = { clearAllData() },
                         onCheckUpdates = { checkForUpdates() },
@@ -112,6 +115,7 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         currentVersion = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                        exportStatus = exportStatus,
                     )
                 }
             }
@@ -143,8 +147,10 @@ class MainActivity : ComponentActivity() {
             lastPdfUri = exporter.saveStatementPdf(statement, exporter.loadImage(statementViewModel.logoUri?.toString()))
             exporter.pruneExports()
             pendingExportUri = lastPdfUri
+            exportStatus = "Statement PDF ready. Choose where to save it."
             saveDocumentLauncher.launch("pirax-statement.pdf")
         } catch (e: Exception) {
+            exportStatus = "PDF save failed."
             toast("PDF save failed: ${e.message}")
         }
     }
@@ -161,8 +167,10 @@ class MainActivity : ComponentActivity() {
             idCardViewModel.setSaved(idStore.load())
             pruneImages()
             pendingExportUri = lastIdUri
+            exportStatus = if (png) "ID PNG ready. Choose where to save it." else "ID PDF ready. Choose where to save it."
             saveDocumentLauncher.launch(if (png) "pirax-id-card.png" else "pirax-id-card.pdf")
         } catch (e: Exception) {
+            exportStatus = "ID save failed."
             toast("Save failed: ${e.message}")
         }
     }

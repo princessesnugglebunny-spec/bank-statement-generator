@@ -83,7 +83,9 @@ fun IdCardScreen(
     onSavePng: (IdCardRecord) -> Unit,
     onSavePdf: (IdCardRecord) -> Unit,
     onShare: () -> Unit,
+    canShare: Boolean = false,
     onDelete: (IdCardRecord) -> Unit,
+    exportStatus: String = "",
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -125,6 +127,8 @@ fun IdCardScreen(
             onSavePng = { viewModel.currentRecord()?.let(onSavePng) },
             onSavePdf = { viewModel.currentRecord()?.let(onSavePdf) },
             onShare = { if (viewModel.currentRecord() != null) onShare() },
+            canShare = canShare,
+            exportStatus = exportStatus,
             layout = d.layout ?: com.desiigna.statement.core.IdLayout(),
             onLayoutChange = { layout -> viewModel.update { it.copy(layout = layout) } },
             onResetLayout = { viewModel.update { it.copy(layout = null) } },
@@ -203,6 +207,8 @@ private fun PreviewPanel(
     onSavePng: () -> Unit,
     onSavePdf: () -> Unit,
     onShare: () -> Unit,
+    canShare: Boolean,
+    exportStatus: String,
     layout: com.desiigna.statement.core.IdLayout,
     onLayoutChange: (com.desiigna.statement.core.IdLayout) -> Unit,
     onResetLayout: () -> Unit,
@@ -271,9 +277,12 @@ private fun PreviewPanel(
                 GridAction(stringResource(R.string.generate_sample), Icons.Default.AutoAwesome, onGenerate, accent = true),
                 GridAction(stringResource(R.string.save_png), Icons.Default.Image, onSavePng),
                 GridAction(stringResource(R.string.save_pdf), Icons.Default.PictureAsPdf, onSavePdf),
-                GridAction(stringResource(R.string.share), Icons.Default.Share, onShare),
+                GridAction(if (canShare) stringResource(R.string.share) else stringResource(R.string.share_after_save), Icons.Default.Share, onShare),
             ),
         )
+        if (exportStatus.isNotBlank()) {
+            Text(exportStatus, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
+        }
     }
 }
 

@@ -7,6 +7,7 @@
     <string name="save_pdf">Save PDF</string>
     <string name="save_png">Save PNG</string>
     <string name="share">Share</string>
+    <string name="share_after_save">Share (save first)</string>
     <string name="bank_template">Bank Template</string>
     <string name="account_holder">Account Holder Name</string>
     <string name="account_number">Account Number</string>

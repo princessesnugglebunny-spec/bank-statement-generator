@@ -79,8 +79,10 @@ fun MainScreen(
     viewModel: StatementViewModel,
     onSavePdf: () -> Unit,
     onShare: () -> Unit,
+    canShare: Boolean = false,
     onSaveStatement: () -> Unit,
     onDeleteStatement: (StatementRecord) -> Unit,
+    exportStatus: String = "",
     modifier: Modifier = Modifier,
 ) {
     val logoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri: Uri? ->
@@ -115,7 +117,9 @@ fun MainScreen(
                 onToggleFullPage = { fullPagePreview = !fullPagePreview },
                 onSavePdf = onSavePdf,
                 onShare = onShare,
+                canShare = canShare,
                 onSaveStatement = onSaveStatement,
+                exportStatus = exportStatus,
             )
         }
         val detailsCard: @Composable () -> Unit = { DetailsCard(viewModel = viewModel) }
@@ -244,7 +248,9 @@ private fun PreviewCard(
     onToggleFullPage: () -> Unit,
     onSavePdf: () -> Unit,
     onShare: () -> Unit,
+    canShare: Boolean,
     onSaveStatement: () -> Unit,
+    exportStatus: String = "",
 ) {
     val previewDescription = stringResource(R.string.content_description_statement_card)
     val realtimeEnabled = viewModel.realtimePreview && viewModel.options.deterministic
@@ -259,7 +265,7 @@ private fun PreviewCard(
             accent = true,
         ),
         GridAction(stringResource(R.string.save_pdf), Icons.Default.PictureAsPdf, onSavePdf),
-        GridAction(stringResource(R.string.share), Icons.Default.Share, onShare),
+        GridAction(if (canShare) stringResource(R.string.share) else stringResource(R.string.share_after_save), Icons.Default.Share, onShare),
         GridAction(stringResource(R.string.save_to_library), Icons.Default.Save, onSaveStatement),
         GridAction(
             stringResource(if (fullPagePreview) R.string.preview_fit_pane else R.string.preview_full_page),
@@ -313,6 +319,9 @@ private fun PreviewCard(
                 }
             }
             ActionButtonGrid(actions)
+            if (exportStatus.isNotBlank()) {
+                Text(exportStatus, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
+            }
         }
 }
 
