@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -168,7 +169,7 @@ internal fun AccountDetailsFields(
             label = { Text(stringResource(R.string.opening_balance)) },
             placeholder = { Text(stringResource(R.string.placeholder_balance)) },
             leadingIcon = { Icon(Icons.Default.AttachMoney, contentDescription = null) },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            modifier = Modifier.fillMaxWidth(),
             textStyle = TextStyle(fontSize = 15.sp, color = PiraxColors.Ink),
             colors = fieldColors(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
@@ -222,7 +223,7 @@ private fun Field(
         label = { Text(label) },
         placeholder = placeholder?.let { { Text(it) } },
         leadingIcon = leading,
-        modifier = modifier.height(48.dp),
+        modifier = modifier.heightIn(min = 56.dp),
         textStyle = TextStyle(fontSize = 15.sp, color = PiraxColors.Ink),
         colors = fieldColors(),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),

@@ -152,4 +152,5 @@
     <string name="update_available_body">Current: %1$s\nLatest: %2$s\n\n%3$s</string>
     <string name="open_release_page">Release page</string>
     <string name="download_apk">Download APK</string>
+    <string name="about_local_data">Data is stored locally on this device. Exports are created only when you save or share.</string>
 </resources>

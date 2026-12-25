@@ -202,7 +202,7 @@ private fun BankTemplateCard(
             value = query,
             onValueChange = { query = it },
             label = { Text(stringResource(R.string.search_templates)) },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            modifier = Modifier.fillMaxWidth(),
             textStyle = TextStyle(fontSize = 14.sp, color = PiraxColors.Ink),
             colors = OutlinedTextFieldDefaults.colors(
                 unfocusedContainerColor = PiraxColors.SurfaceAlt,
@@ -332,7 +332,7 @@ private fun DetailsCard(viewModel: StatementViewModel) {
             onValueChange = { viewModel.setMonthlyIncome(it) },
             label = { Text(stringResource(R.string.monthly_income_label)) },
             placeholder = { Text(stringResource(R.string.monthly_income_placeholder)) },
-            modifier = Modifier.fillMaxWidth().height(48.dp),
+            modifier = Modifier.fillMaxWidth(),
             textStyle = TextStyle(fontSize = 15.sp, color = PiraxColors.Ink),
             colors = OutlinedTextFieldDefaults.colors(
                 unfocusedContainerColor = PiraxColors.SurfaceAlt,
@@ -387,6 +387,11 @@ private fun SavedStatementsCard(
                         Text(
                             "${findTemplate(rec.statement.details.bankTemplateId).shortName} • ${rec.statement.details.accountNumber}",
                             style = MaterialTheme.typography.bodySmall,
+                        )
+                        Text(
+                            java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(rec.savedAtEpochMs)),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = PiraxColors.Muted,
                         )
                     }
                     IconButton(onClick = { onDelete(rec) }) {

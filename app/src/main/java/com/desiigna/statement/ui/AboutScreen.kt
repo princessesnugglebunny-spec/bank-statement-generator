@@ -46,38 +46,20 @@ fun AboutScreen(
                     color = PiraxColors.Muted,
                 )
             }
-            Card(
-                colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent),
-                shape = RoundedCornerShape(16.dp),
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(stringResource(R.string.version), fontWeight = FontWeight.SemiBold)
-                        Text(currentVersion, style = MaterialTheme.typography.labelLarge, color = PiraxColors.Muted)
-                    }
-                    Button(
-                        onClick = onCheckUpdates,
-                        modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(containerColor = PiraxColors.Accent),
-                    ) { Text(stringResource(R.string.check_updates)) }
-                    if (updateStatus.isNotBlank()) {
-                        Text(updateStatus, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
-                    }
+            SectionCard(title = stringResource(R.string.version), subtitle = currentVersion) {
+                Button(
+                    onClick = onCheckUpdates,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(containerColor = PiraxColors.Accent),
+                ) { Text(stringResource(R.string.check_updates), color = PiraxColors.OnAccent) }
+                if (updateStatus.isNotBlank()) {
+                    Text(updateStatus, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
                 }
             }
-            Card(
-                colors = CardDefaults.cardColors(containerColor = PiraxColors.CautionBg),
-                shape = RoundedCornerShape(16.dp),
-            ) {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(stringResource(R.string.disclaimer_title), fontWeight = FontWeight.SemiBold)
-                    Text(stringResource(R.string.disclaimer_body_1))
-                    Text(stringResource(R.string.disclaimer_body_2))
-                }
+            SectionCard(title = stringResource(R.string.disclaimer_title)) {
+                Text(stringResource(R.string.disclaimer_body_1), style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.disclaimer_body_2), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
+                Text(stringResource(R.string.about_local_data), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
             }
             OutlinedButton(onClick = onClearAllData, modifier = Modifier.fillMaxWidth()) {
                 Text(stringResource(R.string.clear_all_data), color = PiraxColors.Danger)

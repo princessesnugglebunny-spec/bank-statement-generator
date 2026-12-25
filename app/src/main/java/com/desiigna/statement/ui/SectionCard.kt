@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -90,15 +91,15 @@ internal fun StickyActionBar(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            OutlinedButton(onClick = onSecondary, modifier = Modifier.weight(1f)) {
-                Text(secondaryLabel, maxLines = 1)
+            OutlinedButton(onClick = onSecondary, modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
+                Text(secondaryLabel, maxLines = 2, style = MaterialTheme.typography.labelLarge)
             }
             Button(
                 onClick = onPrimary,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = PiraxColors.Accent),
             ) {
-                Text(primaryLabel, maxLines = 1, color = PiraxColors.OnAccent)
+                Text(primaryLabel, maxLines = 2, color = PiraxColors.OnAccent, style = MaterialTheme.typography.labelLarge)
             }
         }
     }

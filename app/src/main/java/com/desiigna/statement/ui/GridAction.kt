@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
@@ -18,6 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /** A two-column action button grid used on Statements and ID Cards. */
 internal data class GridAction(
@@ -59,7 +61,7 @@ internal fun ActionButtonGrid(
 
 @Composable
 private fun GridActionContent(action: GridAction) {
-    Icon(action.icon, contentDescription = null)
+    Icon(action.icon, contentDescription = null, modifier = Modifier.size(16.dp))
     Spacer(Modifier.width(6.dp))
-    Text(action.label, maxLines = 1)
+    Text(action.label, maxLines = 2, style = androidx.compose.material3.MaterialTheme.typography.labelMedium, lineHeight = 14.sp)
 }
