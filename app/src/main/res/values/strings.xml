@@ -108,7 +108,7 @@
     <string name="control_weekend_bias_detail">More spend on Sat/Sun</string>
     <string name="control_round_cents">Round to whole dollars</string>
     <string name="control_round_cents_detail">Cleaner presentation amounts</string>
-    <string name="control_density">Transaction density: %1$dx</string>
+    <string name="control_density">Transaction density: %1$sx</string>
     <string name="control_pay_cadence">Pay cadence: every %1$d days</string>
 
     <!-- ID Cards tab -->
