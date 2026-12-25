@@ -77,6 +77,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        installCrashHandler()
         runCatching { loadLocalData() }
             .onFailure { toast("Startup data load failed: ${it.message}") }
         setContent {
@@ -208,6 +209,19 @@ class MainActivity : ComponentActivity() {
                     updateStatus = "Update check failed: ${result.message} · ${UpdateChecker.RELEASES_PAGE}"
                 }
             }
+        }
+    }
+
+    private fun installCrashHandler() {
+        val previous = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            runCatching {
+                val trace = android.util.Log.getStackTraceString(throwable)
+                java.io.File(filesDir, "crash.txt").writeText(
+                    "thread=${thread.name}\n${throwable::class.java.name}: ${throwable.message}\n$trace"
+                )
+            }
+            previous?.uncaughtException(thread, throwable)
         }
     }
 
