@@ -197,7 +197,8 @@ object StatementPdfRenderer {
         summaryBox(2, "Total debits", formatMoney(statement.totalDebit), Color.parseColor("#B3261E"))
         summaryBox(3, "Closing balance", formatMoney(statement.closingBalance))
         y = boxY + boxH + 18f
-
+        canvas.drawText("Transaction details", PAGE_MARGIN, y - 4f, Paint().apply { color = Ink; textSize = 10f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) })
+        y += 8f
         y = drawTableHeader(canvas, y)
         // Opening balance row
         canvas.drawText(d.fromDate, PAGE_MARGIN + 4f, y + 11f, Paint().apply { color = Ink; textSize = 9f })
