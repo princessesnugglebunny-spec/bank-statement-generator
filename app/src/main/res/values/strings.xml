@@ -84,6 +84,7 @@
     <string name="statements_title">Pirax Bank Statements</string>
     <string name="statements_disclaimer">Australian synthetic statements only. Not an official bank record.</string>
     <string name="bank_template_section">Bank template</string>
+    <string name="search_templates">Search templates</string>
     <string name="preview_realtime">Preview (realtime)</string>
     <string name="preview_static">Preview</string>
     <string name="preview_updates">Updates as you edit</string>

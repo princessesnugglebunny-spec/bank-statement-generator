@@ -176,14 +176,32 @@ private fun BankTemplateCard(
     hasLogo: Boolean,
     onPickLogo: () -> Unit,
 ) {
+    var query by remember { mutableStateOf("") }
+    val filtered = remember(query) {
+        val q = query.trim().lowercase()
+        if (q.isBlank()) BANK_TEMPLATES
+        else BANK_TEMPLATES.filter { t -> t.name.lowercase().contains(q) || t.shortName.lowercase().contains(q) || t.id.contains(q) }
+    }
     Card(colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
             Text(stringResource(R.string.bank_template_section), fontWeight = FontWeight.SemiBold)
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text(stringResource(R.string.search_templates)) },
+                modifier = Modifier.fillMaxWidth().height(48.dp),
+                textStyle = TextStyle(fontSize = 14.sp, color = Color(0xFF141311)),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = Color(0xFFEEF2F6),
+                    focusedContainerColor = Color.White,
+                ),
+                singleLine = true,
+            )
             Row(
                 modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                BANK_TEMPLATES.forEach { template ->
+                filtered.forEach { template ->
                     val selected = viewModel.details.bankTemplateId == template.id
                     FilterChip(
                         selected = selected,
