@@ -335,10 +335,20 @@ object StatementGenerator {
             val amount = weightedAmount()
             val isDebit = random.nextInt(100) < 78
             val merchant = merchants[random.nextInt(merchants.size)]
+            val channel = when {
+                merchant.contains("Transfer", true) || merchant.contains("Osko", true) -> "OSKO "
+                merchant.contains("BPAY", true) -> "BPAY "
+                merchant.contains("Salary", true) || merchant.contains("Payroll", true) -> ""
+                random.nextInt(100) < 35 -> "EFTPOS "
+                random.nextInt(100) < 55 -> "VISA DEBIT "
+                else -> ""
+            }
+            val suffix = if (channel.startsWith("VISA") || channel.startsWith("EFTPOS")) " CARD ${random.nextInt(1000,9999)}" else ""
+            val particulars = "$channel$merchant$suffix".trim()
             txns.add(
                 RawTxn(
                     date = date,
-                    particulars = merchant,
+                    particulars = particulars,
                     refNo = buildRefNo(merchant, random),
                     debit = if (isDebit) amount else null,
                     credit = if (!isDebit) round2(amount * random.nextDouble(0.2, 0.8)) else null,
