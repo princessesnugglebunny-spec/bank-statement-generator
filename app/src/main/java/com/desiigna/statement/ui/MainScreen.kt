@@ -92,11 +92,11 @@ fun MainScreen(
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
         val wide = maxWidth >= 700.dp
         val previewHeight: Dp = if (fullPagePreview) {
-            (maxHeight - 120.dp).coerceIn(360.dp, 1400.dp)
+            (maxHeight - 140.dp).coerceIn(360.dp, 1400.dp)
         } else if (wide) {
-            (maxHeight - 120.dp).coerceIn(360.dp, 760.dp)
+            (maxHeight - 140.dp).coerceIn(360.dp, 760.dp)
         } else {
-            240.dp
+            260.dp
         }
         val bankCard: @Composable () -> Unit = {
             BankTemplateCard(
@@ -123,8 +123,8 @@ fun MainScreen(
 
         if (wide) {
             Row(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 LazyColumn(
                     modifier = Modifier.weight(0.95f).fillMaxHeight(),
@@ -132,7 +132,7 @@ fun MainScreen(
                 ) {
                     item { Header() }
                     item { previewCard() }
-                    item { Spacer(Modifier.height(16.dp)) }
+                    item { Spacer(Modifier.height(20.dp)) }
                 }
                 LazyColumn(
                     modifier = Modifier.weight(1.05f).fillMaxHeight(),
@@ -141,20 +141,28 @@ fun MainScreen(
                     item { bankCard() }
                     item { detailsCard() }
                     item { libraryCard() }
-                    item { Spacer(Modifier.height(16.dp)) }
+                    item { Spacer(Modifier.height(20.dp)) }
                 }
             }
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(BlockSpacing),
-            ) {
-                item { Header() }
-                item { bankCard() }
-                item { previewCard() }
-                item { detailsCard() }
-                item { libraryCard() }
-                item { Spacer(Modifier.height(16.dp)) }
+            Column(modifier = Modifier.fillMaxSize()) {
+                LazyColumn(
+                    modifier = Modifier.weight(1f).fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(BlockSpacing),
+                ) {
+                    item { Header() }
+                    item { bankCard() }
+                    item { previewCard() }
+                    item { detailsCard() }
+                    item { libraryCard() }
+                    item { Spacer(Modifier.height(88.dp)) }
+                }
+                StickyActionBar(
+                    primaryLabel = stringResource(R.string.generate),
+                    onPrimary = { viewModel.generate() },
+                    secondaryLabel = stringResource(R.string.save_pdf),
+                    onSecondary = onSavePdf,
+                )
             }
         }
     }
@@ -186,50 +194,42 @@ private fun BankTemplateCard(
         if (q.isBlank()) BANK_TEMPLATES
         else BANK_TEMPLATES.filter { t -> t.name.lowercase().contains(q) || t.shortName.lowercase().contains(q) || t.id.contains(q) }
     }
-    Card(colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent), shape = RoundedCornerShape(16.dp)) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
-            Text(stringResource(R.string.bank_template_section), fontWeight = FontWeight.SemiBold)
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                label = { Text(stringResource(R.string.search_templates)) },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                textStyle = TextStyle(fontSize = 14.sp, color = PiraxColors.Ink),
-                colors = OutlinedTextFieldDefaults.colors(
-                    unfocusedContainerColor = PiraxColors.SurfaceAlt,
-                    focusedContainerColor = PiraxColors.OnAccent,
-                ),
-                singleLine = true,
-            )
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                filtered.forEach { template ->
-                    val selected = viewModel.details.bankTemplateId == template.id
-                    FilterChip(
-                        selected = selected,
-                        onClick = { viewModel.updateField { it.copy(bankTemplateId = template.id) } },
-                        label = { Text(template.shortName) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            containerColor = if (selected) PiraxColors.Accent else PiraxColors.SurfaceAlt,
-                            labelColor = if (selected) PiraxColors.OnAccent else PiraxColors.Ink,
-                        ),
-                    )
-                }
+    SectionCard(
+        title = stringResource(R.string.bank_template_section),
+        subtitle = "$bankName · ${formatBsb(viewModel.details.bsb.ifBlank { bsb })}",
+    ) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = { query = it },
+            label = { Text(stringResource(R.string.search_templates)) },
+            modifier = Modifier.fillMaxWidth().height(48.dp),
+            textStyle = TextStyle(fontSize = 14.sp, color = PiraxColors.Ink),
+            colors = OutlinedTextFieldDefaults.colors(
+                unfocusedContainerColor = PiraxColors.SurfaceAlt,
+                focusedContainerColor = PiraxColors.Surface,
+            ),
+            singleLine = true,
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            filtered.forEach { template ->
+                val selected = viewModel.details.bankTemplateId == template.id
+                FilterChip(
+                    selected = selected,
+                    onClick = { viewModel.updateField { it.copy(bankTemplateId = template.id) } },
+                    label = { Text(template.shortName) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        containerColor = if (selected) PiraxColors.Accent else PiraxColors.SurfaceAlt,
+                        labelColor = if (selected) PiraxColors.OnAccent else PiraxColors.Ink,
+                    ),
+                )
             }
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(bankName, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium)
-                    Text(formatBsb(viewModel.details.bsb.ifBlank { bsb }), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
-                }
-                OutlinedButton(onClick = onPickLogo) {
-                    Text(stringResource(if (!hasLogo) R.string.upload_logo else R.string.change_logo))
-                }
+        }
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+            OutlinedButton(onClick = onPickLogo) {
+                Text(stringResource(if (!hasLogo) R.string.upload_logo else R.string.change_logo))
             }
         }
     }
@@ -269,30 +269,13 @@ private fun PreviewCard(
     )
     Card(colors = CardDefaults.cardColors(containerColor = PiraxColors.OnAccent), shape = RoundedCornerShape(16.dp)) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        stringResource(if (realtimeEnabled) R.string.preview_realtime else R.string.preview_static),
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        stringResource(if (realtimeEnabled) R.string.preview_updates else R.string.preview_realtime_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = PiraxColors.Muted,
-                    )
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.preview_realtime_toggle), style = MaterialTheme.typography.bodySmall)
-                    Spacer(Modifier.width(4.dp))
-                    Switch(
-                        checked = viewModel.realtimePreview,
-                        onCheckedChange = viewModel::toggleRealtimePreview,
-                    )
-                }
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.preview_realtime_toggle), style = MaterialTheme.typography.bodySmall)
+                Spacer(Modifier.width(4.dp))
+                Switch(
+                    checked = viewModel.realtimePreview,
+                    onCheckedChange = viewModel::toggleRealtimePreview,
+                )
             }
             Box(
                 modifier = Modifier
