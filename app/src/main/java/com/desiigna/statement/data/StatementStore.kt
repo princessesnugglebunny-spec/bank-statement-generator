@@ -109,7 +109,7 @@ private fun JSONObject.toDraftDetails(): AccountDetails = AccountDetails(
     customerEmail = optString("customerEmail", ""),
 )
 
-private class InMemoryKeyValueStorage : KeyValueStorage {
+internal class InMemoryKeyValueStorage : KeyValueStorage {
     private val map = mutableMapOf<String, String>()
     override fun get(key: String): String? = map[key]
     override fun put(key: String, value: String) { map[key] = value }

@@ -15,7 +15,7 @@ import com.desiigna.statement.core.IdTemplateType
 import com.desiigna.statement.core.LocalImageStore
 
 /** UI state for synthetic AU ID card creation (local-only). */
-class IdCardViewModel(private val imageStore: LocalImageStore) : ViewModel() {
+class IdCardViewModel(private val imageStore: LocalImageStore, private val idStore: com.desiigna.statement.core.IdCardStore? = null) : ViewModel() {
     var details by mutableStateOf(IdCardGenerator.generate(IdTemplateType.AGE_PROOF_18_PLUS))
         private set
     var photoPath by mutableStateOf<String?>(null)
@@ -26,6 +26,20 @@ class IdCardViewModel(private val imageStore: LocalImageStore) : ViewModel() {
         private set
     var savedRecords by mutableStateOf<List<IdCardRecord>>(emptyList())
         private set
+    var savedLayout by mutableStateOf<com.desiigna.statement.core.IdLayout?>(idStore?.loadLayout())
+        private set
+
+    fun saveLayoutTemplate() {
+        val layout = details.layout ?: com.desiigna.statement.core.IdLayout()
+        savedLayout = layout
+        idStore?.saveLayout(layout)
+    }
+
+    fun applySavedLayoutTemplate() {
+        val layout = savedLayout ?: idStore?.loadLayout() ?: return
+        details = details.copy(layout = layout)
+        savedLayout = layout
+    }
 
     fun importPhoto(context: Context, uri: Uri): Boolean {
         val path = imageStore.import(context, uri)

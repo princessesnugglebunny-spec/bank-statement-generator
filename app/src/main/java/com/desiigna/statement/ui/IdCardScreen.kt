@@ -249,7 +249,7 @@ private fun PreviewPanel(
         if (editingLayout) {
             Text(dragLabel ?: "Drag photo, details, or QR blocks", style = MaterialTheme.typography.labelSmall, color = PiraxColors.Muted)
             Text(
-                "Photo ${pct(layout.photo.x)},${pct(layout.photo.y)} · Details ${pct(layout.details.x)},${pct(layout.details.y)} · QR ${pct(layout.qr.x)},${pct(layout.qr.y)}",
+                "Photo ${pct(layout.photo.x)},${pct(layout.photo.y)} · Name ${pct(layout.name.x)},${pct(layout.name.y)} · DOB ${pct(layout.dob.x)},${pct(layout.dob.y)} · ID ${pct(layout.idNumber.x)},${pct(layout.idNumber.y)} · QR ${pct(layout.qr.x)},${pct(layout.qr.y)}",
                 style = MaterialTheme.typography.labelSmall,
                 color = PiraxColors.Muted,
             )
@@ -307,7 +307,12 @@ private fun LayoutEditorOverlay(
             }
         }
         DraggableBlock("Photo", layout.photo, w, h, { onLayoutChange(layout.copy(photo = it)) }, onDragLabel)
-        DraggableBlock("Details", layout.details, w, h, { onLayoutChange(layout.copy(details = it)) }, onDragLabel)
+        DraggableBlock("Name", layout.name, w, h, { onLayoutChange(layout.copy(name = it)) }, onDragLabel)
+        DraggableBlock("DOB", layout.dob, w, h, { onLayoutChange(layout.copy(dob = it)) }, onDragLabel)
+        DraggableBlock("ID No.", layout.idNumber, w, h, { onLayoutChange(layout.copy(idNumber = it)) }, onDragLabel)
+        DraggableBlock("Address", layout.address, w, h, { onLayoutChange(layout.copy(address = it)) }, onDragLabel)
+        DraggableBlock("Role", layout.role, w, h, { onLayoutChange(layout.copy(role = it)) }, onDragLabel)
+        DraggableBlock("Issue/Expiry", layout.issueExpiry, w, h, { onLayoutChange(layout.copy(issueExpiry = it)) }, onDragLabel)
         DraggableBlock("QR", layout.qr, w, h, { onLayoutChange(layout.copy(qr = it)) }, onDragLabel)
     }
 }
@@ -366,26 +371,9 @@ private fun DraggableBlock(
 private fun TemplatePanel(viewModel: IdCardViewModel, modifier: Modifier = Modifier) {
     SectionCard(
         modifier = modifier,
-        title = stringResource(R.string.id_template_section),
-        subtitle = viewModel.details.templateType.label,
+        title = "Card style",
+        subtitle = "Choose colour and save your layout as a reusable template.",
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            IdTemplateType.entries.forEach { type ->
-                val selected = viewModel.details.templateType == type
-                FilterChip(
-                    selected = selected,
-                    onClick = { viewModel.setTemplate(type) },
-                    label = { Text(type.label) },
-                    colors = FilterChipDefaults.filterChipColors(
-                        containerColor = if (selected) PiraxColors.Accent else PiraxColors.SurfaceAlt,
-                        labelColor = if (selected) PiraxColors.OnAccent else PiraxColors.Ink,
-                    ),
-                )
-            }
-        }
         Text(stringResource(R.string.card_colour), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             IdCardColours.ALL.forEach { hex ->
@@ -415,6 +403,13 @@ private fun TemplatePanel(viewModel: IdCardViewModel, modifier: Modifier = Modif
                     }
                 }
             }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { viewModel.saveLayoutTemplate() }) { Text("Save layout template") }
+            OutlinedButton(onClick = { viewModel.applySavedLayoutTemplate() }, enabled = viewModel.savedLayout != null) { Text("Apply saved layout") }
+        }
+        if (viewModel.savedLayout != null) {
+            Text("Saved layout template available.", style = MaterialTheme.typography.labelSmall, color = PiraxColors.Muted)
         }
     }
 }

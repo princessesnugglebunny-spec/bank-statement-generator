@@ -118,31 +118,23 @@ object IdCardPdfRenderer {
             canvas.drawText("PHOTO", photoRect.centerX(), photoRect.centerY(), ph)
         }
 
-        val detailsX = rect.left + rect.width() * layout.details.x
-        val detailsY = rect.top + rect.height() * layout.details.y
-        val tx = detailsX
-        fun row(lbl: String, v: String, yy: Float): Float {
-            canvas.drawText(lbl, tx, yy, label)
-            canvas.drawText(v.ifBlank { "-" }, tx, yy + value.textSize + 4f, value)
-            return yy + value.textSize + label.textSize + rect.height() * 0.05f
+        fun drawField(pos: IdElementPos, lbl: String, v: String) {
+            val fx = rect.left + rect.width() * pos.x
+            val fy = rect.top + rect.height() * pos.y
+            canvas.drawText(lbl, fx, fy, label)
+            canvas.drawText(v.ifBlank { "-" }, fx, fy + value.textSize + 4f, value)
         }
-        var ty = detailsY
-        ty = row("NAME", d.fullName, ty)
-        ty = row("DOB", d.dateOfBirth, ty)
-        ty = row("ID NUMBER", d.idNumber, ty)
-        canvas.drawText("SUBURB / STATE", tx, ty, label)
-        canvas.drawText("${d.suburb} ${d.state} ${d.postcode}".trim().ifBlank { "-" }, tx, ty + value.textSize + 4f, value)
-
-        val rightX = detailsX + rect.width() * 0.35f
-        var ry = detailsY
-        canvas.drawText("ROLE / CLASS", rightX, ry, label)
-        canvas.drawText(d.titleOrRole.ifBlank { "-" }, rightX, ry + value.textSize + 4f, small)
-        ry += value.textSize + label.textSize + rect.height() * 0.05f
-        canvas.drawText("ISSUE", rightX, ry, label)
-        canvas.drawText(d.issueDate.ifBlank { "-" }, rightX, ry + value.textSize + 4f, small)
-        ry += value.textSize + label.textSize + rect.height() * 0.05f
-        canvas.drawText("EXPIRY", rightX, ry, label)
-        canvas.drawText(d.expiryDate.ifBlank { "-" }, rightX, ry + value.textSize + 4f, small)
+        drawField(layout.name, "NAME", d.fullName)
+        drawField(layout.dob, "DATE OF BIRTH", d.dateOfBirth)
+        drawField(layout.idNumber, "ID NUMBER", d.idNumber)
+        drawField(layout.address, "ADDRESS", "${d.suburb} ${d.state} ${d.postcode}".trim())
+        drawField(layout.role, "ROLE / CLASS", d.titleOrRole)
+        val ix = rect.left + rect.width() * layout.issueExpiry.x
+        val iy = rect.top + rect.height() * layout.issueExpiry.y
+        canvas.drawText("ISSUE", ix, iy, label)
+        canvas.drawText(d.issueDate.ifBlank { "-" }, ix, iy + value.textSize + 4f, small)
+        canvas.drawText("EXPIRY", ix, iy + value.textSize + label.textSize + rect.height() * 0.05f, label)
+        canvas.drawText(d.expiryDate.ifBlank { "-" }, ix, iy + value.textSize * 2 + label.textSize + rect.height() * 0.05f + 4f, small)
 
         if (qr != null) {
             val qrRect = RectF(
