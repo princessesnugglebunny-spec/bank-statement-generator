@@ -123,9 +123,10 @@ class MainActivity : ComponentActivity() {
             .getOrDefault(emptyList())
         idCardViewModel.setSaved(ids)
         statementViewModel.setSaved(statements)
-        statementViewModel.restoreDraft()
-        pruneImages()
-        exporter.pruneExports()
+        runCatching { statementViewModel.restoreDraft() }
+            .onFailure { toast("Draft restore failed; using defaults") }
+        runCatching { pruneImages() }
+        runCatching { exporter.pruneExports() }
     }
 
     private fun savePdf() {
