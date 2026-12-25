@@ -123,6 +123,7 @@ class MainActivity : ComponentActivity() {
             .getOrDefault(emptyList())
         idCardViewModel.setSaved(ids)
         statementViewModel.setSaved(statements)
+        statementViewModel.restoreDraft()
         pruneImages()
         exporter.pruneExports()
     }

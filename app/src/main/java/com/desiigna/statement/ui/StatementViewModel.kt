@@ -56,6 +56,16 @@ class StatementViewModel(
         savedRecords = records
     }
 
+    fun restoreDraft() {
+        val draft = store.loadDraft() ?: return
+        details = draft.first
+        openingBalanceText = formatBalanceInput(details.openingBalance)
+        monthlyIncomeText = draft.second
+        realtimePreview = draft.third
+        bankError = repository.bankDetailsError(details)
+        scheduleRealtimePreview(force = true, delayMs = 0)
+    }
+
     fun saveCurrent(): StatementRecord? {
         val statement = (uiState as? StatementUiState.Success)?.statement ?: return null
         val record = store.save(statement)
@@ -77,6 +87,7 @@ class StatementViewModel(
         activeIncome = null
         monthlyIncomeText = ""
         bankError = repository.bankDetailsError(details)
+        persistDraft()
     }
 
     fun setOpeningBalance(raw: String) {
@@ -84,11 +95,13 @@ class StatementViewModel(
         val parsed = raw.replace(",", "").replace("$", "").trim().toDoubleOrNull() ?: 0.0
         details = details.copy(openingBalance = parsed)
         bankError = repository.bankDetailsError(details)
+        persistDraft()
         scheduleRealtimePreview()
     }
 
     fun toggleRealtimePreview(enabled: Boolean) {
         realtimePreview = enabled
+        persistDraft()
         if (enabled) scheduleRealtimePreview(force = true, delayMs = 0)
     }
 
@@ -96,6 +109,7 @@ class StatementViewModel(
         details = update(details)
         openingBalanceText = formatBalanceInput(details.openingBalance)
         bankError = repository.bankDetailsError(details)
+        persistDraft()
         scheduleRealtimePreview()
     }
 
@@ -105,6 +119,7 @@ class StatementViewModel(
 
     fun updateOptions(update: (StatementGenerator.GenerationOptions) -> StatementGenerator.GenerationOptions) {
         options = update(options)
+        persistDraft()
         scheduleRealtimePreview(force = true)
     }
 
@@ -113,6 +128,7 @@ class StatementViewModel(
         val income = raw.toDoubleOrNull()
         if (income != null && income > 0) {
             activeIncome = income
+            persistDraft()
             scheduleRealtimePreview(force = true)
         }
     }
@@ -175,6 +191,10 @@ class StatementViewModel(
     }
 
     fun regenerate() = generate()
+
+    private fun persistDraft() {
+        runCatching { store.saveDraft(details, monthlyIncomeText, realtimePreview) }
+    }
 
     private fun formatBalanceInput(value: Double): String =
         if (value == value.toLong().toDouble()) value.toLong().toString() else value.toString()

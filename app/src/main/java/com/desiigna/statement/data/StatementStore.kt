@@ -2,6 +2,7 @@ package com.desiigna.statement.data
 
 import android.content.Context
 import com.desiigna.statement.core.AndroidStorage
+import com.desiigna.statement.core.KeyValueStorage
 import com.desiigna.statement.core.LocalJsonStore
 import org.json.JSONArray
 import org.json.JSONObject
@@ -15,10 +16,15 @@ data class StatementRecord(
 )
 
 /** Local JSON library for generated statements (50-record cap, same contract as saved ID cards). */
-class StatementStore(private val store: LocalJsonStore) {
+class StatementStore(
+    private val store: LocalJsonStore,
+    private val draftStore: LocalJsonStore,
+) {
     constructor(context: Context) : this(
         LocalJsonStore(AndroidStorage(context, "pirax_statements"), "saved_statements_v1"),
+        LocalJsonStore(AndroidStorage(context, "pirax_statements"), "draft_statement_v1", maxRecords = 1),
     )
+    constructor(store: LocalJsonStore) : this(store, LocalJsonStore(InMemoryKeyValueStorage(), "draft_statement_v1", maxRecords = 1))
 
     fun load(): List<StatementRecord> = store.load().mapNotNull { runCatching { it.toStatementRecord() }.getOrNull() }
 
@@ -33,7 +39,72 @@ class StatementStore(private val store: LocalJsonStore) {
         store.save(load().filterNot { it.id == record.id }.map { it.toJson() })
     }
 
-    fun clear() = store.clear()
+    fun clear() {
+        store.clear()
+        draftStore.clear()
+    }
+
+    fun saveDraft(details: AccountDetails, monthlyIncome: String, realtime: Boolean) {
+        draftStore.save(listOf(details.toDraftJson(monthlyIncome, realtime)))
+    }
+
+    fun loadDraft(): Triple<AccountDetails, String, Boolean>? {
+        val obj = draftStore.load().firstOrNull() ?: return null
+        return runCatching {
+            Triple(obj.toDraftDetails(), obj.optString("monthlyIncome", ""), obj.optBoolean("realtimePreview", true))
+        }.getOrNull()
+    }
+}
+
+private fun AccountDetails.toDraftJson(monthlyIncome: String, realtime: Boolean): JSONObject = JSONObject().apply {
+    put("monthlyIncome", monthlyIncome)
+    put("realtimePreview", realtime)
+    put("bankTemplateId", bankTemplateId)
+    put("accountHolder", accountHolder)
+    put("accountNumber", accountNumber)
+    put("bsb", bsb)
+    put("branch", branch)
+    put("city", city)
+    put("state", state)
+    put("customerId", customerId)
+    put("addressLine1", addressLine1)
+    put("addressLine2", addressLine2)
+    put("postcode", postcode)
+    put("fromDate", fromDate)
+    put("toDate", toDate)
+    put("openingBalance", openingBalance)
+    put("accountType", accountType)
+    put("statementNumber", statementNumber)
+    put("customerPhone", customerPhone)
+    put("customerEmail", customerEmail)
+}
+
+private fun JSONObject.toDraftDetails(): AccountDetails = AccountDetails(
+    bankTemplateId = optString("bankTemplateId", "cba"),
+    accountHolder = optString("accountHolder", ""),
+    accountNumber = optString("accountNumber", ""),
+    bsb = optString("bsb", ""),
+    branch = optString("branch", ""),
+    city = optString("city", ""),
+    state = optString("state", ""),
+    customerId = optString("customerId", ""),
+    addressLine1 = optString("addressLine1", ""),
+    addressLine2 = optString("addressLine2", ""),
+    postcode = optString("postcode", ""),
+    fromDate = optString("fromDate", ""),
+    toDate = optString("toDate", ""),
+    openingBalance = optDouble("openingBalance", 0.0),
+    accountType = optString("accountType", "Everyday"),
+    statementNumber = optString("statementNumber", ""),
+    customerPhone = optString("customerPhone", ""),
+    customerEmail = optString("customerEmail", ""),
+)
+
+private class InMemoryKeyValueStorage : KeyValueStorage {
+    private val map = mutableMapOf<String, String>()
+    override fun get(key: String): String? = map[key]
+    override fun put(key: String, value: String) { map[key] = value }
+    override fun remove(key: String) { map.remove(key) }
 }
 
 private fun StatementRecord.toJson(): JSONObject = JSONObject().apply {
