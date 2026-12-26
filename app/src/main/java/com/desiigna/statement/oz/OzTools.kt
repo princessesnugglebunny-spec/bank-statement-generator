@@ -58,6 +58,7 @@ object OzToolNames {
     const val RECEIPT_DRAFT_PREVIEW = "receipt_draft_preview"
     const val INCOME_DRAFT_PREVIEW = "income_draft_preview"
     const val PAYSLIP_DRAFT_PREVIEW = "payslip_draft_preview"
+    const val ACTION_TIMELINE = "action_timeline"
 
     val requiresConfirmation = setOf(
         MEMORY_SET, PLACES_SCAN, BSB_LOOKUP, RESEARCH_PAYSLIP_CREDIT, CHECKLIST_SET,
@@ -108,6 +109,7 @@ fun ozToolDefinitions(): JSONArray = JSONArray().also { arr ->
     arr.put(toolDef(OzToolNames.RECEIPT_DRAFT_PREVIEW, "Preview a receipt draft (no save). Returns validation + formatted summary.", props("senderName" to strProp("Sender/business name"), "customerName" to strProp("Customer name"), "amount" to numProp("Amount in dollars"), "total" to numProp("Total in dollars"), "description" to strProp("Description"), "abn" to strProp("Sender ABN")), listOf("senderName", "customerName", "amount")))
     arr.put(toolDef(OzToolNames.INCOME_DRAFT_PREVIEW, "Preview an income summary draft (no save). Returns validation + formatted summary.", props("personName" to strProp("Person name"), "payerName" to strProp("Payer name"), "gross" to numProp("Gross dollars"), "tax" to numProp("Tax withheld dollars"), "superAmount" to numProp("Super dollars"), "periodFrom" to strProp("dd/MM/yyyy"), "periodTo" to strProp("dd/MM/yyyy")), listOf("personName", "payerName", "gross")))
     arr.put(toolDef(OzToolNames.PAYSLIP_DRAFT_PREVIEW, "Preview a payslip draft (no save). Returns calculated gross/net/super and 3 weekly dates.", props("employeeName" to strProp("Employee name"), "employerName" to strProp("Employer name"), "hours" to numProp("Hours"), "hourlyRate" to numProp("Hourly rate dollars"), "tax" to numProp("PAYG tax dollars"), "abn" to strProp("Employer ABN")), listOf("employeeName", "employerName", "hours", "hourlyRate")))
+    arr.put(toolDef(OzToolNames.ACTION_TIMELINE, "Show recent Oz action timeline (tool/action, detail, hash) for audit/review.", props("limit" to numProp("Max entries, default 20")), emptyList()))
 }
 
 private fun strProp(desc: String): JSONObject = JSONObject().put("type", "string").put("description", desc)
@@ -182,6 +184,7 @@ class OzToolExecutor(
             OzToolNames.RECEIPT_DRAFT_PREVIEW -> receiptDraftPreview(args)
             OzToolNames.INCOME_DRAFT_PREVIEW -> incomeDraftPreview(args)
             OzToolNames.PAYSLIP_DRAFT_PREVIEW -> payslipDraftPreview(args)
+            OzToolNames.ACTION_TIMELINE -> actionTimeline(args)
             else -> "Unknown tool: ${call.name}"
         }
         store.appendLog("tool:${call.name}", OzHash.sha256(call.arguments.take(500)), result.take(200))
@@ -542,6 +545,15 @@ class OzToolExecutor(
                     val summary = results.joinToString("\n") { "- ${it.first} — ${it.second}" }
                     store.putFact("last_web_search_query", query.take(120), "oz-tool")
                     store.putFact("last_web_search_top", (results.firstOrNull()?.second ?: "").take(200), "oz-tool")
+                    runCatching {
+                        val root = sandboxRoot()
+                        if (root != null) {
+                            root.mkdirs()
+                            val safe = query.replace(Regex("[^A-Za-z0-9._ -]"), "_").take(40).trim().ifBlank { "search" }
+                            val f = File(root, "search_${System.currentTimeMillis()}_$safe.txt")
+                            f.writeText("query: $query\n\n" + results.joinToString("\n\n") { "title: ${it.first}\nurl: ${it.second}" })
+                        }
+                    }
                     "Web results for '$query':\n$summary"
                 }
             }
@@ -835,6 +847,16 @@ class OzToolExecutor(
         val slips = com.desiigna.statement.data.PayslipGenerator.generateThree(calc)
         val dates = slips.joinToString(separator = ", ", transform = { it.periodEnd })
         return "PAYSLIP DRAFT PREVIEW\nEmployee: ${calc.employeeName}\nEmployer: ${calc.employerName}\nHours: ${calc.hours} @ ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.hourlyRateCents)}/hr\nGross: ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.grossCents)}\nTax: ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.taxWithheldCents)}\nSuper: ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.superCents)}\nNet: ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.netCents)}\nDates: $dates\nUse payslip_draft_create to save 3 weekly payslips."
+    }
+
+    @Suppress("ReturnCount")
+    private fun actionTimeline(args: JSONObject): String {
+        val limit = args.optInt("limit", 20).coerceIn(1, 100)
+        val entries = store.loadLog().takeLast(limit).reversed()
+        if (entries.isEmpty()) return "No actions recorded."
+        return "Action timeline (newest first):\n" + entries.joinToString("\n") { e ->
+            "- ${e.action} | ${e.detail.take(120)} | hash=${e.hash.take(12)}"
+        }
     }
 
     @Suppress("ReturnCount")

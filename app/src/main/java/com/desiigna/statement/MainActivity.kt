@@ -289,7 +289,25 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        intent.getStringExtra(android.content.Intent.EXTRA_TEXT)?.let { sharedText = it }
+        handleIncomingIntent(intent)
+    }
+
+    @Suppress("ReturnCount")
+    private fun handleIncomingIntent(incoming: android.content.Intent?) {
+        if (incoming == null) return
+        incoming.getStringExtra(android.content.Intent.EXTRA_TEXT)?.let { sharedText = it }
+        val stream = incoming.getParcelableExtra<android.net.Uri>(android.content.Intent.EXTRA_STREAM) ?: return
+        runCatching {
+            val bytes = contentResolver.openInputStream(stream)?.readBytes() ?: return
+            val name = stream.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: "shared.bin"
+            val root = java.io.File(filesDir, "oz_workspace").apply { mkdirs() }
+            val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifBlank { "shared.bin" }
+            val out = java.io.File(root, safe)
+            if (bytes.size > 10 * 1024 * 1024) { toast("Shared file too large (max 10 MB)"); return }
+            out.writeBytes(bytes)
+            ozViewModel.notifySandbox("Imported shared file to Oz sandbox: ${out.name}. Ask Oz to read/ocr it.")
+            toast("Imported to Oz sandbox: ${out.name}")
+        }.onFailure { toast("Could not import shared file: ${it.message}") }
     }
 
     private val importGuideLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -316,7 +334,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installCrashHandler()
-        intent?.getStringExtra(android.content.Intent.EXTRA_TEXT)?.let { sharedText = it }
+        handleIncomingIntent(intent)
         val prefs = getSharedPreferences("pirax_onboarding", MODE_PRIVATE)
         showOnboarding = !prefs.getBoolean("seen_v1", false)
         liveBgEnabled = getSharedPreferences("pirax_prefs", MODE_PRIVATE).getBoolean("live_bg", false)

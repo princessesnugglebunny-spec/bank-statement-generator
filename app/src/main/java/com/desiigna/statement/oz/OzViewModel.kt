@@ -430,10 +430,23 @@ class OzViewModel(
         val file = java.io.File(root, safe)
         val msg = runCatching {
             root.mkdirs()
-            file.writeBytes(bytes)
-            store.appendLog("sandbox_import", OzHash.sha256(bytes.take(2000).toByteArray().decodeToString()), "path=${file.name} bytes=${file.length()}")
-            refreshData()
-            "Imported ${file.name} to Oz sandbox (${file.length()} bytes). Ask Oz to read/ocr it."
+            val maxBytes = 10 * 1024 * 1024
+            val total = root.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+            when {
+                bytes.isEmpty() -> "Import failed: empty file."
+                bytes.size > maxBytes -> "Import failed: file too large (max 10 MB)."
+                total + bytes.size > 25L * 1024L * 1024L -> "Import failed: sandbox quota exceeded (25 MB)."
+                else -> {
+                    val prev = if (file.exists()) file.readBytes() else null
+                    file.writeBytes(bytes)
+                    val undo = java.io.File(root, ".undo_last_sandbox.json")
+                    undo.writeText("""{"op":"import","path":"${file.name}","hadPrev":${prev != null}}""")
+                    if (prev != null) java.io.File(root, ".undo_last_sandbox_prev.bin").writeBytes(prev)
+                    store.appendLog("sandbox_import", OzHash.sha256(bytes.take(2000).toByteArray().decodeToString()), "path=${file.name} bytes=${file.length()}")
+                    refreshData()
+                    "Imported ${file.name} to Oz sandbox (${file.length()} bytes). Ask Oz to read/ocr it."
+                }
+            }
         }.getOrElse { "Import failed: ${it.message}" }
         postNotice(_ui.value.activeThreadId, msg)
     }
