@@ -51,3 +51,6 @@ Thumbs.db
 fastlane/report.xml
 fastlane/Preview.html
 fastlane/screenshots
+
+# Research clones (not Pirax source; see docs/REDESIGN_PLAN.md)
+rebrands/sources/
