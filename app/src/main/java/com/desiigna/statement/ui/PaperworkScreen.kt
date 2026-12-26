@@ -40,9 +40,12 @@ fun PaperworkScreen(
     profileViewModel: ProfileVaultViewModel,
     onExportReceipt: (Receipt) -> Unit,
     onExportIncome: (IncomeSummary) -> Unit,
+    sectionOverride: String? = null,
+    showHeader: Boolean = true,
     modifier: Modifier = Modifier,
 ) {
-    var section by rememberSaveable { mutableStateOf("receipt") }
+    var section by rememberSaveable { mutableStateOf(sectionOverride ?: "receipt") }
+    if (sectionOverride != null) section = sectionOverride
     var showProfile by rememberSaveable { mutableStateOf(false) }
     var fillNotice by rememberSaveable { mutableStateOf<String?>(null) }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -50,13 +53,15 @@ fun PaperworkScreen(
             modifier = Modifier.widthIn(max = 760.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Paperwork", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("Receipts and income summaries, created and stored on this device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SegmentChip("Receipts", section == "receipt", Modifier.weight(1f)) { section = "receipt" }
-                SegmentChip("Income", section == "income", Modifier.weight(1f)) { section = "income" }
+            if (showHeader) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("Paperwork", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text("Receipts and income summaries, created and stored on this device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SegmentChip("Receipts", section == "receipt", Modifier.weight(1f)) { section = "receipt" }
+                    SegmentChip("Income", section == "income", Modifier.weight(1f)) { section = "income" }
+                }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedButton(onClick = { showProfile = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Profile vault") }

@@ -71,6 +71,7 @@
 
     <!-- Shared shell -->
     <string name="tab_today">Today</string>
+    <string name="tab_documents">Documents</string>
     <string name="tab_check">Check</string>
     <string name="tab_statements">Statements</string>
     <string name="tab_id_cards">ID Cards</string>
