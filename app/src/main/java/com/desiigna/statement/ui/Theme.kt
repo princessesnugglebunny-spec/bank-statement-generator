@@ -6,6 +6,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -19,11 +20,24 @@ import androidx.compose.ui.unit.sp
 
 @Composable
 fun StatementTheme(
-    // Light-only: Pirax is a document workbench with fixed paper/ink identity.
-    @Suppress("UNUSED_PARAMETER") darkTheme: Boolean = false,
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = lightColorScheme(
+    val colorScheme = if (darkTheme) darkColorScheme(
+        primary = PiraxColors.DarkAccent,
+        onPrimary = PiraxColors.OnAccent,
+        secondary = PiraxColors.DarkInk,
+        onSecondary = PiraxColors.DarkBackground,
+        background = PiraxColors.DarkBackground,
+        onBackground = PiraxColors.DarkInk,
+        surface = PiraxColors.DarkSurface,
+        onSurface = PiraxColors.DarkInk,
+        surfaceVariant = PiraxColors.DarkSurfaceAlt,
+        onSurfaceVariant = PiraxColors.DarkMuted,
+        outline = PiraxColors.DarkLine,
+        error = PiraxColors.Danger,
+        onError = PiraxColors.OnAccent,
+    ) else lightColorScheme(
         primary = PiraxColors.Accent,
         onPrimary = PiraxColors.OnAccent,
         secondary = PiraxColors.Ink,

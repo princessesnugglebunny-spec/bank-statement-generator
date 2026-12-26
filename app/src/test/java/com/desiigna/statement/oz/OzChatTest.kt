@@ -38,8 +38,8 @@ class OzChatTest {
     fun `tool definitions include confirmation-gated tools`() {
         val defs = ozToolDefinitions()
         val names = (0 until defs.length()).map { defs.optJSONObject(it)?.optJSONObject("function")?.optString("name").orEmpty() }
-        assertTrue(names.containsAll(listOf("memory_get", "memory_set", "corpus_search", "places_scan", "snapshot_create", "settings_test", "audit_list")))
-        assertEquals(setOf("memory_set", "places_scan"), OzToolNames.requiresConfirmation)
+        assertTrue(names.containsAll(listOf("memory_get", "memory_set", "corpus_search", "places_scan", "snapshot_create", "settings_test", "audit_list", "bsb_validate", "bsb_lookup", "balance_check", "scam_check", "export_preview", "doctor_run", "research_payslip_credit", "budget_snapshot", "memory_curate", "audit_explain")))
+        assertEquals(setOf("memory_set", "places_scan", "bsb_lookup", "research_payslip_credit"), OzToolNames.requiresConfirmation)
     }
 
     @Test

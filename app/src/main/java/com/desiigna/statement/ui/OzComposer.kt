@@ -52,6 +52,8 @@ internal fun OzCapabilityTray(
     onImport: () -> Unit,
     onTest: () -> Unit,
     onSnapshot: () -> Unit,
+    onBalance: () -> Unit = {},
+    onDoctor: () -> Unit = {},
     onOpenCandidates: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -63,6 +65,8 @@ internal fun OzCapabilityTray(
         TrayChip("Import corpus", Icons.Filled.FolderOpen, enabled = !busy, onClick = onImport)
         TrayChip("Test connection", Icons.Filled.Check, enabled = !busy, onClick = onTest)
         TrayChip("Snapshot", Icons.Filled.Save, enabled = !busy, onClick = onSnapshot)
+        TrayChip("Balance check", Icons.Filled.Check, enabled = !busy, onClick = onBalance)
+        TrayChip("Doctor", Icons.Filled.Check, enabled = !busy, onClick = onDoctor)
         TrayChip(if (candidateCount > 0) "Candidates · $candidateCount" else "Candidates", Icons.AutoMirrored.Filled.List, enabled = true, onClick = onOpenCandidates)
     }
 }

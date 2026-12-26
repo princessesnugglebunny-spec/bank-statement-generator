@@ -18,3 +18,13 @@
 ## Release
 - Configure `PIRAX_KEYSTORE_BASE64`, `PIRAX_KEYSTORE_PASSWORD`, `PIRAX_KEY_ALIAS`, `PIRAX_KEY_PASSWORD`.
 - Tag `vX.Y.Z+N` and confirm GitHub Actions signed release APK/AAB.
+
+## Redesign flows (Phases 0–7)
+- Today: totals match active statement; reconciler banner appears only on mismatch; top spend & recurring charges sane; empty state CTA works.
+- Check: paste AU scam samples (toll/parcel/Hi Mum/bank-change) — verdict + highlights + evidence list; clean text = LOW; BSB decode hint + ABN checksum examples.
+- Interchange: export Xero/MYOB/QIF from a known statement and re-import the Xero CSV — totals preserved, blank dates carried forward, opening balance detected.
+- Paperwork: save receipt + income summary (bad ABN blocked), export PDFs open correctly, delete from library.
+- Profile: save vault, Fill from profile on Statements + Paperwork, confirm backup JSON contains no vault keys, clear-all wipes vault.
+- Oz: /balance /doctor /bsb /scam /budget /guides /plan→GO receipts; memory_set + places_scan approval cards; offline error card keeps draft.
+- Share intake: share text from another app → lands in Check with text loaded; onboarding shows once (clear app data to re-see).
+- Dark mode: system dark — shell/navigation/cards dark, statement preview still paper, text contrast readable.

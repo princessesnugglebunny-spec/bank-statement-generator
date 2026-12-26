@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.FactCheck
+import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -17,6 +20,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -25,18 +29,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import com.desiigna.statement.R
 import com.desiigna.statement.core.IdCardRecord
+import com.desiigna.statement.core.csv.StatementExportFormat
 import com.desiigna.statement.core.UpdateChecker
 import com.desiigna.statement.data.StatementRecord
 import com.desiigna.statement.oz.OzViewModel
 
-/** Pirax app shell: Bank Statements + AU ID Cards + About/Updates (local-only). */
+/** Pirax app shell: Today + Bank Statements + AU ID Cards + Oz + About/Updates (local-only). */
 @Composable
 fun PiraxApp(
     statementViewModel: StatementViewModel,
     idCardViewModel: IdCardViewModel,
     ozViewModel: OzViewModel,
+    paperworkViewModel: PaperworkViewModel,
+    profileViewModel: ProfileVaultViewModel,
+    onFillProfile: () -> Unit = {},
+    onExportReceipt: (com.desiigna.statement.data.Receipt) -> Unit = {},
+    onExportIncome: (com.desiigna.statement.data.IncomeSummary) -> Unit = {},
     loadImage: (String?) -> Bitmap?,
     onSavePdf: () -> Unit,
+    onExportCsv: (StatementExportFormat) -> Unit = {},
+    onImportCsv: () -> Unit = {},
     onShare: () -> Unit,
     canShareStatement: Boolean,
     onSaveStatement: () -> Unit,
@@ -56,11 +68,19 @@ fun PiraxApp(
     onConfirmUpdate: (Boolean) -> Unit,
     currentVersion: String,
     exportStatus: String = "",
+    crashLogText: String = "",
+    sharedText: String = "",
+    showOnboarding: Boolean = false,
+    onDismissOnboarding: () -> Unit = {},
 ) {
     var tab by remember { mutableIntStateOf(0) }
+    val ozUi by ozViewModel.ui.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(sharedText) {
+        if (sharedText.isNotBlank()) tab = 1
+    }
     var confirmClear by remember { mutableStateOf(false) }
-    val items = listOf(R.string.tab_statements, R.string.tab_id_cards, "Oz", R.string.tab_about)
-    val icons = listOf(Icons.Filled.Description, Icons.Filled.Badge, Icons.Filled.SmartToy, Icons.Filled.Info)
+    val items = listOf(R.string.tab_today, R.string.tab_check, R.string.tab_statements, R.string.tab_id_cards, R.string.tab_paperwork, "Oz", R.string.tab_about)
+    val icons = listOf(Icons.Filled.Home, Icons.Filled.FactCheck, Icons.Filled.Description, Icons.Filled.Badge, Icons.Filled.Receipt, Icons.Filled.SmartToy, Icons.Filled.Info)
 
     Scaffold(
         bottomBar = {
@@ -78,9 +98,24 @@ fun PiraxApp(
         }
     ) { inner ->
         when (tab) {
-            0 -> MainScreen(
+            0 -> TodayScreen(
+                statement = (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement,
+                savedStatements = statementViewModel.savedRecords.size,
+                savedIds = idCardViewModel.savedRecords.size,
+                candidateCount = ozUi.candidates.size,
+                corpusCount = ozUi.corpus.size,
+                onOpenStatements = { tab = 2 },
+                onOpenId = { tab = 3 },
+                onOpenOz = { tab = 5 },
+                modifier = Modifier.padding(inner),
+            )
+            1 -> CheckScreen(sharedText = sharedText, modifier = Modifier.padding(inner))
+            2 -> MainScreen(
                 viewModel = statementViewModel,
                 onSavePdf = onSavePdf,
+                onExportCsv = onExportCsv,
+                onImportCsv = onImportCsv,
+                onFillProfile = onFillProfile,
                 onShare = onShare,
                 canShare = canShareStatement,
                 onSaveStatement = onSaveStatement,
@@ -88,7 +123,7 @@ fun PiraxApp(
                 exportStatus = exportStatus,
                 modifier = Modifier.padding(inner),
             )
-            1 -> IdCardScreen(
+            3 -> IdCardScreen(
                 viewModel = idCardViewModel,
                 loadImage = loadImage,
                 onSavePng = onSaveIdPng,
@@ -99,7 +134,14 @@ fun PiraxApp(
                 exportStatus = exportStatus,
                 modifier = Modifier.padding(inner),
             )
-            2 -> OzChatScreen(
+            4 -> PaperworkScreen(
+                viewModel = paperworkViewModel,
+                profileViewModel = profileViewModel,
+                onExportReceipt = onExportReceipt,
+                onExportIncome = onExportIncome,
+                modifier = Modifier.padding(inner),
+            )
+            5 -> OzChatScreen(
                 viewModel = ozViewModel,
                 suburb = statementViewModel.details.city,
                 postcode = statementViewModel.details.postcode,
@@ -114,9 +156,26 @@ fun PiraxApp(
                 onExportBackup = onExportBackup,
                 onImportBackup = onImportBackup,
                 onClearAllData = { confirmClear = true },
+                crashLogText = crashLogText,
                 modifier = Modifier.padding(inner),
             )
         }
+    }
+
+    if (showOnboarding) {
+        AlertDialog(
+            onDismissRequest = onDismissOnboarding,
+            title = { Text("Welcome to Pirax") },
+            text = {
+                Text("Your statements, receipts and profile stay on this device. Oz is off until you turn it on and add an endpoint. Start with a statement, or just look around — you can change everything later.")
+            },
+            confirmButton = {
+                Column(horizontalAlignment = androidx.compose.ui.Alignment.End) {
+                    TextButton(onClick = { onDismissOnboarding(); tab = 2 }) { Text("Start with a statement") }
+                    TextButton(onClick = onDismissOnboarding) { Text("Just look around") }
+                }
+            },
+        )
     }
 
     if (confirmClear) {

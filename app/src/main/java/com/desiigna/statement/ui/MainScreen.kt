@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -31,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Fullscreen
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
@@ -67,6 +69,9 @@ import com.desiigna.statement.R
 import com.desiigna.statement.data.BANK_TEMPLATES
 import com.desiigna.statement.data.StatementRecord
 import com.desiigna.statement.data.findTemplate
+import com.desiigna.statement.core.au.AuMoney
+import com.desiigna.statement.core.checks.BalanceReconciler
+import com.desiigna.statement.core.csv.StatementExportFormat
 import com.desiigna.statement.data.formatBsb
 
 /** Statements tab. Wide screens split preview and controls; phones keep a single-column flow. */
@@ -75,6 +80,9 @@ import com.desiigna.statement.data.formatBsb
 fun MainScreen(
     viewModel: StatementViewModel,
     onSavePdf: () -> Unit,
+    onExportCsv: (StatementExportFormat) -> Unit = {},
+    onImportCsv: () -> Unit = {},
+    onFillProfile: () -> Unit = {},
     onShare: () -> Unit,
     canShare: Boolean = false,
     onSaveStatement: () -> Unit,
@@ -113,13 +121,15 @@ fun MainScreen(
                 fullPagePreview = fullPagePreview,
                 onToggleFullPage = { fullPagePreview = !fullPagePreview },
                 onSavePdf = onSavePdf,
+                onExportCsv = onExportCsv,
+                onImportCsv = onImportCsv,
                 onShare = onShare,
                 canShare = canShare,
                 onSaveStatement = onSaveStatement,
                 exportStatus = exportStatus,
             )
         }
-        val detailsCard: @Composable () -> Unit = { DetailsCard(viewModel = viewModel) }
+        val detailsCard: @Composable () -> Unit = { DetailsCard(viewModel = viewModel, onFillProfile = onFillProfile) }
         val libraryCard: @Composable () -> Unit = { SavedStatementsCard(viewModel, onDeleteStatement) }
 
         if (wide) {
@@ -244,6 +254,8 @@ private fun PreviewCard(
     fullPagePreview: Boolean,
     onToggleFullPage: () -> Unit,
     onSavePdf: () -> Unit,
+    onExportCsv: (StatementExportFormat) -> Unit = {},
+    onImportCsv: () -> Unit = {},
     onShare: () -> Unit,
     canShare: Boolean,
     onSaveStatement: () -> Unit,
@@ -262,6 +274,10 @@ private fun PreviewCard(
             accent = true,
         ),
         GridAction(stringResource(R.string.save_pdf), Icons.Default.PictureAsPdf, onSavePdf),
+        GridAction("Xero CSV", Icons.Default.Save, { onExportCsv(StatementExportFormat.XERO) }),
+        GridAction("MYOB CSV", Icons.Default.Save, { onExportCsv(StatementExportFormat.MYOB_CSV) }),
+        GridAction("QIF", Icons.Default.Save, { onExportCsv(StatementExportFormat.QIF) }),
+        GridAction("Import CSV", Icons.Default.FolderOpen, onImportCsv),
         GridAction(if (canShare) stringResource(R.string.share) else stringResource(R.string.share_after_save), Icons.Default.Share, onShare, enabled = canShare),
         GridAction(stringResource(R.string.save_to_library), Icons.Default.Save, onSaveStatement),
         GridAction(
@@ -295,6 +311,16 @@ private fun PreviewCard(
                         .verticalScroll(rememberScrollState())
                         .padding(8.dp),
                 ) {
+                    val successStatement = (viewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement
+                    val recon = remember(successStatement) { successStatement?.let { BalanceReconciler.reconcileStatement(it) } }
+                    if (recon != null && !recon.ok) {
+                        Text(
+                            "Balance check: row ${recon.firstMismatchIndex + 1} should be ${AuMoney.formatCents(recon.expectedCents)} (shows ${AuMoney.formatCents(recon.actualCents)}).",
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = PiraxColors.CautionText,
+                        )
+                    }
                     AnimatedContent(
                         targetState = viewModel.uiState,
                         transitionSpec = { fadeIn() togetherWith fadeOut() },
@@ -323,9 +349,12 @@ private fun PreviewCard(
 }
 
 @Composable
-private fun DetailsCard(viewModel: StatementViewModel) {
+private fun DetailsCard(viewModel: StatementViewModel, onFillProfile: () -> Unit = {}) {
     Column(verticalArrangement = Arrangement.spacedBy(BlockSpacing)) {
         SectionCard(title = stringResource(R.string.details_editable), subtitle = stringResource(R.string.statements_disclaimer)) {
+            OutlinedButton(onClick = onFillProfile, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Text("Fill from profile")
+            }
             AccountDetailsFields(modifier = Modifier.fillMaxWidth(), viewModel = viewModel)
             viewModel.bankError?.let { error ->
                 Text(error, color = PiraxColors.Danger, style = MaterialTheme.typography.bodySmall)

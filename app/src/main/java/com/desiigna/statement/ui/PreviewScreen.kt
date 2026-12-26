@@ -133,13 +133,13 @@ fun StatementCard(
             ) {
                 TableCell("Date", Modifier.weight(0.16f), header = true)
                 TableCell("Description", Modifier.weight(0.40f), header = true)
-                TableCell("Withdrawals", Modifier.weight(0.14f), header = true, align = TextAlign.End)
-                TableCell("Deposits", Modifier.weight(0.14f), header = true, align = TextAlign.End)
+                TableCell(template.layoutFamily.debitLabel, Modifier.weight(0.14f), header = true, align = TextAlign.End)
+                TableCell(template.layoutFamily.creditLabel, Modifier.weight(0.14f), header = true, align = TextAlign.End)
                 TableCell("Balance", Modifier.weight(0.16f), header = true, align = TextAlign.End)
             }
             Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp), verticalAlignment = Alignment.Top) {
                 TableCell(d.fromDate, Modifier.weight(0.16f))
-                TableCell("Opening balance", Modifier.weight(0.40f), weight = FontWeight(700))
+                TableCell(template.layoutFamily.openingLabel, Modifier.weight(0.40f), weight = FontWeight(700))
                 TableCell("", Modifier.weight(0.14f), align = TextAlign.End)
                 TableCell("", Modifier.weight(0.14f), align = TextAlign.End)
                 TableCell(formatMoney(statement.details.openingBalance), Modifier.weight(0.16f), align = TextAlign.End, weight = FontWeight(700))

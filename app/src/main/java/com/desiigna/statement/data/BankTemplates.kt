@@ -9,6 +9,22 @@ package com.desiigna.statement.data
  * at runtime via the logo customization button. BSB prefixes are representative
  * for statement generation.
  */
+/**
+ * Repo-sourced AU statement layout families (au-bank-statement-to-xero-myob samples):
+ * column labels, opening-row wording, and balance suffix conventions per bank family.
+ */
+enum class AuStatementLayout(
+    val debitLabel: String,
+    val creditLabel: String,
+    val openingLabel: String,
+) {
+    COMMBANK("Debit", "Credit", "Opening balance"),
+    ANZ("Withdrawals", "Deposits", "Opening balance"),
+    NAB("Debits", "Credits", "Brought forward"),
+    WESTPAC("Debit", "Credit", "Opening Balance"),
+    GENERIC("Withdrawals", "Deposits", "Opening balance"),
+}
+
 data class BankTemplate(
     val id: String,
     val name: String,
@@ -23,6 +39,7 @@ data class BankTemplate(
     val contactPhone: String = "13 1998",
     val contactWeb: String = "www.bank.com.au",
     val mailingLine: String = "GPO Box 1",
+    val layoutFamily: AuStatementLayout = AuStatementLayout.GENERIC,
 )
 
 val BANK_TEMPLATES = listOf(
@@ -37,6 +54,7 @@ val BANK_TEMPLATES = listOf(
         defaultCity = "Sydney",
         defaultState = "NSW",
         defaultPostcode = "2000",
+        layoutFamily = AuStatementLayout.COMMBANK,
     ),
     BankTemplate(
         id = "westpac",
@@ -49,6 +67,7 @@ val BANK_TEMPLATES = listOf(
         defaultCity = "Sydney",
         defaultState = "NSW",
         defaultPostcode = "2000",
+        layoutFamily = AuStatementLayout.WESTPAC,
     ),
     BankTemplate(
         id = "nab",
@@ -61,6 +80,7 @@ val BANK_TEMPLATES = listOf(
         defaultCity = "Melbourne",
         defaultState = "VIC",
         defaultPostcode = "3000",
+        layoutFamily = AuStatementLayout.NAB,
     ),
     BankTemplate(
         id = "anz",
@@ -73,6 +93,7 @@ val BANK_TEMPLATES = listOf(
         defaultCity = "Brisbane",
         defaultState = "QLD",
         defaultPostcode = "4000",
+        layoutFamily = AuStatementLayout.ANZ,
     ),
     BankTemplate(
         id = "macquarie",

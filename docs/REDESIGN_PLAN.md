@@ -1,6 +1,6 @@
 # Pirax comprehensive redesign — confirmed plan
 
-Status: confirmed by operator (all defaults). Base plan confirmed, additions A/R below confirmed before build.
+Status: confirmed by operator (all defaults). Phases 0–7 implemented (see git history); hardening/device QA pending reachable phone.
 
 ## Direction
 

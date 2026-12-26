@@ -31,6 +31,18 @@ import com.desiigna.statement.data.formatAccountNumberInput
 import com.desiigna.statement.data.formatAuPhoneInput
 import com.desiigna.statement.data.formatBsbInput
 import com.desiigna.statement.data.formatPostcodeInput
+import com.desiigna.statement.core.au.AuBsb
+
+private fun bsbSupportingText(bsb: String): String? {
+    val hint = AuBsb.decode(bsb)?.bankHint
+    val result = when {
+        bsb.isBlank() -> null
+        !bsb.matches(Regex("""\d{3}-\d{3}""")) -> "Use format XXX-XXX"
+        hint != null -> "Looks like $hint"
+        else -> null
+    }
+    return result
+}
 
 @Composable
 internal fun AccountDetailsFields(
@@ -57,7 +69,7 @@ internal fun AccountDetailsFields(
                 imeAction = ImeAction.Next,
                 modifier = Modifier.weight(1f),
                 isError = viewModel.details.bsb.isNotBlank() && !viewModel.details.bsb.matches(Regex("""\d{3}-\d{3}""")),
-                supportingText = if (viewModel.details.bsb.isNotBlank() && !viewModel.details.bsb.matches(Regex("""\d{3}-\d{3}"""))) "Use format XXX-XXX" else null,
+                supportingText = bsbSupportingText(viewModel.details.bsb),
             )
             Field(
                 value = viewModel.details.accountNumber,
@@ -210,7 +222,7 @@ internal fun AccountDetailsFields(
 }
 
 @Composable
-private fun TwoFields(content: @Composable RowScope.() -> Unit) {
+internal fun TwoFields(content: @Composable RowScope.() -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(TightSpacing),

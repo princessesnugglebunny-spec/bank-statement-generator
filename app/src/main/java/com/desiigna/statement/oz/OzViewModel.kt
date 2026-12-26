@@ -7,6 +7,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import com.desiigna.statement.data.Statement
 import kotlinx.coroutines.launch
 
 data class OzUiState(
@@ -41,6 +42,7 @@ class OzViewModel(
     private val secrets: OzSecretStore,
     private val scout: OzScout = OzScout(),
     private val client: OzClient = OzClient(),
+    private val statementProvider: () -> Statement? = { null },
 ) : ViewModel() {
     private val _ui = MutableStateFlow(OzUiState())
     val ui: StateFlow<OzUiState> = _ui
@@ -51,11 +53,12 @@ class OzViewModel(
     private var addressPostcode: String = ""
     private var addressState: String = ""
     private val pendingTools = mutableMapOf<String, OzToolCall>()
+    private var pendingPlan: String? = null
 
     private val toolExecutor: OzToolExecutor by lazy {
-        OzToolExecutor(store, scout, client, { _ui.value.config }, { secrets.loadApiKey() }) {
+        OzToolExecutor(store, scout, client, { _ui.value.config }, { secrets.loadApiKey() }, {
             Triple(addressSuburb, addressPostcode, addressState)
-        }
+        }, statementProvider)
     }
 
     fun load() {
@@ -168,8 +171,15 @@ class OzViewModel(
     private suspend fun runTurn(text: String) {
         val threadId = _ui.value.activeThreadId.ifBlank { store.createThread().also { _ui.value = _ui.value.copy(activeThreadId = it.id, threads = store.loadThreads()) }.id }
         _ui.value = _ui.value.copy(lastUserText = text, lastErrorKind = null)
-        appendMessage(ChatMessage(threadId = threadId, role = "user", kind = "text", text = text))
-        if (handleSlashCommand(text, threadId)) {
+        val planText = pendingPlan
+        val effectiveText = if (planText != null && text.equals("GO", ignoreCase = true)) {
+            pendingPlan = null
+            "Approved plan — execute it step by step using tools where helpful: $planText"
+        } else {
+            text
+        }
+        appendMessage(ChatMessage(threadId = threadId, role = "user", kind = "text", text = effectiveText))
+        if (handleSlashCommand(effectiveText, threadId)) {
             setStatus("Done.")
             return
         }
@@ -313,12 +323,26 @@ class OzViewModel(
         return listOf(OzPayloadMessage("system", system)) + history
     }
 
-    private fun handleSlashCommand(text: String, threadId: String): Boolean {
+    private suspend fun handleSlashCommand(text: String, threadId: String): Boolean {
         if (!text.startsWith("/")) return false
         val cmd = text.substringBefore(" ").lowercase()
         val rest = text.removePrefix(cmd).trim()
         val handled = when (cmd) {
-            "/help" -> { postNotice(threadId, "Commands: /scan [category] · /test · /snapshot · /remember <text> · /import is via the attach button · /clear clears this thread."); true }
+            "/help" -> { postNotice(threadId, "Commands: /scan [category] · /balance · /doctor · /budget · /bsb <code> · /scam <text> · /guides · /plan <goal> then GO · /test · /snapshot · /remember <text> · attach imports a corpus · /clear clears this thread."); true }
+            "/balance" -> { executeToolNow(threadId, OzToolNames.BALANCE_CHECK); true }
+            "/doctor" -> { executeToolNow(threadId, OzToolNames.DOCTOR_RUN); true }
+            "/budget" -> { executeToolNow(threadId, OzToolNames.BUDGET_SNAPSHOT); true }
+            "/bsb" -> { executeToolNow(threadId, OzToolCall(name = OzToolNames.BSB_VALIDATE, arguments = org.json.JSONObject().put("bsb", rest).toString())); true }
+            "/scam" -> {
+                if (rest.isBlank()) postNotice(threadId, "Usage: /scam followed by the message text to check.") else executeToolNow(threadId, OzToolCall(name = OzToolNames.SCAM_CHECK, arguments = org.json.JSONObject().put("text", rest).toString()))
+                true
+            }
+            "/guides" -> { postNotice(threadId, "Guides live in About → Guides: payslip-based credit, reading your payslip, reading a statement, starting fresh."); true }
+            "/plan" -> {
+                if (rest.isBlank()) postNotice(threadId, "Usage: /plan <goal> — Oz records the plan; reply GO to execute it with tools.")
+                else { pendingPlan = rest; postNotice(threadId, "Plan recorded: $rest — reply GO to execute step by step.") }
+                true
+            }
             "/scan" -> { scanNearby(addressSuburb, addressPostcode, rest.ifBlank { null }, announce = true); true }
             "/test" -> { testConnection(); true }
             "/snapshot" -> { createSnapshot(); true }
@@ -332,6 +356,22 @@ class OzViewModel(
         }
         return handled
     }
+
+    private suspend fun executeToolNow(threadId: String, call: OzToolCall) {
+        if (call is OzToolCall) {
+            val receipt = appendMessage(
+                ChatMessage(threadId = threadId, role = "assistant", kind = "tool", text = describeTool(call), toolName = call.name, toolStatus = "running", toolDetail = call.arguments)
+            )
+            val result = runCatching { toolExecutor.execute(call) }.getOrElse { e ->
+                if (e is CancellationException) throw e else "Tool failed: ${e.message}"
+            }
+            updateMessage(receipt.id) { it.copy(toolStatus = "done", toolDetail = result, text = result) }
+            appendMessage(ChatMessage(threadId = threadId, role = "tool", kind = "text", text = result, toolName = call.name))
+            refreshData()
+        }
+    }
+
+    private suspend fun executeToolNow(threadId: String, name: String) = executeToolNow(threadId, OzToolCall(name = name))
 
     private fun describeTool(call: OzToolCall): String {
         val label = when (call.name) {

@@ -141,6 +141,16 @@ class StatementViewModel(
         }
     }
 
+    fun importParsedStatement(statement: Statement) {
+        details = statement.details
+        openingBalanceText = formatBalanceInput(details.openingBalance)
+        uiState = StatementUiState.Success(statement)
+        activeIncome = null
+        monthlyIncomeText = ""
+        bankError = repository.bankDetailsError(details)
+        persistDraft()
+    }
+
     fun applyOzMerchantPool(pool: List<String>) {
         if (ozMerchantPool == pool) return
         ozMerchantPool = pool

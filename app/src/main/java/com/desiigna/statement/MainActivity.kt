@@ -6,6 +6,7 @@ import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.getValue
@@ -18,6 +19,10 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.lifecycleScope
 import com.desiigna.statement.core.DocumentExporter
+import com.desiigna.statement.core.au.AuDate
+import com.desiigna.statement.core.csv.AuStatementImportParser
+import com.desiigna.statement.core.csv.ImportStatementBuilder
+import com.desiigna.statement.core.csv.StatementExportFormat
 import com.desiigna.statement.core.IdCardRecord
 import com.desiigna.statement.core.IdCardStore
 import com.desiigna.statement.core.LocalImageStore
@@ -32,6 +37,12 @@ import com.desiigna.statement.oz.OzViewModel
 import com.desiigna.statement.ui.IdCardViewModel
 import com.desiigna.statement.ui.PiraxApp
 import com.desiigna.statement.ui.StatementTheme
+import com.desiigna.statement.data.IncomeSummaryStore
+import com.desiigna.statement.data.ProfileFillMapper
+import com.desiigna.statement.data.ProfileVaultStore
+import com.desiigna.statement.data.ReceiptStore
+import com.desiigna.statement.ui.PaperworkViewModel
+import com.desiigna.statement.ui.ProfileVaultViewModel
 import com.desiigna.statement.ui.StatementViewModel
 import kotlinx.coroutines.launch
 
@@ -40,6 +51,9 @@ class MainActivity : ComponentActivity() {
     private val imageStore by lazy { LocalImageStore(filesDir) }
     private val idStore by lazy { IdCardStore(this) }
     private val statementStore by lazy { StatementStore(this) }
+    private val vaultStore by lazy { ProfileVaultStore(this) }
+    private val receiptStore by lazy { ReceiptStore(this) }
+    private val incomeStore by lazy { IncomeSummaryStore(this) }
     private val ozStore by lazy { OzMemoryStore(this) }
     private val ozSecrets by lazy { OzSecretStore(this) }
     private val exporter by lazy { DocumentExporter(this, imageStore) }
@@ -61,11 +75,33 @@ class MainActivity : ComponentActivity() {
             }
         })[IdCardViewModel::class.java]
     }
+    private val profileViewModel: ProfileVaultViewModel by lazy {
+        ViewModelProvider(this, object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+                return ProfileVaultViewModel(vaultStore) as T
+            }
+        })[ProfileVaultViewModel::class.java]
+    }
+    private val paperworkViewModel: PaperworkViewModel by lazy {
+        ViewModelProvider(this, object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+                return PaperworkViewModel(receiptStore, incomeStore) as T
+            }
+        })[PaperworkViewModel::class.java]
+    }
     private val ozViewModel: OzViewModel by lazy {
         ViewModelProvider(this, object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
-                return OzViewModel(ozStore, ozSecrets) as T
+                return OzViewModel(
+                    ozStore,
+                    ozSecrets,
+                    statementProvider = {
+                        (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement
+                    },
+                ) as T
             }
         })[OzViewModel::class.java]
     }
@@ -76,6 +112,9 @@ class MainActivity : ComponentActivity() {
     private var updateStatus by mutableStateOf("Not checked yet.")
     private var updatePrompt by mutableStateOf<UpdateChecker.UpdateResult.UpdateAvailable?>(null)
     private var exportStatus by mutableStateOf("")
+    private var crashLogText by mutableStateOf("")
+    private var sharedText by mutableStateOf("")
+    private var showOnboarding by mutableStateOf(false)
 
     private val saveDocumentLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { dest ->
         val source = pendingExportUri
@@ -97,6 +136,8 @@ class MainActivity : ComponentActivity() {
                 put("statements", org.json.JSONArray(statementStore.exportJson()))
                 put("ids", org.json.JSONArray(idStore.exportJson()))
                 put("oz", ozStore.exportJson())
+                put("receipts", org.json.JSONArray(receiptStore.exportJson()))
+                put("income", org.json.JSONArray(incomeStore.exportJson()))
             }.toString(2)
             contentResolver.openOutputStream(dest)?.use { it.write(payload.toByteArray()) } ?: error("No output stream")
         }.isSuccess
@@ -111,6 +152,9 @@ class MainActivity : ComponentActivity() {
             if (obj.has("statements")) statementStore.importJson(obj.getJSONArray("statements").toString())
             if (obj.has("ids")) idStore.importJson(obj.getJSONArray("ids").toString())
             if (obj.has("oz")) ozStore.importJson(obj.getJSONObject("oz").toString())
+            if (obj.has("receipts")) receiptStore.importJson(obj.getJSONArray("receipts").toString())
+            if (obj.has("income")) incomeStore.importJson(obj.getJSONArray("income").toString())
+            paperworkViewModel.load()
             statementViewModel.setSaved(statementStore.load())
             idCardViewModel.setSaved(idStore.load())
             ozViewModel.load()
@@ -118,21 +162,79 @@ class MainActivity : ComponentActivity() {
         toast(if (ok) "Backup imported" else "Backup import failed")
     }
 
+    private val importStatementLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val outcome = runCatching {
+            val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.readText() ?: error("No input")
+            val details = statementViewModel.details
+            val from = AuDate.parse(details.fromDate)
+            val to = AuDate.parse(details.toDate)
+            val result = AuStatementImportParser.parse(raw, from, to)
+            if (result.txns.isEmpty()) error(result.errors.firstOrNull() ?: "No transactions found in that CSV")
+            ImportStatementBuilder.build(result, details) to result.skipped
+        }
+        outcome.fold(
+            onSuccess = { (statement, skipped) ->
+                statementViewModel.importParsedStatement(statement)
+                exportStatus = "Imported ${statement.transactions.size} transactions" + if (skipped > 0) " ($skipped rows skipped)." else "."
+                toast(exportStatus)
+            },
+            onFailure = { exportStatus = "CSV import failed: ${it.message}"; toast(exportStatus) },
+        )
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        intent.getStringExtra(android.content.Intent.EXTRA_TEXT)?.let { sharedText = it }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installCrashHandler()
+        intent?.getStringExtra(android.content.Intent.EXTRA_TEXT)?.let { sharedText = it }
+        val prefs = getSharedPreferences("pirax_onboarding", MODE_PRIVATE)
+        showOnboarding = !prefs.getBoolean("seen_v1", false)
         runCatching { loadLocalData() }
             .onFailure { toast("Startup data load failed: ${it.message}") }
         runCatching { ozViewModel.load() }
+        runCatching { paperworkViewModel.load() }
+        runCatching { profileViewModel.load() }
+        crashLogText = runCatching { java.io.File(filesDir, "crash.txt").takeIf { it.exists() }?.readText().orEmpty() }.getOrDefault("")
         setContent {
-            StatementTheme {
+            StatementTheme(darkTheme = isSystemInDarkTheme()) {
                 Surface(modifier = Modifier.fillMaxSize(), color = PiraxColors.Paper) {
                     PiraxApp(
                         statementViewModel = statementViewModel,
                         idCardViewModel = idCardViewModel,
                         ozViewModel = ozViewModel,
+                        paperworkViewModel = paperworkViewModel,
+                        profileViewModel = profileViewModel,
+                        onFillProfile = {
+                            val vault = profileViewModel.loadVault()
+                            if (vault == null || vault.isEmpty) {
+                                toast("No profile saved yet — add one in Paperwork → Profile vault")
+                            } else {
+                                statementViewModel.updateField { ProfileFillMapper.applyToAccountDetails(vault, it) }
+                                toast("Profile applied — check fields before saving")
+                            }
+                        },
+                        onExportReceipt = { receipt ->
+                            pendingExportUri = exporter.saveReceiptPdf(receipt)
+                            exporter.pruneExports()
+                            exportStatus = "Receipt PDF ready. Choose where to save it."
+                            saveDocumentLauncher.launch("pirax-receipt.pdf")
+                        },
+                        onExportIncome = { summary ->
+                            pendingExportUri = exporter.saveIncomePdf(summary)
+                            exporter.pruneExports()
+                            exportStatus = "Income summary PDF ready. Choose where to save it."
+                            saveDocumentLauncher.launch("pirax-income-summary.pdf")
+                        },
                         loadImage = { path -> exporter.loadImage(path) },
                         onSavePdf = { savePdf() },
+                        onExportCsv = { format -> saveStatementCsv(format) },
+                        onImportCsv = { importStatementLauncher.launch(arrayOf("text/*", "text/csv", "application/json", "*/*")) },
                         onShare = { share(lastPdfUri, "application/pdf", "Share statement", "Save a PDF first") },
                         canShareStatement = lastPdfUri != null,
                         onSaveStatement = { saveStatement() },
@@ -160,6 +262,13 @@ class MainActivity : ComponentActivity() {
                             }
                         },
                         currentVersion = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                        crashLogText = crashLogText,
+                        sharedText = sharedText,
+                        showOnboarding = showOnboarding,
+                        onDismissOnboarding = {
+                            showOnboarding = false
+                            getSharedPreferences("pirax_onboarding", MODE_PRIVATE).edit().putBoolean("seen_v1", true).apply()
+                        },
                         exportStatus = exportStatus,
                     )
                 }
@@ -197,6 +306,24 @@ class MainActivity : ComponentActivity() {
         } catch (e: Exception) {
             exportStatus = "PDF save failed."
             toast("PDF save failed: ${e.message}")
+        }
+    }
+
+    private fun saveStatementCsv(format: StatementExportFormat) {
+        val statement = (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement
+        if (statement == null) {
+            toast("Generate a statement first")
+            return
+        }
+        try {
+            val uri = exporter.saveStatementCsv(statement, format)
+            exporter.pruneExports()
+            pendingExportUri = uri
+            exportStatus = "${format.label} ready. Choose where to save it."
+            saveDocumentLauncher.launch("pirax-statement.${format.extension}")
+        } catch (e: Exception) {
+            exportStatus = "${format.label} export failed."
+            toast("Export failed: ${e.message}")
         }
     }
 
@@ -238,6 +365,10 @@ class MainActivity : ComponentActivity() {
         statementStore.clear()
         ozStore.clearAll()
         ozSecrets.clear()
+        receiptStore.clear()
+        incomeStore.clear()
+        profileViewModel.clear()
+        paperworkViewModel.load()
         imageStore.prune(emptySet())
         idCardViewModel.setSaved(emptyList())
         statementViewModel.setSaved(emptyList())

@@ -20,4 +20,13 @@ object PiraxColors {
     val Danger = Color(0xFFB3261E)
     val PreviewBg = Color(0xFFF2F2F2)
     val OnAccent = Color(0xFFFFFFFF)
+    // Dark token set (Phase 1): ink/paper inversion, ember brightened for dark surfaces.
+    // Document previews stay on paper tokens in both modes.
+    val DarkBackground = Color(0xFF171512)
+    val DarkSurface = Color(0xFF211E1A)
+    val DarkSurfaceAlt = Color(0xFF2A2621)
+    val DarkInk = Color(0xFFEDE6D6)
+    val DarkMuted = Color(0xFF9AA3AD)
+    val DarkLine = Color(0xFF3A3F47)
+    val DarkAccent = Color(0xFFFF6A3D)
 }

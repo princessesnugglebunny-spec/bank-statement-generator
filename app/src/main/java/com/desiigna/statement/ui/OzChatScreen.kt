@@ -166,6 +166,8 @@ fun OzChatScreen(
                 onImport = { launchImport() },
                 onTest = { viewModel.testConnection() },
                 onSnapshot = { viewModel.createSnapshot() },
+                onBalance = { if (!ui.busy) viewModel.sendMessage("/balance") },
+                onDoctor = { if (!ui.busy) viewModel.sendMessage("/doctor") },
                 onOpenCandidates = { panel = OzPanel.CANDIDATES.name },
             )
             OzComposer(

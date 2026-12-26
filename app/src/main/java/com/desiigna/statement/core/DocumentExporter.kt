@@ -5,7 +5,13 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.core.content.FileProvider
+import com.desiigna.statement.core.csv.StatementCsvExporter
+import com.desiigna.statement.core.csv.StatementExportFormat
 import com.desiigna.statement.data.Statement
+import com.desiigna.statement.data.IncomeSummary
+import com.desiigna.statement.data.Receipt
+import com.desiigna.statement.pdf.IncomePdfRenderer
+import com.desiigna.statement.pdf.ReceiptPdfRenderer
 import com.desiigna.statement.pdf.StatementPdfRenderer
 import java.io.File
 import java.io.FileOutputStream
@@ -25,6 +31,22 @@ class DocumentExporter(
     fun saveStatementPdf(statement: Statement, logoBitmap: Bitmap?): Uri {
         val file = outputFile("statement", "pdf")
         return StatementPdfRenderer.renderToFile(context, statement, file, logoBitmap)
+    }
+
+    fun saveStatementCsv(statement: Statement, format: StatementExportFormat): Uri {
+        val file = outputFile("statement-${format.name.lowercase()}", format.extension)
+        file.writeText(StatementCsvExporter.export(statement, format))
+        return uriFor(file)
+    }
+
+    fun saveReceiptPdf(receipt: Receipt): Uri {
+        val file = outputFile("receipt", "pdf")
+        return ReceiptPdfRenderer.renderToFile(context, receipt, file)
+    }
+
+    fun saveIncomePdf(summary: IncomeSummary): Uri {
+        val file = outputFile("income-summary", "pdf")
+        return IncomePdfRenderer.renderToFile(context, summary, file)
     }
 
     fun saveIdPng(record: IdCardRecord): Uri {
@@ -56,7 +78,7 @@ class DocumentExporter(
 
     fun pruneExports(keepNewest: Int = 10) {
         val dir = context.externalCacheDir ?: context.cacheDir
-        val exports = dir.listFiles { f -> f.name.startsWith("pirax-") && (f.name.endsWith(".pdf") || f.name.endsWith(".png")) }
+        val exports = dir.listFiles { f -> f.name.startsWith("pirax-") && (f.name.endsWith(".pdf") || f.name.endsWith(".png") || f.name.endsWith(".csv") || f.name.endsWith(".qif")) }
             ?.sortedByDescending { it.lastModified() }
             .orEmpty()
         exports.drop(keepNewest).forEach { it.delete() }

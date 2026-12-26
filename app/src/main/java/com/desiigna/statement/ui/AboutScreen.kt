@@ -19,6 +19,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.desiigna.statement.R
+import com.desiigna.statement.data.Guides
 
 @Composable
 fun AboutScreen(
@@ -28,6 +29,7 @@ fun AboutScreen(
     onExportBackup: () -> Unit = {},
     onImportBackup: () -> Unit = {},
     onClearAllData: () -> Unit,
+    crashLogText: String = "",
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -40,7 +42,7 @@ fun AboutScreen(
                 Text(
                     stringResource(R.string.about_subtitle),
                     style = MaterialTheme.typography.bodySmall,
-                    color = PiraxColors.Muted,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             SectionCard(title = stringResource(R.string.version), subtitle = currentVersion) {
@@ -50,13 +52,34 @@ fun AboutScreen(
                     colors = ButtonDefaults.buttonColors(containerColor = PiraxColors.Accent),
                 ) { Text(stringResource(R.string.check_updates), color = PiraxColors.OnAccent) }
                 if (updateStatus.isNotBlank()) {
-                    Text(updateStatus, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
+                    Text(updateStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             SectionCard(title = stringResource(R.string.disclaimer_title)) {
                 Text(stringResource(R.string.disclaimer_body_1), style = MaterialTheme.typography.bodyMedium)
-                Text(stringResource(R.string.disclaimer_body_2), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
-                Text(stringResource(R.string.about_local_data), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
+                Text(stringResource(R.string.disclaimer_body_2), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(stringResource(R.string.about_local_data), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            SectionCard(title = "Guides", subtitle = "Plain-language AU money basics. Information only — not financial advice.") {
+                Guides.all.forEach { guide ->
+                    SectionCard(
+                        title = guide.title,
+                        subtitle = guide.subtitle,
+                        collapsible = true,
+                        initiallyExpanded = false,
+                    ) {
+                        guide.body.forEach { paragraph ->
+                            Text(paragraph, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+            SectionCard(title = "Diagnostics") {
+                if (crashLogText.isBlank()) {
+                    Text("No crash log recorded on this device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                } else {
+                    Text(crashLogText.take(3000), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Danger)
+                }
             }
             SectionCard(title = "Local data") {
                 OutlinedButton(onClick = onExportBackup, modifier = Modifier.fillMaxWidth()) { Text("Export backup (JSON)") }

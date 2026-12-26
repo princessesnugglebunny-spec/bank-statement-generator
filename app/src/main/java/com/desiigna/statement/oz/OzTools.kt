@@ -1,7 +1,20 @@
 package com.desiigna.statement.oz
 
+import com.desiigna.statement.core.audit.EvidenceManifest
+import com.desiigna.statement.core.au.AuBsb
+import com.desiigna.statement.core.au.AuMoney
+import com.desiigna.statement.core.checks.BalanceReconciler
+import com.desiigna.statement.core.checks.ScamChecker
+import com.desiigna.statement.core.checks.SubscriptionDetector
+import com.desiigna.statement.core.csv.StatementCsvExporter
+import com.desiigna.statement.core.csv.StatementExportFormat
+import com.desiigna.statement.data.Statement
 import org.json.JSONArray
 import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLDecoder
+import java.net.URLEncoder
 
 object OzToolNames {
     const val MEMORY_GET = "memory_get"
@@ -11,8 +24,18 @@ object OzToolNames {
     const val SNAPSHOT_CREATE = "snapshot_create"
     const val SETTINGS_TEST = "settings_test"
     const val AUDIT_LIST = "audit_list"
+    const val BSB_VALIDATE = "bsb_validate"
+    const val BSB_LOOKUP = "bsb_lookup"
+    const val BALANCE_CHECK = "balance_check"
+    const val SCAM_CHECK = "scam_check"
+    const val EXPORT_PREVIEW = "export_preview"
+    const val DOCTOR_RUN = "doctor_run"
+    const val RESEARCH_PAYSLIP_CREDIT = "research_payslip_credit"
+    const val BUDGET_SNAPSHOT = "budget_snapshot"
+    const val MEMORY_CURATE = "memory_curate"
+    const val AUDIT_EXPLAIN = "audit_explain"
 
-    val requiresConfirmation = setOf(MEMORY_SET, PLACES_SCAN)
+    val requiresConfirmation = setOf(MEMORY_SET, PLACES_SCAN, BSB_LOOKUP, RESEARCH_PAYSLIP_CREDIT)
 }
 
 fun ozToolDefinitions(): JSONArray = JSONArray().also { arr ->
@@ -23,6 +46,16 @@ fun ozToolDefinitions(): JSONArray = JSONArray().also { arr ->
     arr.put(toolDef(OzToolNames.SNAPSHOT_CREATE, "Freeze accepted businesses into a generation snapshot.", props(), emptyList()))
     arr.put(toolDef(OzToolNames.SETTINGS_TEST, "Test the hosted endpoint connection.", props(), emptyList()))
     arr.put(toolDef(OzToolNames.AUDIT_LIST, "List recent Oz audit actions.", props(), emptyList()))
+    arr.put(toolDef(OzToolNames.BSB_VALIDATE, "Validate and decode an AU BSB offline.", props("bsb" to strProp("BSB, e.g. 062-000")), listOf("bsb")))
+    arr.put(toolDef(OzToolNames.BSB_LOOKUP, "Look up BSB details online (BSBFinder). Requires user confirmation and online consent.", props("bsb" to strProp("BSB, e.g. 062-000")), listOf("bsb")))
+    arr.put(toolDef(OzToolNames.BALANCE_CHECK, "Reconcile the active statement balances to the cent.", props(), emptyList()))
+    arr.put(toolDef(OzToolNames.SCAM_CHECK, "Check a message for Australian scam patterns locally.", props("text" to strProp("Message text to check")), listOf("text")))
+    arr.put(toolDef(OzToolNames.EXPORT_PREVIEW, "Preview a Xero/MYOB/QIF/CSV export of the active statement with an evidence manifest.", props("format" to strProp("XERO, MYOB_CSV, GENERIC_CSV or QIF")), emptyList()))
+    arr.put(toolDef(OzToolNames.DOCTOR_RUN, "Run Oz self-diagnostics (endpoint key, consent, corpus, snapshots).", props(), emptyList()))
+    arr.put(toolDef(OzToolNames.RESEARCH_PAYSLIP_CREDIT, "Research AU payslip-based credit options from public web pages. Requires user confirmation and online consent.", props("query" to strProp("Optional search query")), emptyList()))
+    arr.put(toolDef(OzToolNames.BUDGET_SNAPSHOT, "Summarise top spend and recurring charges from the active statement (local).", props(), emptyList()))
+    arr.put(toolDef(OzToolNames.MEMORY_CURATE, "Propose memory clean-up (duplicates/stale facts). Propose-only, writes nothing.", props(), emptyList()))
+    arr.put(toolDef(OzToolNames.AUDIT_EXPLAIN, "Explain recent Oz actions from the audit log matching a question.", props("question" to strProp("Question, e.g. why did you scan?")), listOf("question")))
 }
 
 private fun strProp(desc: String): JSONObject = JSONObject().put("type", "string").put("description", desc)
@@ -46,6 +79,7 @@ class OzToolExecutor(
     private val configProvider: () -> OzConfig,
     private val apiKeyProvider: () -> String,
     private val addressProvider: () -> Triple<String, String, String>,
+    private val statementProvider: () -> Statement? = { null },
 ) {
     suspend fun execute(call: OzToolCall): String {
         val args = runCatching { JSONObject(call.arguments.ifBlank { "{}" }) }.getOrDefault(JSONObject())
@@ -57,6 +91,16 @@ class OzToolExecutor(
             OzToolNames.SNAPSHOT_CREATE -> snapshotCreate()
             OzToolNames.SETTINGS_TEST -> settingsTest()
             OzToolNames.AUDIT_LIST -> auditList()
+            OzToolNames.BSB_VALIDATE -> bsbValidate(args)
+            OzToolNames.BSB_LOOKUP -> bsbLookup(args)
+            OzToolNames.BALANCE_CHECK -> balanceCheck()
+            OzToolNames.SCAM_CHECK -> scamCheck(args)
+            OzToolNames.EXPORT_PREVIEW -> exportPreview(args)
+            OzToolNames.DOCTOR_RUN -> doctorRun()
+            OzToolNames.RESEARCH_PAYSLIP_CREDIT -> researchPayslipCredit(args)
+            OzToolNames.BUDGET_SNAPSHOT -> budgetSnapshot()
+            OzToolNames.MEMORY_CURATE -> memoryCurate()
+            OzToolNames.AUDIT_EXPLAIN -> auditExplain(args)
             else -> "Unknown tool: ${call.name}"
         }
     }
@@ -149,6 +193,204 @@ class OzToolExecutor(
         val entries = store.loadLog().takeLast(10)
         if (entries.isEmpty()) return "No audit entries yet."
         return entries.joinToString("\n") { "- ${it.action}: ${it.detail}" }
+    }
+
+
+    private fun bsbValidate(args: JSONObject): String {
+        val parts = AuBsb.decode(args.optString("bsb"))
+        val result = if (parts == null) {
+            "Invalid BSB. Australian BSBs are 6 digits (NNN-NNN)."
+        } else {
+            "BSB ${parts.formatted}: bank code ${parts.bankCode}" +
+                (parts.bankHint?.let { " ($it)" }.orEmpty()) +
+                ", state code ${parts.stateCode}, branch ${parts.branchCode}."
+        }
+        return result
+    }
+
+    private suspend fun bsbLookup(args: JSONObject): String {
+        val formatted = AuBsb.format(args.optString("bsb"))
+        val gate = onlineGate()
+        val result = when {
+            formatted == null -> "Invalid BSB. Australian BSBs are 6 digits (NNN-NNN)."
+            gate != null -> gate
+            else -> fetchBsbDetails(formatted)
+        }
+        return result
+    }
+
+    private suspend fun fetchBsbDetails(formatted: String): String {
+        val body = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            getText("https://bsbfinder.com/api/bsb/${URLEncoder.encode(formatted, "UTF-8")}")
+        }
+        val obj = body?.let { runCatching { JSONObject(it) }.getOrNull() }
+        val bits = listOf("bank", "branch", "address", "state", "suburb", "postcode")
+            .mapNotNull { key -> obj?.optString(key)?.ifBlank { null }?.let { "$key: $it" } }
+        val result = when {
+            body == null -> "BSB lookup failed (network or provider error)."
+            obj == null -> "BSB lookup returned no details for $formatted."
+            bits.isEmpty() -> "No details found for $formatted."
+            else -> "BSB $formatted — " + bits.joinToString("; ")
+        }
+        return result
+    }
+
+    private fun onlineGate(): String? {
+        val cfg = configProvider()
+        val ready = cfg.enabled && cfg.onlineConsent && cfg.useOnlineDiscovery
+        return when {
+            !cfg.enabled -> "Oz is off. Enable Oz in Settings first."
+            !cfg.onlineConsent -> "Online consent is off. Enable it in Settings first."
+            !cfg.useOnlineDiscovery -> "Online discovery is disabled in Settings."
+            !ready -> "Online lookup is not ready."
+            else -> null
+        }
+    }
+
+    private fun balanceCheck(): String {
+        val statement = statementProvider()
+        val result = if (statement == null) {
+            "No active statement. Open Statements, generate or import one, then ask again."
+        } else {
+            val recon = BalanceReconciler.reconcileStatement(statement)
+            if (recon.ok) {
+                "Balances reconcile to the cent across ${statement.transactions.size} transactions."
+            } else {
+                "Balance mismatch at row ${recon.firstMismatchIndex + 1}: expected ${AuMoney.formatCents(recon.expectedCents)}, shows ${AuMoney.formatCents(recon.actualCents)}."
+            }
+        }
+        return result
+    }
+
+    private fun scamCheck(args: JSONObject): String {
+        val text = args.optString("text").trim()
+        if (text.isBlank()) return "No text provided to check."
+        val report = ScamChecker.check(text)
+        val head = "${report.verdict.heading} (score ${report.score})"
+        val lines = report.signals.take(8).map { "- ${it.title}: ${it.why}" }
+        val result = if (lines.isEmpty()) "$head. No scam patterns matched." else head + ".\n" + lines.joinToString("\n")
+        return result
+    }
+
+    private fun exportPreview(args: JSONObject): String {
+        val statement = statementProvider()
+        if (statement == null) return "No active statement to export. Open Statements first."
+        val formatName = args.optString("format", StatementExportFormat.XERO.name).uppercase()
+        val format = runCatching { StatementExportFormat.valueOf(formatName) }.getOrDefault(StatementExportFormat.XERO)
+        val content = StatementCsvExporter.export(statement, format)
+        val manifest = EvidenceManifest.build("export_preview", content, listOf("format=$formatName", "rows=${statement.transactions.size}"))
+        store.putFact("last_export_manifest_hash", EvidenceManifest.hashOf(manifest), "oz-tool")
+        val lines = content.lines()
+        val head = lines.take(6).joinToString("\n")
+        return "$head\n… ${lines.size} lines total (${format.label}). Manifest hash ${EvidenceManifest.hashOf(manifest).take(12)} recorded."
+    }
+
+    private fun doctorRun(): String {
+        val cfg = configProvider()
+        val keyPresent = apiKeyProvider().isNotBlank()
+        val lines = listOf(
+            "Oz enabled: ${cfg.enabled}",
+            "API key saved: $keyPresent",
+            "Online consent: ${cfg.onlineConsent}",
+            "Online discovery: ${cfg.useOnlineDiscovery}",
+            "Endpoint: ${cfg.baseUrl} · model ${cfg.model}",
+            "Corpus: ${store.loadCorpus().count { it.accepted }} accepted, ${store.loadCorpus().count { !it.accepted }} pending",
+            "Snapshots: ${store.loadSnapshots().size}",
+            "Last export manifest: ${store.getFact("last_export_manifest_hash") ?: "none"}",
+        )
+        return lines.joinToString("\n")
+    }
+
+    private fun budgetSnapshot(): String {
+        val statement = statementProvider()
+        if (statement == null) return "No active statement. Open Statements first."
+        val top = SubscriptionDetector.topSpend(statement.transactions, 5)
+        val recurring = SubscriptionDetector.recurring(statement.transactions)
+        val parts = mutableListOf<String>()
+        parts += "Money in ${AuMoney.formatCents(AuMoney.toCents(statement.totalCredit))}, money out ${AuMoney.formatCents(AuMoney.toCents(statement.totalDebit))}."
+        if (top.isNotEmpty()) parts += "Top spend: " + top.joinToString("; ") { "${it.name} ${AuMoney.formatCents(it.totalCents)}" } + "."
+        if (recurring.isNotEmpty()) parts += "Recurring: " + recurring.take(5).joinToString("; ") { "${it.name} avg ${AuMoney.formatCents(it.averageCents)} x${it.count}" } + "."
+        return parts.joinToString(" ")
+    }
+
+    private fun memoryCurate(): String {
+        val facts = store.loadFacts()
+        val dupValues = facts.groupBy { it.value }.filterValues { it.size > 1 }
+        val addressKeys = listOf("address.suburb", "address.postcode", "address.state", "address.lat", "address.lon")
+        val lines = mutableListOf("Memory holds ${facts.size} fact(s). Proposals only — nothing changed.")
+        if (dupValues.isNotEmpty()) lines += "Possible duplicates by value: " + dupValues.keys.joinToString(", ") + "."
+        val present = addressKeys.filter { key -> facts.any { it.key == key } }
+        if (present.isNotEmpty()) lines += "Address facts present: " + present.joinToString(", ") + "."
+        return lines.joinToString("\n")
+    }
+
+    private fun auditExplain(args: JSONObject): String {
+        val question = args.optString("question").lowercase()
+        val words = question.split(Regex("\\s+")).filter { it.length > 3 }
+        val entries = store.loadLog().takeLast(30)
+        val hits = entries.filter { entry ->
+            val hay = "${entry.action} ${entry.detail}".lowercase()
+            words.any { hay.contains(it) }
+        }
+        val shown = hits.ifEmpty { entries.takeLast(10) }
+        val result = if (shown.isEmpty()) {
+            "No audit entries yet."
+        } else {
+            shown.joinToString("\n") { "- ${it.action}: ${it.detail}" }
+        }
+        return result
+    }
+
+    private suspend fun researchPayslipCredit(args: JSONObject): String {
+        val gate = onlineGate()
+        if (gate != null) return gate
+        val query = args.optString("query").ifBlank { "Australia personal loan payslip documents bank statements required" }
+        val html = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            getText("https://html.duckduckgo.com/html/?q=" + URLEncoder.encode(query, "UTF-8"))
+        }
+        val results = parseSearchHtml(html.orEmpty())
+        val result = if (results.isEmpty()) {
+            "Web search returned no readable results. Starter leads to verify on official sites: Money3, Beforepay, MyPayNow, Wallet Wizard — check each site's documents page for payslip vs bank-statement requirements."
+        } else {
+            "Public results for '$query' (verify on each official site):\n" + results.joinToString("\n") { "- ${it.first} — ${it.second}" }
+        }
+        return result
+    }
+
+    private fun parseSearchHtml(html: String): List<Pair<String, String>> {
+        val anchor = Regex("""<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
+        val anchor2 = Regex("""<a[^>]+href="([^"]+)"[^>]+class="result__a"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
+        val matches = (anchor.findAll(html).toList() + anchor2.findAll(html).toList()).take(6)
+        return matches.mapNotNull { match ->
+            val href = decodeRedirect(match.groupValues.getOrNull(1).orEmpty())
+            val title = match.groupValues.getOrNull(2).orEmpty().replace(Regex("<[^>]+>"), "").trim()
+            if (href.isBlank() || title.isBlank()) null else title to href
+        }
+    }
+
+    private fun decodeRedirect(href: String): String {
+        val marker = "uddg="
+        val idx = href.indexOf(marker)
+        if (idx < 0) return href
+        val encoded = href.substring(idx + marker.length).substringBefore("&")
+        return runCatching { URLDecoder.decode(encoded, "UTF-8") }.getOrDefault(href)
+    }
+
+    private fun getText(urlStr: String): String? {
+        val conn = URL(urlStr).openConnection() as HttpURLConnection
+        conn.requestMethod = "GET"
+        conn.connectTimeout = 10000
+        conn.readTimeout = 15000
+        conn.setRequestProperty("User-Agent", "PiraxOz/1.0")
+        conn.setRequestProperty("Accept", "text/html, application/json")
+        return try {
+            val stream = if (conn.responseCode in 200..299) conn.inputStream else return null
+            stream.bufferedReader()?.use { it.readText() }
+        } catch (e: Exception) {
+            null
+        } finally {
+            conn.disconnect()
+        }
     }
 
     private fun safeKey(raw: String): String? {
