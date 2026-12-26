@@ -54,6 +54,7 @@ internal fun OzCapabilityTray(
     onSnapshot: () -> Unit,
     onBalance: () -> Unit = {},
     onDoctor: () -> Unit = {},
+    onImportSandbox: () -> Unit = {},
     onOpenCandidates: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -63,6 +64,7 @@ internal fun OzCapabilityTray(
     ) {
         TrayChip("Scan nearby", Icons.Filled.Place, enabled = enabled && !busy, onClick = onScan)
         TrayChip("Import corpus", Icons.Filled.FolderOpen, enabled = !busy, onClick = onImport)
+        TrayChip("Import file to sandbox", Icons.Filled.FolderOpen, enabled = !busy, onClick = onImportSandbox)
         TrayChip("Test connection", Icons.Filled.Check, enabled = !busy, onClick = onTest)
         TrayChip("Snapshot", Icons.Filled.Save, enabled = !busy, onClick = onSnapshot)
         TrayChip("Balance check", Icons.Filled.Check, enabled = !busy, onClick = onBalance)

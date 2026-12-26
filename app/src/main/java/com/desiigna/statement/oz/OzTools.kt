@@ -50,10 +50,17 @@ object OzToolNames {
     const val NOTE_SAVE = "note_save"
     const val UNDO_LAST_WRITE = "undo_last_write"
     const val EXPORT_REDACTED_PREVIEW = "export_redacted_preview"
+    const val RECEIPT_DRAFT_CREATE = "receipt_draft_create"
+    const val INCOME_DRAFT_CREATE = "income_draft_create"
+    const val PAYSLIP_DRAFT_CREATE = "payslip_draft_create"
+    const val OCR_EXTRACT_TEXT = "ocr_extract_text"
+    const val UNDO_LAST_DRAFT = "undo_last_draft"
 
     val requiresConfirmation = setOf(
         MEMORY_SET, PLACES_SCAN, BSB_LOOKUP, RESEARCH_PAYSLIP_CREDIT, CHECKLIST_SET,
         WEB_SEARCH, WEB_FETCH, FILE_WRITE, FILE_DELETE, FILE_DOWNLOAD, NOTE_SAVE, UNDO_LAST_WRITE,
+        RECEIPT_DRAFT_CREATE, INCOME_DRAFT_CREATE, PAYSLIP_DRAFT_CREATE,
+        OCR_EXTRACT_TEXT, UNDO_LAST_DRAFT,
     )
 }
 
@@ -90,6 +97,11 @@ fun ozToolDefinitions(): JSONArray = JSONArray().also { arr ->
     arr.put(toolDef(OzToolNames.NOTE_SAVE, "Save a note to Oz sandbox notes/. Requires user confirmation.", props("title" to strProp("Note title"), "content" to strProp("Note text")), listOf("title", "content")))
     arr.put(toolDef(OzToolNames.UNDO_LAST_WRITE, "Undo the last Oz sandbox file write (restores backup if available). Requires user confirmation.", props(), emptyList()))
     arr.put(toolDef(OzToolNames.EXPORT_REDACTED_PREVIEW, "Preview a redacted export of the active statement (masks account/BSB/name).", props("format" to strProp("XERO, MYOB_CSV, GENERIC_CSV or QIF")), emptyList()))
+    arr.put(toolDef(OzToolNames.RECEIPT_DRAFT_CREATE, "Create a receipt draft in Paperwork from parsed fields. Requires user confirmation.", props("senderName" to strProp("Sender/business name"), "customerName" to strProp("Customer name"), "amount" to numProp("Amount in dollars"), "total" to numProp("Total in dollars"), "description" to strProp("Description"), "abn" to strProp("Sender ABN")), listOf("senderName", "customerName", "amount")))
+    arr.put(toolDef(OzToolNames.INCOME_DRAFT_CREATE, "Create an income summary draft in Paperwork from parsed fields. Requires user confirmation.", props("personName" to strProp("Person name"), "payerName" to strProp("Payer name"), "gross" to numProp("Gross dollars"), "tax" to numProp("Tax withheld dollars"), "superAmount" to numProp("Super dollars"), "periodFrom" to strProp("dd/MM/yyyy"), "periodTo" to strProp("dd/MM/yyyy")), listOf("personName", "payerName", "gross")))
+    arr.put(toolDef(OzToolNames.PAYSLIP_DRAFT_CREATE, "Create a payslip draft (and save to library) from parsed fields. Requires user confirmation.", props("employeeName" to strProp("Employee name"), "employerName" to strProp("Employer name"), "hours" to numProp("Hours"), "hourlyRate" to numProp("Hourly rate dollars"), "tax" to numProp("PAYG tax dollars"), "abn" to strProp("Employer ABN")), listOf("employeeName", "employerName", "hours", "hourlyRate")))
+    arr.put(toolDef(OzToolNames.OCR_EXTRACT_TEXT, "Extract text from an image file in Oz sandbox using on-device ML Kit OCR. Requires user confirmation.", props("path" to strProp("Relative image path in sandbox (png/jpg)")), listOf("path")))
+    arr.put(toolDef(OzToolNames.UNDO_LAST_DRAFT, "Undo the last Oz-created draft (receipt/income/payslip). Requires user confirmation.", props(), emptyList()))
 }
 
 private fun strProp(desc: String): JSONObject = JSONObject().put("type", "string").put("description", desc)
@@ -116,6 +128,10 @@ class OzToolExecutor(
     private val statementProvider: () -> Statement? = { null },
     private val sandboxRootProvider: () -> File? = { null },
     private val guidesProvider: () -> List<Pair<String, String>> = { emptyList() },
+    private val createReceiptDraft: ((JSONObject) -> String)? = null,
+    private val createIncomeDraft: ((JSONObject) -> String)? = null,
+    private val createPayslipDraft: ((JSONObject) -> String)? = null,
+    private val undoLastDraftAction: (() -> String)? = null,
 ) {
     suspend fun execute(call: OzToolCall): String {
         val args = runCatching { JSONObject(call.arguments.ifBlank { "{}" }) }.getOrDefault(JSONObject())
@@ -152,6 +168,11 @@ class OzToolExecutor(
             OzToolNames.NOTE_SAVE -> noteSave(args)
             OzToolNames.UNDO_LAST_WRITE -> undoLastWrite()
             OzToolNames.EXPORT_REDACTED_PREVIEW -> exportRedactedPreview(args)
+            OzToolNames.RECEIPT_DRAFT_CREATE -> createReceiptDraft?.invoke(args) ?: "Receipt draft action unavailable."
+            OzToolNames.INCOME_DRAFT_CREATE -> createIncomeDraft?.invoke(args) ?: "Income draft action unavailable."
+            OzToolNames.PAYSLIP_DRAFT_CREATE -> createPayslipDraft?.invoke(args) ?: "Payslip draft action unavailable."
+            OzToolNames.OCR_EXTRACT_TEXT -> ocrExtractText(args)
+            OzToolNames.UNDO_LAST_DRAFT -> undoLastDraft()
             else -> "Unknown tool: ${call.name}"
         }
         store.appendLog("tool:${call.name}", OzHash.sha256(call.arguments.take(500)), result.take(200))
@@ -704,6 +725,57 @@ class OzToolExecutor(
         val lines = content.lines()
         val head = lines.take(6).joinToString("\n")
         return "$head\n… ${lines.size} lines total (${format.label}, redacted). Manifest hash ${EvidenceManifest.hashOf(manifest).take(12)} recorded."
+    }
+
+    private suspend fun ocrExtractText(args: JSONObject): String {
+        val file = resolveSandbox(args.optString("path"))
+        return when {
+            file == null -> "Invalid path."
+            !file.exists() || !file.isFile -> "File not found: ${args.optString("path")}"
+            else -> kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    val bitmap = android.graphics.BitmapFactory.decodeFile(file.absolutePath)
+                    if (bitmap == null) {
+                        "Could not decode image: ${file.name}"
+                    } else {
+                        val image = com.google.mlkit.vision.common.InputImage.fromBitmap(bitmap, 0)
+                        val recognizer = com.google.mlkit.vision.text.TextRecognition.getClient(
+                            com.google.mlkit.vision.text.latin.TextRecognizerOptions.DEFAULT_OPTIONS
+                        )
+                        val task = recognizer.process(image)
+                        val latch = java.util.concurrent.CountDownLatch(1)
+                        var text = ""
+                        var err: Exception? = null
+                        task.addOnSuccessListener { result -> text = result.text; latch.countDown() }
+                            .addOnFailureListener { e -> err = e; latch.countDown() }
+                        latch.await(20, java.util.concurrent.TimeUnit.SECONDS)
+                        recognizer.close()
+                        bitmap.recycle()
+                        when {
+                            err != null -> "OCR failed: ${err?.message}"
+                            text.isBlank() -> "No text detected in ${file.name}."
+                            else -> {
+                                val clipped = if (text.length > 6000) text.take(6000) + " …(truncated)" else text
+                                store.appendLog("ocr_extract_text", OzHash.sha256(text), "path=${file.name} chars=${text.length}")
+                                "OCR (${file.name}):\n$clipped"
+                            }
+                        }
+                    }
+                }.getOrElse { "OCR unavailable: ${it.message}" }
+            }
+        }
+    }
+
+    @Suppress("ReturnCount")
+    private fun undoLastDraft(): String {
+        val root = sandboxRoot() ?: return "File sandbox unavailable."
+        val marker = File(root, ".undo_last_draft.txt")
+        if (!marker.exists()) return "No draft to undo."
+        val token = runCatching { marker.readText().trim() }.getOrDefault("")
+        val result = undoLastDraftAction?.invoke() ?: "Undo draft action unavailable."
+        runCatching { marker.delete() }
+        store.appendLog("undo_last_draft", OzHash.sha256(token), "token=${token.take(80)}")
+        return result
     }
 
     private fun guidesList(): String {

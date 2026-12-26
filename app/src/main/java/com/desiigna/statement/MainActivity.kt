@@ -123,6 +123,81 @@ class MainActivity : ComponentActivity() {
                         val imported = guideLibrary.list().map { g -> g.title to g.body }
                         builtIn + imported
                     },
+                    createReceiptDraft = { args ->
+                        val amount = ((args.optDouble("amount", 0.0)) * 100).toLong()
+                        val total = ((args.optDouble("total", args.optDouble("amount", 0.0))) * 100).toLong()
+                        val receipt = com.desiigna.statement.data.Receipt(
+                            senderName = args.optString("senderName"),
+                            senderAbn = args.optString("abn"),
+                            customerName = args.optString("customerName"),
+                            description = args.optString("description"),
+                            amountCents = amount,
+                            totalCents = total,
+                        )
+                        val errs = com.desiigna.statement.data.ReceiptValidator.validate(receipt)
+                        if (errs.isNotEmpty()) "Receipt draft invalid: ${errs.first()}" else {
+                            receiptStore.save(receipt); paperworkViewModel.load()
+                            runCatching { java.io.File(filesDir, "oz_workspace/.undo_last_draft.txt").apply { parentFile?.mkdirs() }.writeText("receipt:${receipt.id}") }
+                            "Receipt draft saved (${receipt.senderName} → ${receipt.customerName}, ${com.desiigna.statement.core.au.AuMoney.formatCents(receipt.totalCents)})."
+                        }
+                    },
+                    createIncomeDraft = { args ->
+                        val summary = com.desiigna.statement.data.IncomeSummary(
+                            personName = args.optString("personName"),
+                            payerName = args.optString("payerName"),
+                            payerAbn = args.optString("payerAbn"),
+                            periodFrom = args.optString("periodFrom"),
+                            periodTo = args.optString("periodTo"),
+                            grossCents = ((args.optDouble("gross", 0.0)) * 100).toLong(),
+                            taxCents = ((args.optDouble("tax", 0.0)) * 100).toLong(),
+                            superCents = ((args.optDouble("superAmount", 0.0)) * 100).toLong(),
+                        )
+                        val errs = com.desiigna.statement.data.IncomeSummaryValidator.validate(summary)
+                        if (errs.isNotEmpty()) "Income draft invalid: ${errs.first()}" else {
+                            incomeStore.save(summary); paperworkViewModel.load()
+                            runCatching { java.io.File(filesDir, "oz_workspace/.undo_last_draft.txt").apply { parentFile?.mkdirs() }.writeText("income:${summary.id}") }
+                            "Income draft saved (${summary.personName}, gross ${com.desiigna.statement.core.au.AuMoney.formatCents(summary.grossCents)})."
+                        }
+                    },
+                    createPayslipDraft = { args ->
+                        val base = com.desiigna.statement.data.Payslip(
+                            employeeName = args.optString("employeeName"),
+                            employerName = args.optString("employerName"),
+                            employerAbn = args.optString("abn"),
+                            hours = args.optDouble("hours", 0.0),
+                            hourlyRateCents = ((args.optDouble("hourlyRate", 0.0)) * 100).toLong(),
+                            taxWithheldCents = ((args.optDouble("tax", 0.0)) * 100).toLong(),
+                        )
+                        val calc = com.desiigna.statement.data.PayslipGenerator.magicCalc(base)
+                        val slips = com.desiigna.statement.data.PayslipGenerator.generateThree(calc)
+                        payslipStore.saveAll(slips); payslipViewModel.load()
+                        runCatching { java.io.File(filesDir, "oz_workspace/.undo_last_draft.txt").apply { parentFile?.mkdirs() }.writeText("payslip:" + slips.joinToString(",") { it.id }) }
+                        "Payslip draft created: ${slips.size} weekly payslips saved for ${calc.employeeName} (${com.desiigna.statement.core.au.AuMoney.formatCents(calc.grossCents)} gross each)."
+                    },
+                    undoLastDraftAction = {
+                        val marker = java.io.File(filesDir, "oz_workspace/.undo_last_draft.txt")
+                        val token = runCatching { marker.readText().trim() }.getOrDefault("")
+                        when {
+                            token.startsWith("receipt:") -> {
+                                val id = token.removePrefix("receipt:")
+                                val item = receiptStore.load().firstOrNull { it.id == id }
+                                if (item != null) { receiptStore.delete(item); paperworkViewModel.load(); "Undid receipt draft $id." } else "Receipt draft not found."
+                            }
+                            token.startsWith("income:") -> {
+                                val id = token.removePrefix("income:")
+                                val item = incomeStore.load().firstOrNull { it.id == id }
+                                if (item != null) { incomeStore.delete(item); paperworkViewModel.load(); "Undid income draft $id." } else "Income draft not found."
+                            }
+                            token.startsWith("payslip:") -> {
+                                val ids = token.removePrefix("payslip:").split(",").filter { it.isNotBlank() }.toSet()
+                                val items = payslipStore.load().filter { it.id in ids }
+                                items.forEach { payslipStore.delete(it) }
+                                payslipViewModel.load()
+                                "Undid ${items.size} payslip draft(s)."
+                            }
+                            else -> "No draft to undo."
+                        }
+                    },
                 ) as T
             }
         })[OzViewModel::class.java]

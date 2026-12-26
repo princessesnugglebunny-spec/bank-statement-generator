@@ -3,7 +3,9 @@ package com.desiigna.statement.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -119,6 +121,37 @@ internal fun OzAuditSheet(log: List<AgentLogEntry>, onDismiss: () -> Unit) {
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Text(entry.action, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
                 if (entry.detail.isNotBlank()) Text(entry.detail, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun OzSandboxSheet(
+    files: List<String>,
+    onImport: () -> Unit,
+    onExport: (String) -> Unit,
+    onDelete: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    OzSheet("Sandbox files", "App-local Oz workspace. Import files here for Oz to read/OCR; export results back to device.", onDismiss) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Button(onClick = onImport, modifier = Modifier.heightIn(min = 48.dp), colors = ButtonDefaults.buttonColors(containerColor = PiraxColors.Accent)) {
+                Text("Import file", color = PiraxColors.OnAccent)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        if (files.isEmpty()) {
+            Text("No sandbox files yet.", style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
+        } else {
+            files.forEach { path ->
+                Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                    Text(path, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { onExport(path) }, modifier = Modifier.heightIn(min = 40.dp)) { Text("Export") }
+                        OutlinedButton(onClick = { onDelete(path) }, modifier = Modifier.heightIn(min = 40.dp)) { Text("Delete") }
+                    }
+                }
             }
         }
     }

@@ -46,6 +46,10 @@ class OzViewModel(
     private val statementProvider: () -> Statement? = { null },
     private val sandboxRootProvider: () -> File? = { null },
     private val guidesProvider: () -> List<Pair<String, String>> = { emptyList() },
+    private val createReceiptDraft: ((org.json.JSONObject) -> String)? = null,
+    private val createIncomeDraft: ((org.json.JSONObject) -> String)? = null,
+    private val createPayslipDraft: ((org.json.JSONObject) -> String)? = null,
+    private val undoLastDraftAction: (() -> String)? = null,
 ) : ViewModel() {
     private val _ui = MutableStateFlow(OzUiState())
     val ui: StateFlow<OzUiState> = _ui
@@ -61,7 +65,7 @@ class OzViewModel(
     private val toolExecutor: OzToolExecutor by lazy {
         OzToolExecutor(store, scout, client, { _ui.value.config }, { secrets.loadApiKey() }, {
             Triple(addressSuburb, addressPostcode, addressState)
-        }, statementProvider, sandboxRootProvider, guidesProvider)
+        }, statementProvider, sandboxRootProvider, guidesProvider, createReceiptDraft, createIncomeDraft, createPayslipDraft, undoLastDraftAction)
     }
 
     fun load() {
@@ -418,6 +422,52 @@ class OzViewModel(
             }
             setBusy(false, "")
         }
+    }
+
+    fun importFileToSandbox(name: String, bytes: ByteArray) {
+        val root = sandboxRootProvider() ?: run { postError(_ui.value.activeThreadId, OzErrorKind.UNKNOWN, "Sandbox unavailable."); return }
+        val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifBlank { "import.bin" }
+        val file = java.io.File(root, safe)
+        val msg = runCatching {
+            root.mkdirs()
+            file.writeBytes(bytes)
+            store.appendLog("sandbox_import", OzHash.sha256(bytes.take(2000).toByteArray().decodeToString()), "path=${file.name} bytes=${file.length()}")
+            refreshData()
+            "Imported ${file.name} to Oz sandbox (${file.length()} bytes). Ask Oz to read/ocr it."
+        }.getOrElse { "Import failed: ${it.message}" }
+        postNotice(_ui.value.activeThreadId, msg)
+    }
+
+    @Suppress("ReturnCount")
+    fun listSandboxFiles(): List<String> {
+        val root = sandboxRootProvider() ?: return emptyList()
+        if (!root.exists()) return emptyList()
+        return root.walkTopDown().filter { it.isFile }.map { it.relativeTo(root).path }.sorted().take(100).toList()
+    }
+
+    @Suppress("ReturnCount")
+    fun readSandboxFile(path: String): ByteArray? {
+        val root = sandboxRootProvider() ?: return null
+        val file = runCatching { java.io.File(root, path).canonicalFile }.getOrNull() ?: return null
+        val rootPath = runCatching { root.canonicalPath }.getOrNull() ?: return null
+        if (!file.path.startsWith(rootPath + java.io.File.separator) && file.path != rootPath) return null
+        return runCatching { if (file.exists() && file.isFile) file.readBytes() else null }.getOrNull()
+    }
+
+    @Suppress("ReturnCount")
+    fun deleteSandboxFile(path: String) {
+        val root = sandboxRootProvider() ?: return
+        val file = runCatching { java.io.File(root, path).canonicalFile }.getOrNull() ?: return
+        val rootPath = runCatching { root.canonicalPath }.getOrNull() ?: return
+        if (!file.path.startsWith(rootPath + java.io.File.separator)) return
+        runCatching { if (file.exists()) file.delete() }
+        store.appendLog("sandbox_delete_ui", OzHash.sha256(path), "path=$path")
+        refreshData()
+        postNotice(_ui.value.activeThreadId, "Deleted $path from sandbox.")
+    }
+
+    fun notifySandbox(message: String) {
+        postNotice(_ui.value.activeThreadId, message)
     }
 
     fun scanNearby(suburb: String, postcode: String, categoryOverride: String? = null, announce: Boolean = true) {

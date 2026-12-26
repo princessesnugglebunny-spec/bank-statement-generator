@@ -54,7 +54,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.desiigna.statement.oz.OzViewModel
 
-private enum class OzPanel { NONE, SETTINGS, MEMORY, CANDIDATES, AUDIT }
+private enum class OzPanel { NONE, SETTINGS, MEMORY, CANDIDATES, AUDIT, SANDBOX }
 
 @Composable
 fun OzChatScreen(
@@ -81,6 +81,35 @@ fun OzChatScreen(
         if (text.isNotBlank()) viewModel.importCorpus(text, uri.lastPathSegment ?: "import")
     }
     fun launchImport() = importLauncher.launch(arrayOf("text/*", "application/json", "application/geo+json", "*/*"))
+
+    val sandboxImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        val bytes = runCatching { ctx.contentResolver.openInputStream(uri)?.readBytes() ?: ByteArray(0) }.getOrDefault(ByteArray(0))
+        if (bytes.isNotEmpty()) {
+            val name = uri.lastPathSegment?.substringAfterLast('/')?.substringAfterLast(':') ?: "import.bin"
+            viewModel.importFileToSandbox(name, bytes)
+        }
+    }
+    fun launchSandboxImport() = sandboxImportLauncher.launch(arrayOf("*/*"))
+
+    var pendingExportBytes by remember { mutableStateOf<ByteArray?>(null) }
+    val sandboxExportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri: Uri? ->
+        val bytes = pendingExportBytes
+        if (uri != null && bytes != null) {
+            runCatching { ctx.contentResolver.openOutputStream(uri)?.use { it.write(bytes) } }
+            viewModel.notifySandbox("Exported sandbox file.")
+        }
+        pendingExportBytes = null
+    }
+    fun launchSandboxExport(path: String) {
+        val bytes = viewModel.readSandboxFile(path)
+        if (bytes == null) {
+            viewModel.notifySandbox("Sandbox file not found: $path")
+            return
+        }
+        pendingExportBytes = bytes
+        sandboxExportLauncher.launch(path.substringAfterLast('/').ifBlank { "export.bin" })
+    }
 
     LaunchedEffect(ui.snapshots.firstOrNull()?.contentHash, suburb, postcode) {
         val seed = ("$suburb|$postcode|${ui.snapshots.firstOrNull()?.contentHash.orEmpty()}").hashCode().toLong()
@@ -168,6 +197,7 @@ fun OzChatScreen(
                 onSnapshot = { viewModel.createSnapshot() },
                 onBalance = { if (!ui.busy) viewModel.sendMessage("/balance") },
                 onDoctor = { if (!ui.busy) viewModel.sendMessage("/doctor") },
+                onImportSandbox = { launchSandboxImport() },
                 onOpenCandidates = { panel = OzPanel.CANDIDATES.name },
             )
             OzComposer(
@@ -213,6 +243,13 @@ fun OzChatScreen(
             onDismiss = { panel = OzPanel.NONE.name },
         )
         OzPanel.AUDIT -> OzAuditSheet(log = ui.log, onDismiss = { panel = OzPanel.NONE.name })
+        OzPanel.SANDBOX -> OzSandboxSheet(
+            files = viewModel.listSandboxFiles(),
+            onImport = { launchSandboxImport(); panel = OzPanel.NONE.name },
+            onExport = { path -> launchSandboxExport(path) },
+            onDelete = { path -> viewModel.deleteSandboxFile(path); panel = OzPanel.SANDBOX.name },
+            onDismiss = { panel = OzPanel.NONE.name },
+        )
         OzPanel.NONE -> Unit
     }
 }
@@ -266,6 +303,7 @@ private fun OzHeader(
                     onClick = { onOpenPanel(OzPanel.CANDIDATES.name) },
                 )
                 DropdownMenuItem(text = { Text("Settings") }, leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) }, onClick = { onOpenPanel(OzPanel.SETTINGS.name) })
+                DropdownMenuItem(text = { Text("Sandbox files") }, leadingIcon = { Icon(Icons.AutoMirrored.Filled.List, contentDescription = null) }, onClick = { onOpenPanel(OzPanel.SANDBOX.name) })
                 DropdownMenuItem(text = { Text("Audit log") }, leadingIcon = { Icon(Icons.Filled.History, contentDescription = null) }, onClick = { onOpenPanel(OzPanel.AUDIT.name) })
             }
         }
