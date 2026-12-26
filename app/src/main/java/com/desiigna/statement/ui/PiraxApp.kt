@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Badge
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -26,12 +27,14 @@ import com.desiigna.statement.R
 import com.desiigna.statement.core.IdCardRecord
 import com.desiigna.statement.core.UpdateChecker
 import com.desiigna.statement.data.StatementRecord
+import com.desiigna.statement.oz.OzViewModel
 
 /** Pirax app shell: Bank Statements + AU ID Cards + About/Updates (local-only). */
 @Composable
 fun PiraxApp(
     statementViewModel: StatementViewModel,
     idCardViewModel: IdCardViewModel,
+    ozViewModel: OzViewModel,
     loadImage: (String?) -> Bitmap?,
     onSavePdf: () -> Unit,
     onShare: () -> Unit,
@@ -56,18 +59,19 @@ fun PiraxApp(
 ) {
     var tab by remember { mutableIntStateOf(0) }
     var confirmClear by remember { mutableStateOf(false) }
-    val items = listOf(R.string.tab_statements, R.string.tab_id_cards, R.string.tab_about)
-    val icons = listOf(Icons.Filled.Description, Icons.Filled.Badge, Icons.Filled.Info)
+    val items = listOf(R.string.tab_statements, R.string.tab_id_cards, "Oz", R.string.tab_about)
+    val icons = listOf(Icons.Filled.Description, Icons.Filled.Badge, Icons.Filled.SmartToy, Icons.Filled.Info)
 
     Scaffold(
         bottomBar = {
             NavigationBar {
                 items.forEachIndexed { index, label ->
+                    val text = if (label is Int) stringResource(label) else label as String
                     NavigationBarItem(
                         selected = tab == index,
                         onClick = { tab = index },
-                        icon = { Icon(icons[index], contentDescription = stringResource(label)) },
-                        label = { Text(stringResource(label)) },
+                        icon = { Icon(icons[index], contentDescription = text) },
+                        label = { Text(text) },
                     )
                 }
             }
@@ -93,6 +97,14 @@ fun PiraxApp(
                 canShare = canShareId,
                 onDelete = onDeleteId,
                 exportStatus = exportStatus,
+                modifier = Modifier.padding(inner),
+            )
+            2 -> OzScreen(
+                viewModel = ozViewModel,
+                suburb = statementViewModel.details.city,
+                postcode = statementViewModel.details.postcode,
+                state = statementViewModel.details.state,
+                onCorpusChanged = { pool -> statementViewModel.applyOzMerchantPool(pool) },
                 modifier = Modifier.padding(inner),
             )
             else -> AboutScreen(

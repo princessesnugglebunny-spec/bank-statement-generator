@@ -1,7 +1,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- INTERNET is used only by the manual GitHub release check in About. -->
-    <!-- Used only by manual GitHub update check in About. -->
+    <!-- INTERNET: manual GitHub update check + optional Oz online lookup (user-enabled, consent-gated). -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <queries>

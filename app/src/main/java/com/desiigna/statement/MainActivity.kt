@@ -26,6 +26,9 @@ import com.desiigna.statement.core.UpdateChecker
 import com.desiigna.statement.core.UpdateController
 import com.desiigna.statement.data.StatementRepository
 import com.desiigna.statement.data.StatementStore
+import com.desiigna.statement.oz.OzMemoryStore
+import com.desiigna.statement.oz.OzSecretStore
+import com.desiigna.statement.oz.OzViewModel
 import com.desiigna.statement.ui.IdCardViewModel
 import com.desiigna.statement.ui.PiraxApp
 import com.desiigna.statement.ui.StatementTheme
@@ -37,6 +40,8 @@ class MainActivity : ComponentActivity() {
     private val imageStore by lazy { LocalImageStore(filesDir) }
     private val idStore by lazy { IdCardStore(this) }
     private val statementStore by lazy { StatementStore(this) }
+    private val ozStore by lazy { OzMemoryStore(this) }
+    private val ozSecrets by lazy { OzSecretStore(this) }
     private val exporter by lazy { DocumentExporter(this, imageStore) }
     private val updateController by lazy { UpdateController(this) }
 
@@ -55,6 +60,14 @@ class MainActivity : ComponentActivity() {
                 return IdCardViewModel(imageStore, idStore) as T
             }
         })[IdCardViewModel::class.java]
+    }
+    private val ozViewModel: OzViewModel by lazy {
+        ViewModelProvider(this, object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+                return OzViewModel(ozStore, ozSecrets) as T
+            }
+        })[OzViewModel::class.java]
     }
 
     private var lastPdfUri by mutableStateOf<Uri?>(null)
@@ -83,6 +96,7 @@ class MainActivity : ComponentActivity() {
             val payload = org.json.JSONObject().apply {
                 put("statements", org.json.JSONArray(statementStore.exportJson()))
                 put("ids", org.json.JSONArray(idStore.exportJson()))
+                put("oz", ozStore.exportJson())
             }.toString(2)
             contentResolver.openOutputStream(dest)?.use { it.write(payload.toByteArray()) } ?: error("No output stream")
         }.isSuccess
@@ -96,8 +110,10 @@ class MainActivity : ComponentActivity() {
             val obj = org.json.JSONObject(raw)
             if (obj.has("statements")) statementStore.importJson(obj.getJSONArray("statements").toString())
             if (obj.has("ids")) idStore.importJson(obj.getJSONArray("ids").toString())
+            if (obj.has("oz")) ozStore.importJson(obj.getJSONObject("oz").toString())
             statementViewModel.setSaved(statementStore.load())
             idCardViewModel.setSaved(idStore.load())
+            ozViewModel.load()
         }.isSuccess
         toast(if (ok) "Backup imported" else "Backup import failed")
     }
@@ -107,12 +123,14 @@ class MainActivity : ComponentActivity() {
         installCrashHandler()
         runCatching { loadLocalData() }
             .onFailure { toast("Startup data load failed: ${it.message}") }
+        runCatching { ozViewModel.load() }
         setContent {
             StatementTheme {
                 Surface(modifier = Modifier.fillMaxSize(), color = PiraxColors.Paper) {
                     PiraxApp(
                         statementViewModel = statementViewModel,
                         idCardViewModel = idCardViewModel,
+                        ozViewModel = ozViewModel,
                         loadImage = { path -> exporter.loadImage(path) },
                         onSavePdf = { savePdf() },
                         onShare = { share(lastPdfUri, "application/pdf", "Share statement", "Save a PDF first") },
@@ -218,9 +236,12 @@ class MainActivity : ComponentActivity() {
     private fun clearAllData() {
         idStore.clear()
         statementStore.clear()
+        ozStore.clearAll()
+        ozSecrets.clear()
         imageStore.prune(emptySet())
         idCardViewModel.setSaved(emptyList())
         statementViewModel.setSaved(emptyList())
+        ozViewModel.load()
         toast("All local data cleared")
     }
 

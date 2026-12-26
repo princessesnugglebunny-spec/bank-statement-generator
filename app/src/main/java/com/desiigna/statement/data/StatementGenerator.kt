@@ -38,6 +38,7 @@ object StatementGenerator {
         val roundCents: Boolean = false,
         val payCadenceDays: Int = 14, // 14 = fortnightly (common AU cadence)
         val density: Double = 1.0,
+        val merchantPool: List<String>? = null, // when set, used for discretionary spend
     )
 
     fun generate(
@@ -146,7 +147,7 @@ object StatementGenerator {
             Random(seed)
         } else random
         val tier = incomeTier(monthlyIncome)
-        val merchantPool = MerchantsAU.forIncome(monthlyIncome)
+        val merchantPool = options.merchantPool?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: MerchantsAU.forIncome(monthlyIncome)
 
         val opening = round2(monthlyIncome * randomBetween(rng, 0.15, 0.35)) // starting savings buffer
         var balance = opening
@@ -314,7 +315,7 @@ object StatementGenerator {
         val dayCount = (to.toEpochDay() - from.toEpochDay()).toInt() + 1
         val monthlyIncome = ((details?.openingBalance ?: 5000.0) / 0.25).coerceIn(2000.0, 30000.0)
         val tier = incomeTier(monthlyIncome)
-        val merchants = MerchantsAU.forIncome(monthlyIncome)
+        val merchants = options.merchantPool?.filter { it.isNotBlank() }?.takeIf { it.isNotEmpty() } ?: MerchantsAU.forIncome(monthlyIncome)
 
         val baseCount = (dayCount * 0.9 * options.density).roundToInt().coerceIn(8, 90)
         val txnCount = random.nextInt((baseCount * 0.8).roundToInt().coerceAtLeast(6), (baseCount * 1.2).roundToInt().coerceAtLeast(8) + 1)

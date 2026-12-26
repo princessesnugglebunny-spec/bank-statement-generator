@@ -49,6 +49,9 @@ class StatementViewModel(
     var savedRecords by mutableStateOf<List<StatementRecord>>(emptyList())
         private set
 
+    var ozMerchantPool by mutableStateOf<List<String>>(emptyList())
+        private set
+
     private var activeIncome by mutableStateOf<Double?>(null)
     private var previewJob: Job? = null
 
@@ -138,18 +141,28 @@ class StatementViewModel(
         }
     }
 
+    fun applyOzMerchantPool(pool: List<String>) {
+        if (ozMerchantPool == pool) return
+        ozMerchantPool = pool
+        if (realtimePreview) scheduleRealtimePreview(force = true)
+    }
+
+    private fun effectiveOptions(): StatementGenerator.GenerationOptions =
+        options.copy(merchantPool = ozMerchantPool.takeIf { it.isNotEmpty() })
+
     private fun scheduleRealtimePreview(force: Boolean = false, delayMs: Long = 350) {
         if (!realtimePreview || (!options.deterministic && !force)) return
         if (repository.bankDetailsError(details) != null) return
         previewJob?.cancel()
         previewJob = viewModelScope.launch {
             delay(delayMs)
+            val opts = effectiveOptions()
             val result = activeIncome?.let { income ->
                 runCatching {
-                    repository.generateFromMonthlyIncome(income, details.bankTemplateId, options)
+                    repository.generateFromMonthlyIncome(income, details.bankTemplateId, opts)
                         .copy(details = details)
                 }
-            } ?: runCatching { repository.generate(details, options) }
+            } ?: runCatching { repository.generate(details, opts) }
             result.onSuccess { uiState = StatementUiState.Success(it) }
         }
     }
@@ -167,7 +180,7 @@ class StatementViewModel(
         uiState = StatementUiState.Loading
         viewModelScope.launch {
             try {
-                uiState = StatementUiState.Success(repository.generate(details, options))
+                uiState = StatementUiState.Success(repository.generate(details, effectiveOptions()))
             } catch (e: Exception) {
                 uiState = StatementUiState.Error(e.message ?: "Generation failed")
             }
@@ -185,7 +198,7 @@ class StatementViewModel(
                 val statement = repository.generateFromMonthlyIncome(
                     monthlyIncome,
                     details.bankTemplateId,
-                    options,
+                    effectiveOptions(),
                 )
                 details = statement.details
                 uiState = StatementUiState.Success(statement)
