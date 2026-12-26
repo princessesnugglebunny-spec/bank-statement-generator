@@ -242,7 +242,7 @@ object StatementPdfRenderer {
             y += 18f
             drawTotals(canvas, statement, y)
         }
-        drawPageFooter(canvas, 1, totalPages(statement))
+        drawPageFooter(canvas, 1, totalPages(statement), statement)
     }
 
     private fun drawOverflowPage(canvas: Canvas, statement: Statement, pageIndex: Int, total: Int) {
@@ -271,17 +271,28 @@ object StatementPdfRenderer {
             y += 18f
             drawTotals(canvas, statement, y)
         }
-        drawPageFooter(canvas, pageIndex, total)
+        drawPageFooter(canvas, pageIndex, total, statement)
     }
 
     /** Draws page number footer on every page. */
-    private fun drawPageFooter(canvas: Canvas, pageIndex: Int, totalPages: Int) {
+    private fun drawPageFooter(canvas: Canvas, pageIndex: Int, totalPages: Int, statement: Statement? = null) {
         val footerPaint = Paint().apply {
             color = Slate600
             textSize = 8f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL)
         }
         canvas.drawText("Page $pageIndex of $totalPages", PAGE_MARGIN, PAGE_HEIGHT - 28f, footerPaint)
+        val template = statement?.details?.let { findTemplate(it.bankTemplateId) }
+        if (template != null) {
+            val parts = buildList {
+                add(template.name)
+                if (template.abn.isNotBlank()) add("ABN ${template.abn}")
+                if (template.afsl.isNotBlank()) add("AFSL ${template.afsl}")
+                if (template.contactPhone.isNotBlank()) add(template.contactPhone)
+                if (template.contactWeb.isNotBlank()) add(template.contactWeb)
+            }
+            canvas.drawText(parts.joinToString("  ·  "), PAGE_MARGIN + 80f, PAGE_HEIGHT - 28f, footerPaint)
+        }
     }
 
     private fun drawTableHeader(canvas: Canvas, startY: Float, layout: com.desiigna.statement.data.AuStatementLayout): Float {

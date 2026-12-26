@@ -39,7 +39,6 @@ fun TodayScreen(
     onOpenStatements: () -> Unit,
     onOpenId: () -> Unit,
     onOpenOz: () -> Unit,
-    liveBgEnabled: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val recon = remember(statement) { statement?.let { BalanceReconciler.reconcileStatement(it) } }
@@ -47,7 +46,6 @@ fun TodayScreen(
     val topSpend = remember(statement) { statement?.let { SubscriptionDetector.topSpend(it.transactions) } ?: emptyList() }
 
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        if (liveBgEnabled) LivePaperBackground(Modifier.fillMaxSize())
         Column(
             modifier = Modifier.widthIn(max = 760.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

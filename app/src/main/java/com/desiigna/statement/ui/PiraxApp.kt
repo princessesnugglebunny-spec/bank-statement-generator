@@ -1,7 +1,9 @@
 package com.desiigna.statement.ui
 
 import android.graphics.Bitmap
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Description
@@ -101,7 +103,9 @@ fun PiraxApp(
             }
         }
     ) { inner ->
-        when (tab) {
+        Box(Modifier.fillMaxSize().padding(inner)) {
+            if (liveBgEnabled) LivePaperBackground(Modifier.fillMaxSize())
+            when (tab) {
             0 -> TodayScreen(
                 statement = (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement,
                 savedStatements = statementViewModel.savedRecords.size,
@@ -111,8 +115,7 @@ fun PiraxApp(
                 onOpenStatements = { docSection = "statements"; tab = 1 },
                 onOpenId = { docSection = "id"; tab = 1 },
                 onOpenOz = { tab = 3 },
-                liveBgEnabled = liveBgEnabled,
-                modifier = Modifier.padding(inner),
+                modifier = Modifier.fillMaxSize(),
             )
             1 -> DocumentsHub(
                 initialSection = docSection,
@@ -137,14 +140,14 @@ fun PiraxApp(
                 onExportReceipt = onExportReceipt,
                 onExportIncome = onExportIncome,
                 exportStatus = exportStatus,
-                modifier = Modifier.padding(inner),
+                modifier = Modifier.fillMaxSize(),
             )
             2 -> CheckScreen(
                 sharedText = sharedText,
                 statement = (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement,
                 checklistState = checklistState,
                 onChecklistToggle = onChecklistToggle,
-                modifier = Modifier.padding(inner),
+                modifier = Modifier.fillMaxSize(),
             )
             3 -> OzChatScreen(
                 viewModel = ozViewModel,
@@ -152,7 +155,7 @@ fun PiraxApp(
                 postcode = statementViewModel.details.postcode,
                 state = statementViewModel.details.state,
                 onCorpusChanged = { pool -> statementViewModel.applyOzMerchantPool(pool) },
-                modifier = Modifier.padding(inner),
+                modifier = Modifier.fillMaxSize(),
             )
             else -> AboutScreen(
                 currentVersion = currentVersion,
@@ -164,8 +167,9 @@ fun PiraxApp(
                 crashLogText = crashLogText,
                 liveBgEnabled = liveBgEnabled,
                 onLiveBgChange = onLiveBgChange,
-                modifier = Modifier.padding(inner),
+                modifier = Modifier.fillMaxSize(),
             )
+        }
         }
     }
 

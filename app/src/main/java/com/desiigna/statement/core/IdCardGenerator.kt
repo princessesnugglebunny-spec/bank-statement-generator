@@ -87,15 +87,7 @@ object IdCardGenerator {
             email = email,
             emergencyContact = "04${rng.nextInt(10,99)} ${rng.nextInt(100,999)} ${rng.nextInt(100,999)}",
             signature = "$first $last",
-            cardColourHex = when (type) {
-                IdTemplateType.AGE_PROOF_18_PLUS -> IdCardColours.AGE_PROOF
-                IdTemplateType.DRIVER_STYLE_NOVELTY -> IdCardColours.DRIVER_STYLE
-                IdTemplateType.EMPLOYEE -> IdCardColours.EMPLOYEE
-                IdTemplateType.STUDENT -> IdCardColours.STUDENT
-                IdTemplateType.VISITOR -> IdCardColours.VISITOR
-                IdTemplateType.MEMBERSHIP -> IdCardColours.MEMBERSHIP
-                IdTemplateType.VOLUNTEER -> IdCardColours.VOLUNTEER
-            },
+            cardColourHex = type.defaultColourHex,
             showQr = false,
             seed = seed,
         )

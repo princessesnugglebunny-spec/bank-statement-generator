@@ -37,7 +37,6 @@ fun AboutScreen(
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        if (liveBgEnabled) LivePaperBackground(Modifier.fillMaxSize())
         Column(
             modifier = Modifier.widthIn(max = 640.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

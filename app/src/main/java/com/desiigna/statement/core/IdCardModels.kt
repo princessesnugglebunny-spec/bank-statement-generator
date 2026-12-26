@@ -26,15 +26,29 @@ object IdCardColours {
     }
 }
 
-/** Supported ID template types. */
-enum class IdTemplateType(val label: String, val requires18Plus: Boolean) {
-    AGE_PROOF_18_PLUS("18+ Proof of Age", true),
-    DRIVER_STYLE_NOVELTY("Driver Card", true),
-    EMPLOYEE("Employee ID", false),
-    STUDENT("Student ID", false),
-    VISITOR("Visitor Pass", false),
-    MEMBERSHIP("Membership Card", false),
-    VOLUNTEER("Volunteer ID", false),
+/**
+ * Supported ID template types.
+ * Reference: docs/pirax/australian-drivers-licences.md (layout/field guide).
+ * These are generic card templates; "Driver Card" is a stylized layout, not a real state licence.
+ */
+enum class IdTemplateType(
+    val label: String,
+    val requires18Plus: Boolean,
+    val defaultColourHex: String,
+    val title: String,
+    val subtitle: String,
+) {
+    AGE_PROOF_18_PLUS("18+ Proof of Age", true, "#1F4F46", "Proof of Age Card", "18+ Identity Sample"),
+    DRIVER_STYLE_NOVELTY("Driver Card", true, "#2B3A67", "Driver Card", "Generic AU-style layout"),
+    EMPLOYEE("Employee ID", false, "#2E5C3A", "Employee Identification", "Workplace identity card"),
+    STUDENT("Student ID", false, "#6B3F2A", "Student Identification", "Education identity card"),
+    VISITOR("Visitor Pass", false, "#7A4B1F", "Visitor Pass", "Temporary site pass"),
+    MEMBERSHIP("Membership Card", false, "#4B3F72", "Membership Card", "Member identity card"),
+    VOLUNTEER("Volunteer ID", false, "#2F5D62", "Volunteer Identification", "Volunteer identity card");
+
+    companion object {
+        fun fromNameOrNull(name: String?): IdTemplateType? = entries.firstOrNull { it.name == name }
+    }
 }
 
 data class IdCardDetails(
