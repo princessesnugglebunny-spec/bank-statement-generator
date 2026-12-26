@@ -71,6 +71,8 @@ fun PiraxApp(
     crashLogText: String = "",
     sharedText: String = "",
     showOnboarding: Boolean = false,
+    liveBgEnabled: Boolean = false,
+    onLiveBgChange: (Boolean) -> Unit = {},
     onDismissOnboarding: () -> Unit = {},
 ) {
     var tab by remember { mutableIntStateOf(0) }
@@ -107,6 +109,7 @@ fun PiraxApp(
                 onOpenStatements = { tab = 2 },
                 onOpenId = { tab = 3 },
                 onOpenOz = { tab = 5 },
+                liveBgEnabled = liveBgEnabled,
                 modifier = Modifier.padding(inner),
             )
             1 -> CheckScreen(sharedText = sharedText, modifier = Modifier.padding(inner))
@@ -157,6 +160,8 @@ fun PiraxApp(
                 onImportBackup = onImportBackup,
                 onClearAllData = { confirmClear = true },
                 crashLogText = crashLogText,
+                liveBgEnabled = liveBgEnabled,
+                onLiveBgChange = onLiveBgChange,
                 modifier = Modifier.padding(inner),
             )
         }

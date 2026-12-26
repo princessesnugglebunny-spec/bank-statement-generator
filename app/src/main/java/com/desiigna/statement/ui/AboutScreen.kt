@@ -3,6 +3,7 @@ package com.desiigna.statement.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -11,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -30,10 +32,12 @@ fun AboutScreen(
     onImportBackup: () -> Unit = {},
     onClearAllData: () -> Unit,
     crashLogText: String = "",
+    liveBgEnabled: Boolean = false,
+    onLiveBgChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
-        LivePaperBackground(Modifier.fillMaxSize())
+        if (liveBgEnabled) LivePaperBackground(Modifier.fillMaxSize())
         Column(
             modifier = Modifier.widthIn(max = 640.dp).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -73,6 +77,15 @@ fun AboutScreen(
                             Text(paragraph, style = MaterialTheme.typography.bodySmall)
                         }
                     }
+                }
+            }
+            SectionCard(title = "Appearance") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Live background", style = MaterialTheme.typography.bodyMedium)
+                        Text("Animated paper wash behind Today and About. Off by default.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    Switch(checked = liveBgEnabled, onCheckedChange = onLiveBgChange)
                 }
             }
             SectionCard(title = "Diagnostics") {

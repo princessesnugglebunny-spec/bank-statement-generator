@@ -114,6 +114,7 @@ class MainActivity : ComponentActivity() {
     private var crashLogText by mutableStateOf("")
     private var sharedText by mutableStateOf("")
     private var showOnboarding by mutableStateOf(false)
+    private var liveBgEnabled by mutableStateOf(false)
 
     private val saveDocumentLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { dest ->
         val source = pendingExportUri
@@ -194,6 +195,7 @@ class MainActivity : ComponentActivity() {
         intent?.getStringExtra(android.content.Intent.EXTRA_TEXT)?.let { sharedText = it }
         val prefs = getSharedPreferences("pirax_onboarding", MODE_PRIVATE)
         showOnboarding = !prefs.getBoolean("seen_v1", false)
+        liveBgEnabled = getSharedPreferences("pirax_prefs", MODE_PRIVATE).getBoolean("live_bg", false)
         runCatching { loadLocalData() }
             .onFailure { toast("Startup data load failed: ${it.message}") }
         runCatching { ozViewModel.load() }
@@ -264,6 +266,11 @@ class MainActivity : ComponentActivity() {
                         crashLogText = crashLogText,
                         sharedText = sharedText,
                         showOnboarding = showOnboarding,
+                        liveBgEnabled = liveBgEnabled,
+                        onLiveBgChange = { enabled ->
+                            liveBgEnabled = enabled
+                            getSharedPreferences("pirax_prefs", MODE_PRIVATE).edit().putBoolean("live_bg", enabled).apply()
+                        },
                         onDismissOnboarding = {
                             showOnboarding = false
                             getSharedPreferences("pirax_onboarding", MODE_PRIVATE).edit().putBoolean("seen_v1", true).apply()
