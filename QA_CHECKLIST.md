@@ -27,4 +27,11 @@
 - Profile: save vault, Fill from profile on Statements + Paperwork, confirm backup JSON contains no vault keys, clear-all wipes vault.
 - Oz: /balance /doctor /bsb /scam /budget /guides /plan→GO receipts; memory_set + places_scan approval cards; offline error card keeps draft.
 - Share intake: share text from another app → lands in Check with text loaded; onboarding shows once (clear app data to re-see).
-- Dark mode: system dark — shell/navigation/cards dark, statement preview still paper, text contrast readable.
+- Appearance: app is light-only (original paper/ink palette); Live background is off by default and can be enabled in About → Appearance; preview stays paper.
+
+## Overhaul phases 1–5
+- Navigation: bottom bar shows Today / Documents / Check / Oz / About only; Documents hub segments switch Statements / Receipts / Income / ID; Today CTA routes into the right Documents section; shared text lands in Check.
+- Statement form: Account & contact, Address, and Statement period & balance cards are readable and collapsible; generator controls collapsed by default; Fill from profile still applies.
+- Import/export: import a known CommBank/ANZ/NAB/Westpac/ING/Macquarie-shaped CSV — import summary reports count/skipped/reconcile result; NAB blank dates/opening rows handled; PDF overflow page shows closing balance with template suffix.
+- Plan: Check → Plan shows safe-to-spend from active statement closing balance; changing bills/days/buffer updates totals/per-day; 50/30/20 split shown only when safe-to-spend > 0; starting-fresh checklist toggles persist after restart.
+- Oz: money_plan/checklist_status/checklist_set tools appear; checklist_set requires confirmation; no network needed for money/checklist tools.
