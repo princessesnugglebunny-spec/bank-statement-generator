@@ -355,46 +355,52 @@ private fun DetailsCard(viewModel: StatementViewModel, onFillProfile: () -> Unit
             OutlinedButton(onClick = onFillProfile, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Text("Fill from profile")
             }
-            AccountDetailsFields(modifier = Modifier.fillMaxWidth(), viewModel = viewModel)
+            AccountIdentityFields(viewModel = viewModel)
             viewModel.bankError?.let { error ->
                 Text(error, color = PiraxColors.Danger, style = MaterialTheme.typography.bodySmall)
             }
         }
+        SectionCard(title = "Address", collapsible = true, initiallyExpanded = true) {
+            AccountAddressFields(viewModel = viewModel)
+        }
+        SectionCard(title = "Statement period & balance", collapsible = true, initiallyExpanded = true) {
+            StatementPeriodFields(viewModel = viewModel)
+        }
         SectionCard(title = stringResource(R.string.generator_controls), collapsible = true, initiallyExpanded = false) {
             GenerationControls(viewModel = viewModel)
-        OutlinedTextField(
-            value = viewModel.monthlyIncomeText,
-            onValueChange = { viewModel.setMonthlyIncome(it) },
-            label = { Text(stringResource(R.string.monthly_income_label)) },
-            placeholder = { Text(stringResource(R.string.monthly_income_placeholder)) },
-            modifier = Modifier.fillMaxWidth(),
-            textStyle = TextStyle(fontSize = 15.sp, color = PiraxColors.Ink),
-            colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = PiraxColors.SurfaceAlt,
-                focusedContainerColor = PiraxColors.OnAccent,
-            ),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-            singleLine = true,
-        )
-        ActionButtonGrid(
-            listOf(
-                GridAction(
-                    stringResource(R.string.generate_from_income),
-                    Icons.Default.AutoAwesome,
-                    {
-                        val income = viewModel.monthlyIncomeText.toDoubleOrNull()
-                        if (income != null && income > 0) viewModel.generateFromMonthlyIncome(income)
-                    },
-                    accent = true,
+            OutlinedTextField(
+                value = viewModel.monthlyIncomeText,
+                onValueChange = { viewModel.setMonthlyIncome(it) },
+                label = { Text(stringResource(R.string.monthly_income_label)) },
+                placeholder = { Text(stringResource(R.string.monthly_income_placeholder)) },
+                modifier = Modifier.fillMaxWidth(),
+                textStyle = TextStyle(fontSize = 15.sp, color = PiraxColors.Ink),
+                colors = OutlinedTextFieldDefaults.colors(
+                    unfocusedContainerColor = PiraxColors.SurfaceAlt,
+                    focusedContainerColor = PiraxColors.OnAccent,
                 ),
-                GridAction(
-                    stringResource(R.string.generate),
-                    Icons.Default.Refresh,
-                    viewModel::generate,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                singleLine = true,
+            )
+            ActionButtonGrid(
+                listOf(
+                    GridAction(
+                        stringResource(R.string.generate_from_income),
+                        Icons.Default.AutoAwesome,
+                        {
+                            val income = viewModel.monthlyIncomeText.toDoubleOrNull()
+                            if (income != null && income > 0) viewModel.generateFromMonthlyIncome(income)
+                        },
+                        accent = true,
+                    ),
+                    GridAction(
+                        stringResource(R.string.generate),
+                        Icons.Default.Refresh,
+                        viewModel::generate,
+                    ),
                 ),
-            ),
-        )
-    }
+            )
+        }
     }
 }
 

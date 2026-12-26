@@ -236,7 +236,7 @@ object StatementPdfRenderer {
         if (statement.transactions.size <= ROWS_PER_PAGE) {
             canvas.drawText(d.toDate, PAGE_MARGIN + 4f, y + 11f, Paint().apply { color = Ink; textSize = 9f })
             canvas.drawText("Closing balance", PAGE_MARGIN + 90f, y + 11f, Paint().apply { color = Ink; textSize = 9f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) })
-            canvas.drawText(formatMoney(statement.closingBalance), PAGE_WIDTH - PAGE_MARGIN - 40f, y + 11f, Paint().apply { color = Ink; textSize = 9f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) })
+            canvas.drawText(formatMoney(statement.closingBalance) + template.layoutFamily.balanceSuffix(statement.closingBalance), PAGE_WIDTH - PAGE_MARGIN - 40f, y + 11f, Paint().apply { color = Ink; textSize = 9f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) })
             y += 22f
             canvas.drawText("End of statement", PAGE_MARGIN, y + 10f, Paint().apply { color = Slate600; textSize = 9f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC) })
             y += 18f
@@ -265,7 +265,7 @@ object StatementPdfRenderer {
             val d2 = statement.details
             canvas.drawText(d2.toDate, PAGE_MARGIN + 4f, y + 11f, Paint().apply { color = Ink; textSize = 9f })
             canvas.drawText("Closing balance", PAGE_MARGIN + 90f, y + 11f, Paint().apply { color = Ink; textSize = 9f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) })
-            canvas.drawText(formatMoney(statement.closingBalance), PAGE_WIDTH - PAGE_MARGIN - 40f, y + 11f, Paint().apply { color = Ink; textSize = 9f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) })
+            canvas.drawText(formatMoney(statement.closingBalance) + template.layoutFamily.balanceSuffix(statement.closingBalance), PAGE_WIDTH - PAGE_MARGIN - 40f, y + 11f, Paint().apply { color = Ink; textSize = 9f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) })
             y += 22f
             canvas.drawText("End of statement", PAGE_MARGIN, y + 10f, Paint().apply { color = Slate600; textSize = 9f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.ITALIC) })
             y += 18f

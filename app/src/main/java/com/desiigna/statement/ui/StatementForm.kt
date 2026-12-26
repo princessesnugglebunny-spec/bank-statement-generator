@@ -45,11 +45,8 @@ private fun bsbSupportingText(bsb: String): String? {
 }
 
 @Composable
-internal fun AccountDetailsFields(
-    modifier: Modifier = Modifier,
-    viewModel: StatementViewModel,
-) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
+internal fun AccountIdentityFields(viewModel: StatementViewModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
         Field(
             value = viewModel.details.accountHolder,
             onValueChange = { raw -> viewModel.updateField { it.copy(accountHolder = raw) } },
@@ -116,6 +113,12 @@ internal fun AccountDetailsFields(
                 modifier = Modifier.weight(1f),
             )
         }
+    }
+}
+
+@Composable
+internal fun AccountAddressFields(viewModel: StatementViewModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
         Field(
             value = viewModel.details.addressLine1,
             onValueChange = { raw -> viewModel.updateField { it.copy(addressLine1 = raw) } },
@@ -152,6 +155,12 @@ internal fun AccountDetailsFields(
             imeAction = ImeAction.Next,
         )
 
+    }
+}
+
+@Composable
+internal fun StatementPeriodFields(viewModel: StatementViewModel) {
+    Column(verticalArrangement = Arrangement.spacedBy(TightSpacing)) {
         Text(
             text = stringResource(R.string.statement_period),
             style = TextStyle(
