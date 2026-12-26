@@ -44,9 +44,22 @@ import com.desiigna.statement.core.checks.ScamChecker
 import com.desiigna.statement.core.checks.ScamReport
 import com.desiigna.statement.core.checks.ScamSignal
 import com.desiigna.statement.core.checks.ScamVerdict
+import com.desiigna.statement.core.money.MoneyPlanner
+import com.desiigna.statement.core.money.StartingFreshChecklist
+import com.desiigna.statement.core.au.AuMoney
+import com.desiigna.statement.data.formatMoney
+import androidx.compose.material3.Checkbox
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 
 @Composable
-fun CheckScreen(sharedText: String = "", modifier: Modifier = Modifier) {
+fun CheckScreen(
+    sharedText: String = "",
+    statement: com.desiigna.statement.data.Statement? = null,
+    checklistState: Map<String, Boolean> = emptyMap(),
+    onChecklistToggle: (String, Boolean) -> Unit = { _, _ -> },
+    modifier: Modifier = Modifier,
+) {
     var section by rememberSaveable { mutableStateOf("scam") }
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         Column(
@@ -55,16 +68,17 @@ fun CheckScreen(sharedText: String = "", modifier: Modifier = Modifier) {
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text("Check", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                Text("Local-only checks. Nothing you paste leaves this device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Local-only checks and money decisions. Nothing you enter leaves this device.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 SegmentChip("Scam message", section == "scam", Modifier.weight(1f)) { section = "scam" }
                 SegmentChip("Validators", section == "validators", Modifier.weight(1f)) { section = "validators" }
+                SegmentChip("Plan", section == "plan", Modifier.weight(0.7f)) { section = "plan" }
             }
-            if (section == "scam") {
-                ScamCheckPanel(initialText = sharedText)
-            } else {
-                ValidatorsPanel()
+            when (section) {
+                "scam" -> ScamCheckPanel(initialText = sharedText)
+                "validators" -> ValidatorsPanel()
+                else -> PlanPanel(statement = statement, checklistState = checklistState, onChecklistToggle = onChecklistToggle)
             }
         }
     }
@@ -282,5 +296,99 @@ private fun DetailRow(label: String, value: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun PlanPanel(
+    statement: com.desiigna.statement.data.Statement?,
+    checklistState: Map<String, Boolean>,
+    onChecklistToggle: (String, Boolean) -> Unit,
+) {
+    var billsText by rememberSaveable { mutableStateOf("") }
+    var daysText by rememberSaveable { mutableStateOf("14") }
+    var bufferText by rememberSaveable { mutableStateOf("0") }
+
+    val closingCents = if (statement != null) AuMoney.toCents(statement.closingBalance) else 0L
+    val billsCents = AuMoney.toCents(billsText.toDoubleOrNull() ?: 0.0)
+    val days = daysText.toIntOrNull() ?: 0
+    val bufferCents = AuMoney.toCents(bufferText.toDoubleOrNull() ?: 0.0)
+    val safe = remember(closingCents, billsCents, days, bufferCents) { MoneyPlanner.safeToSpend(closingCents, billsCents, days, bufferCents) }
+    val split = remember(safe.safeTotalCents) { MoneyPlanner.splitLeftover(safe.safeTotalCents) }
+
+    SectionCard(title = "Safe to spend", subtitle = "Numbers only, from the active statement closing balance. Adjust bills, days, and buffer.") {
+        if (statement == null) {
+            Text("No active statement loaded. Open Documents → Statements to use your real closing balance.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            Text("Closing balance: ${formatMoney(statement.closingBalance)}", style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+        }
+        OutlinedTextField(
+            value = billsText,
+            onValueChange = { billsText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+            label = { Text("Upcoming bills ($)") },
+            placeholder = { Text("0.00") },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            OutlinedTextField(
+                value = daysText,
+                onValueChange = { daysText = it.filter { ch -> ch.isDigit() } },
+                label = { Text("Days until next income") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            )
+            OutlinedTextField(
+                value = bufferText,
+                onValueChange = { bufferText = it.filter { ch -> ch.isDigit() || ch == '.' } },
+                label = { Text("Buffer ($)") },
+                modifier = Modifier.weight(1f),
+                singleLine = true,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            )
+        }
+        Surface(color = PiraxColors.SurfaceAlt, shape = RoundedCornerShape(12.dp), modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text("Safe to spend: ${AuMoney.formatCents(safe.safeTotalCents)}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = if (safe.safeTotalCents >= 0) PiraxColors.Success else PiraxColors.CautionText)
+                if (days > 0) Text("${AuMoney.formatCents(safe.safePerDayCents)} per day for $days days", style = MaterialTheme.typography.bodyMedium)
+                Text("After ${AuMoney.formatCents(safe.upcomingBillsCents)} bills and ${AuMoney.formatCents(safe.bufferCents)} buffer.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+    }
+
+    SectionCard(title = "Leftover split", subtitle = "A simple 50/30/20 split of what's left after bills and buffer.") {
+        if (safe.safeTotalCents <= 0) {
+            Text("No leftover to split (safe-to-spend is ${AuMoney.formatCents(safe.safeTotalCents)}).", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        } else {
+            MoneyPlanRow("Needs (50%)", AuMoney.formatCents(split.needsCents))
+            MoneyPlanRow("Wants (30%)", AuMoney.formatCents(split.wantsCents))
+            MoneyPlanRow("Save (20%)", AuMoney.formatCents(split.saveCents), bold = true)
+        }
+    }
+
+    SectionCard(title = "Starting fresh checklist", subtitle = "Practical local steps. Saved on this device only.") {
+        val facts = StartingFreshChecklist.items.associate { it.id to (checklistState[it.id] == true) }
+        val doneCount = facts.count { it.value }
+        Text("$doneCount/${StartingFreshChecklist.items.size} done", style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
+        StartingFreshChecklist.items.forEach { item ->
+            val done = checklistState[item.id] == true
+            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
+                Checkbox(checked = done, onCheckedChange = { onChecklistToggle(item.id, it) })
+                Column(Modifier.padding(top = 10.dp)) {
+                    Text(item.label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                    Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MoneyPlanRow(label: String, value: String, bold: Boolean = false) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = if (bold) FontWeight.Bold else FontWeight.SemiBold)
     }
 }

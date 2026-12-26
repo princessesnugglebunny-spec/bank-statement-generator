@@ -114,6 +114,7 @@ class MainActivity : ComponentActivity() {
     private var sharedText by mutableStateOf("")
     private var showOnboarding by mutableStateOf(false)
     private var liveBgEnabled by mutableStateOf(false)
+    private var checklistState by mutableStateOf<Map<String, Boolean>>(emptyMap())
 
     private val saveDocumentLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { dest ->
         val source = pendingExportUri
@@ -198,6 +199,7 @@ class MainActivity : ComponentActivity() {
         runCatching { ozViewModel.load() }
         runCatching { paperworkViewModel.load() }
         runCatching { profileViewModel.load() }
+        runCatching { loadChecklistState() }
         crashLogText = runCatching { java.io.File(filesDir, "crash.txt").takeIf { it.exists() }?.readText().orEmpty() }.getOrDefault("")
         setContent {
             StatementTheme {
@@ -273,10 +275,22 @@ class MainActivity : ComponentActivity() {
                             getSharedPreferences("pirax_onboarding", MODE_PRIVATE).edit().putBoolean("seen_v1", true).apply()
                         },
                         exportStatus = exportStatus,
+                        checklistState = checklistState,
+                        onChecklistToggle = { id, done -> toggleChecklist(id, done) },
                     )
                 }
             }
         }
+    }
+
+    private fun loadChecklistState() {
+        val facts = ozStore.loadFacts().associate { it.key to it.value }
+        checklistState = com.desiigna.statement.core.money.StartingFreshChecklist.items.associate { it.id to (facts[com.desiigna.statement.core.money.StartingFreshChecklist.FACT_PREFIX + it.id] == "1") }
+    }
+
+    private fun toggleChecklist(id: String, done: Boolean) {
+        ozStore.putFact(com.desiigna.statement.core.money.StartingFreshChecklist.FACT_PREFIX + id, if (done) "1" else "0", "ui")
+        checklistState = checklistState + (id to done)
     }
 
     private fun loadLocalData() {

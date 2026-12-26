@@ -34,8 +34,11 @@ object OzToolNames {
     const val BUDGET_SNAPSHOT = "budget_snapshot"
     const val MEMORY_CURATE = "memory_curate"
     const val AUDIT_EXPLAIN = "audit_explain"
+    const val MONEY_PLAN = "money_plan"
+    const val CHECKLIST_STATUS = "checklist_status"
+    const val CHECKLIST_SET = "checklist_set"
 
-    val requiresConfirmation = setOf(MEMORY_SET, PLACES_SCAN, BSB_LOOKUP, RESEARCH_PAYSLIP_CREDIT)
+    val requiresConfirmation = setOf(MEMORY_SET, PLACES_SCAN, BSB_LOOKUP, RESEARCH_PAYSLIP_CREDIT, CHECKLIST_SET)
 }
 
 fun ozToolDefinitions(): JSONArray = JSONArray().also { arr ->
@@ -56,6 +59,9 @@ fun ozToolDefinitions(): JSONArray = JSONArray().also { arr ->
     arr.put(toolDef(OzToolNames.BUDGET_SNAPSHOT, "Summarise top spend and recurring charges from the active statement (local).", props(), emptyList()))
     arr.put(toolDef(OzToolNames.MEMORY_CURATE, "Propose memory clean-up (duplicates/stale facts). Propose-only, writes nothing.", props(), emptyList()))
     arr.put(toolDef(OzToolNames.AUDIT_EXPLAIN, "Explain recent Oz actions from the audit log matching a question.", props("question" to strProp("Question, e.g. why did you scan?")), listOf("question")))
+    arr.put(toolDef(OzToolNames.MONEY_PLAN, "Calculate safe-to-spend and a leftover split from the active statement (local, deterministic).", props("upcomingBills" to numProp("Upcoming bills total in dollars"), "daysLeft" to numProp("Days until next income"), "buffer" to numProp("Optional buffer in dollars")), emptyList()))
+    arr.put(toolDef(OzToolNames.CHECKLIST_STATUS, "Show the starting-fresh checklist status (local).", props(), emptyList()))
+    arr.put(toolDef(OzToolNames.CHECKLIST_SET, "Mark a starting-fresh checklist item done/undone. Requires user confirmation.", props("id" to strProp("Item id from checklist_status"), "done" to strProp("true or false")), listOf("id", "done")))
 }
 
 private fun strProp(desc: String): JSONObject = JSONObject().put("type", "string").put("description", desc)
@@ -101,6 +107,9 @@ class OzToolExecutor(
             OzToolNames.BUDGET_SNAPSHOT -> budgetSnapshot()
             OzToolNames.MEMORY_CURATE -> memoryCurate()
             OzToolNames.AUDIT_EXPLAIN -> auditExplain(args)
+            OzToolNames.MONEY_PLAN -> moneyPlan(args)
+            OzToolNames.CHECKLIST_STATUS -> checklistStatus()
+            OzToolNames.CHECKLIST_SET -> checklistSet(args)
             else -> "Unknown tool: ${call.name}"
         }
     }
@@ -322,6 +331,42 @@ class OzToolExecutor(
         val present = addressKeys.filter { key -> facts.any { it.key == key } }
         if (present.isNotEmpty()) lines += "Address facts present: " + present.joinToString(", ") + "."
         return lines.joinToString("\n")
+    }
+
+    private fun moneyPlan(args: JSONObject): String {
+        val statement = statementProvider()
+        val closingCents = if (statement != null) AuMoney.toCents(statement.closingBalance) else 0L
+        val upcoming = AuMoney.toCents(args.optDouble("upcomingBills", 0.0).coerceAtLeast(0.0))
+        val days = args.optInt("daysLeft", 0).coerceAtLeast(0)
+        val buffer = AuMoney.toCents(args.optDouble("buffer", 0.0).coerceAtLeast(0.0))
+        val safe = com.desiigna.statement.core.money.MoneyPlanner.safeToSpend(closingCents, upcoming, days, buffer)
+        val leftover = com.desiigna.statement.core.money.MoneyPlanner.splitLeftover(safe.safeTotalCents)
+        val lines = mutableListOf<String>()
+        lines += if (statement != null) "Active statement closing balance: ${AuMoney.formatCents(closingCents)}." else "No active statement loaded; using $0.00 closing balance."
+        lines += safe.summary
+        if (safe.safeTotalCents > 0) lines += leftover.summary
+        return lines.joinToString(" ")
+    }
+
+    private fun checklistStatus(): String {
+        val facts = store.loadFacts().associate { it.key to it.value }
+        val items = com.desiigna.statement.core.money.StartingFreshChecklist.items
+        val done = items.count { com.desiigna.statement.core.money.StartingFreshChecklist.isDone(facts, it.id) }
+        val lines = mutableListOf("Starting fresh checklist ($done/${items.size} done):")
+        items.forEach { item ->
+            val mark = if (com.desiigna.statement.core.money.StartingFreshChecklist.isDone(facts, item.id)) "[x]" else "[ ]"
+            lines += "$mark ${item.id}: ${item.label}"
+        }
+        return lines.joinToString("\n")
+    }
+
+    private fun checklistSet(args: JSONObject): String {
+        val id = args.optString("id").trim()
+        val item = com.desiigna.statement.core.money.StartingFreshChecklist.items.firstOrNull { it.id == id }
+        if (item == null) return "Unknown checklist id '$id'. Use checklist_status to see valid ids."
+        val done = args.optString("done").trim().lowercase() in setOf("true", "1", "yes", "done")
+        store.putFact(com.desiigna.statement.core.money.StartingFreshChecklist.FACT_PREFIX + id, if (done) "1" else "0", "oz-tool")
+        return "Checklist '${item.label}' marked ${if (done) "done" else "not done"}."
     }
 
     private fun auditExplain(args: JSONObject): String {

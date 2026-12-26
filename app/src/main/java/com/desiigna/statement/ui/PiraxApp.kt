@@ -73,6 +73,8 @@ fun PiraxApp(
     liveBgEnabled: Boolean = false,
     onLiveBgChange: (Boolean) -> Unit = {},
     onDismissOnboarding: () -> Unit = {},
+    checklistState: Map<String, Boolean> = emptyMap(),
+    onChecklistToggle: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     var tab by remember { mutableIntStateOf(0) }
     var docSection by rememberSaveable { mutableStateOf("statements") }
@@ -137,7 +139,13 @@ fun PiraxApp(
                 exportStatus = exportStatus,
                 modifier = Modifier.padding(inner),
             )
-            2 -> CheckScreen(sharedText = sharedText, modifier = Modifier.padding(inner))
+            2 -> CheckScreen(
+                sharedText = sharedText,
+                statement = (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement,
+                checklistState = checklistState,
+                onChecklistToggle = onChecklistToggle,
+                modifier = Modifier.padding(inner),
+            )
             3 -> OzChatScreen(
                 viewModel = ozViewModel,
                 suburb = statementViewModel.details.city,
