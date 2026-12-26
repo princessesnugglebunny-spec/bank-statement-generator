@@ -104,7 +104,7 @@ fun PiraxApp(
         }
     ) { inner ->
         Box(Modifier.fillMaxSize().padding(inner)) {
-            if (liveBgEnabled) LivePaperBackground(Modifier.fillMaxSize())
+            if (liveBgEnabled) LiveWeatherBackground(modifier = Modifier.fillMaxSize())
             when (tab) {
             0 -> TodayScreen(
                 statement = (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement,
