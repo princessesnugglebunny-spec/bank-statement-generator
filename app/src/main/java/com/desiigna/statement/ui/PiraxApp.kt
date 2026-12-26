@@ -98,8 +98,9 @@ fun PiraxApp(
     val icons = listOf(Icons.Filled.Home, Icons.Filled.Description, Icons.Filled.FactCheck, Icons.Filled.SmartToy, Icons.Filled.Info)
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         bottomBar = {
-            NavigationBar {
+            NavigationBar(containerColor = PiraxColors.Surface) {
                 items.forEachIndexed { index, label ->
                     val text = if (label is Int) stringResource(label) else label as String
                     NavigationBarItem(
@@ -113,7 +114,13 @@ fun PiraxApp(
         }
     ) { inner ->
         Box(Modifier.fillMaxSize().padding(inner)) {
-            if (liveBgEnabled) LiveWeatherBackground(modifier = Modifier.fillMaxSize(), reading = weatherReading)
+            if (liveBgEnabled) {
+                LiveWeatherBackground(modifier = Modifier.fillMaxSize(), reading = weatherReading)
+            } else {
+                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
+                    drawRect(PiraxColors.Paper)
+                }
+            }
             when (tab) {
             0 -> TodayScreen(
                 statement = (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement,

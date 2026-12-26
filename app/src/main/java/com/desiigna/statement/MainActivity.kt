@@ -12,7 +12,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.desiigna.statement.ui.PiraxColors
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.CreationExtras
@@ -115,6 +114,7 @@ class MainActivity : ComponentActivity() {
                     statementProvider = {
                         (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement
                     },
+                    sandboxRootProvider = { java.io.File(filesDir, "oz_workspace") },
                 ) as T
             }
         })[OzViewModel::class.java]
@@ -237,7 +237,7 @@ class MainActivity : ComponentActivity() {
         crashLogText = runCatching { java.io.File(filesDir, "crash.txt").takeIf { it.exists() }?.readText().orEmpty() }.getOrDefault("")
         setContent {
             StatementTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = PiraxColors.Paper) {
+                Surface(modifier = Modifier.fillMaxSize(), color = androidx.compose.ui.graphics.Color.Transparent) {
                     PiraxApp(
                         statementViewModel = statementViewModel,
                         idCardViewModel = idCardViewModel,

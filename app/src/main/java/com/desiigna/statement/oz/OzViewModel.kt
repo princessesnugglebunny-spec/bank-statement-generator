@@ -9,6 +9,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import com.desiigna.statement.data.Statement
 import kotlinx.coroutines.launch
+import java.io.File
 
 data class OzUiState(
     val config: OzConfig = OzConfig(),
@@ -43,6 +44,7 @@ class OzViewModel(
     private val scout: OzScout = OzScout(),
     private val client: OzClient = OzClient(),
     private val statementProvider: () -> Statement? = { null },
+    private val sandboxRootProvider: () -> File? = { null },
 ) : ViewModel() {
     private val _ui = MutableStateFlow(OzUiState())
     val ui: StateFlow<OzUiState> = _ui
@@ -58,7 +60,7 @@ class OzViewModel(
     private val toolExecutor: OzToolExecutor by lazy {
         OzToolExecutor(store, scout, client, { _ui.value.config }, { secrets.loadApiKey() }, {
             Triple(addressSuburb, addressPostcode, addressState)
-        }, statementProvider)
+        }, statementProvider, sandboxRootProvider)
     }
 
     fun load() {

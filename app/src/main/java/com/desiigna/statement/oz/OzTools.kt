@@ -15,6 +15,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.net.URLDecoder
 import java.net.URLEncoder
+import java.io.File
 
 object OzToolNames {
     const val MEMORY_GET = "memory_get"
@@ -37,8 +38,18 @@ object OzToolNames {
     const val MONEY_PLAN = "money_plan"
     const val CHECKLIST_STATUS = "checklist_status"
     const val CHECKLIST_SET = "checklist_set"
+    const val WEB_SEARCH = "web_search"
+    const val WEB_FETCH = "web_fetch"
+    const val FILE_LIST = "file_list"
+    const val FILE_READ = "file_read"
+    const val FILE_WRITE = "file_write"
+    const val FILE_DELETE = "file_delete"
+    const val FILE_DOWNLOAD = "file_download"
 
-    val requiresConfirmation = setOf(MEMORY_SET, PLACES_SCAN, BSB_LOOKUP, RESEARCH_PAYSLIP_CREDIT, CHECKLIST_SET)
+    val requiresConfirmation = setOf(
+        MEMORY_SET, PLACES_SCAN, BSB_LOOKUP, RESEARCH_PAYSLIP_CREDIT, CHECKLIST_SET,
+        WEB_SEARCH, WEB_FETCH, FILE_WRITE, FILE_DELETE, FILE_DOWNLOAD,
+    )
 }
 
 fun ozToolDefinitions(): JSONArray = JSONArray().also { arr ->
@@ -62,6 +73,13 @@ fun ozToolDefinitions(): JSONArray = JSONArray().also { arr ->
     arr.put(toolDef(OzToolNames.MONEY_PLAN, "Calculate safe-to-spend and a leftover split from the active statement (local, deterministic).", props("upcomingBills" to numProp("Upcoming bills total in dollars"), "daysLeft" to numProp("Days until next income"), "buffer" to numProp("Optional buffer in dollars")), emptyList()))
     arr.put(toolDef(OzToolNames.CHECKLIST_STATUS, "Show the starting-fresh checklist status (local).", props(), emptyList()))
     arr.put(toolDef(OzToolNames.CHECKLIST_SET, "Mark a starting-fresh checklist item done/undone. Requires user confirmation.", props("id" to strProp("Item id from checklist_status"), "done" to strProp("true or false")), listOf("id", "done")))
+    arr.put(toolDef(OzToolNames.WEB_SEARCH, "Search the web (DuckDuckGo) and return public result titles/links/snippets. Requires user confirmation and online consent.", props("query" to strProp("Search query")), listOf("query")))
+    arr.put(toolDef(OzToolNames.WEB_FETCH, "Fetch a public URL and return readable text (truncated). Requires user confirmation and online consent.", props("url" to strProp("https:// URL to fetch")), listOf("url")))
+    arr.put(toolDef(OzToolNames.FILE_LIST, "List files in Oz sandbox storage (app-local).", props("path" to strProp("Relative folder path, default root")), emptyList()))
+    arr.put(toolDef(OzToolNames.FILE_READ, "Read a text file from Oz sandbox storage (app-local).", props("path" to strProp("Relative file path")), listOf("path")))
+    arr.put(toolDef(OzToolNames.FILE_WRITE, "Write a text file to Oz sandbox storage (app-local). Requires user confirmation.", props("path" to strProp("Relative file path"), "content" to strProp("Text content"), "append" to strProp("true to append, default false")), listOf("path", "content")))
+    arr.put(toolDef(OzToolNames.FILE_DELETE, "Delete a file from Oz sandbox storage (app-local). Requires user confirmation.", props("path" to strProp("Relative file path")), listOf("path")))
+    arr.put(toolDef(OzToolNames.FILE_DOWNLOAD, "Download a URL into Oz sandbox storage (app-local). Requires user confirmation and online consent.", props("url" to strProp("https:// URL"), "path" to strProp("Relative destination path")), listOf("url", "path")))
 }
 
 private fun strProp(desc: String): JSONObject = JSONObject().put("type", "string").put("description", desc)
@@ -86,6 +104,7 @@ class OzToolExecutor(
     private val apiKeyProvider: () -> String,
     private val addressProvider: () -> Triple<String, String, String>,
     private val statementProvider: () -> Statement? = { null },
+    private val sandboxRootProvider: () -> File? = { null },
 ) {
     suspend fun execute(call: OzToolCall): String {
         val args = runCatching { JSONObject(call.arguments.ifBlank { "{}" }) }.getOrDefault(JSONObject())
@@ -110,6 +129,13 @@ class OzToolExecutor(
             OzToolNames.MONEY_PLAN -> moneyPlan(args)
             OzToolNames.CHECKLIST_STATUS -> checklistStatus()
             OzToolNames.CHECKLIST_SET -> checklistSet(args)
+            OzToolNames.WEB_SEARCH -> webSearch(args)
+            OzToolNames.WEB_FETCH -> webFetch(args)
+            OzToolNames.FILE_LIST -> fileList(args)
+            OzToolNames.FILE_READ -> fileRead(args)
+            OzToolNames.FILE_WRITE -> fileWrite(args)
+            OzToolNames.FILE_DELETE -> fileDelete(args)
+            OzToolNames.FILE_DOWNLOAD -> fileDownload(args)
             else -> "Unknown tool: ${call.name}"
         }
     }
@@ -438,6 +464,138 @@ class OzToolExecutor(
         }
     }
 
+
+    private suspend fun webSearch(args: JSONObject): String {
+        val gate = onlineGate()
+        val query = args.optString("query").trim()
+        return when {
+            gate != null -> gate
+            query.isBlank() -> "Missing query."
+            else -> {
+                val html = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    getText("https://html.duckduckgo.com/html/?q=" + URLEncoder.encode(query, "UTF-8"))
+                }
+                val results = parseSearchHtml(html.orEmpty())
+                if (results.isEmpty()) {
+                    "No readable web results for '$query'."
+                } else {
+                    "Web results for '$query':\n" + results.joinToString("\n") { "- ${it.first} — ${it.second}" }
+                }
+            }
+        }
+    }
+
+    private suspend fun webFetch(args: JSONObject): String {
+        val gate = onlineGate()
+        val url = args.optString("url").trim()
+        return when {
+            gate != null -> gate
+            !url.startsWith("https://") && !url.startsWith("http://") -> "URL must start with http:// or https://"
+            else -> {
+                val body = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { getText(url) }
+                if (body.isNullOrBlank()) {
+                    "Could not fetch $url"
+                } else {
+                    val text = body.replace(Regex("<script[\\s\\S]*?</script>", RegexOption.IGNORE_CASE), " ")
+                        .replace(Regex("<style[\\s\\S]*?</style>", RegexOption.IGNORE_CASE), " ")
+                        .replace(Regex("<[^>]+>"), " ")
+                        .replace(Regex("\\s+"), " ")
+                        .trim()
+                    val clipped = if (text.length > 4000) text.take(4000) + " …(truncated)" else text
+                    "Fetched $url\n$clipped"
+                }
+            }
+        }
+    }
+
+    private fun sandboxRoot(): File? = sandboxRootProvider()?.apply { mkdirs() }
+
+    private fun resolveSandbox(pathArg: String): File? {
+        val root = sandboxRoot() ?: return null
+        val clean = pathArg.trim().trimStart('/').replace("..", "")
+        val target = if (clean.isBlank()) root else File(root, clean)
+        val rootPath = root.canonicalPath
+        val targetPath = target.canonicalPath
+        return if (targetPath == rootPath || targetPath.startsWith(rootPath + File.separator)) target else null
+    }
+
+    private fun fileList(args: JSONObject): String {
+        val dir = resolveSandbox(args.optString("path", ""))
+        val result = when {
+            dir == null -> "File sandbox unavailable."
+            !dir.exists() -> "No such folder: ${dir.name}"
+            !dir.isDirectory -> "Not a folder: ${dir.name}"
+            else -> {
+                val items = dir.listFiles()?.sortedBy { it.name }?.take(100).orEmpty()
+                if (items.isEmpty()) {
+                    "Folder is empty."
+                } else {
+                    items.joinToString("\n") { (if (it.isDirectory) "[dir] " else "[file] ") + it.name + if (it.isFile) " (${it.length()} bytes)" else "" }
+                }
+            }
+        }
+        return result
+    }
+
+    private fun fileRead(args: JSONObject): String {
+        val file = resolveSandbox(args.optString("path"))
+        return when {
+            file == null -> "Invalid path."
+            !file.exists() || !file.isFile -> "File not found."
+            else -> runCatching {
+                val text = file.readText()
+                if (text.length > 6000) text.take(6000) + "\n…(truncated)" else text
+            }.getOrElse { "Could not read file: ${it.message}" }
+        }
+    }
+
+    private fun fileWrite(args: JSONObject): String {
+        val file = resolveSandbox(args.optString("path")) ?: return "Invalid path."
+        val content = args.optString("content")
+        val append = args.optString("append").equals("true", true)
+        file.parentFile?.mkdirs()
+        return runCatching {
+            if (append) file.appendText(content) else file.writeText(content)
+            "Wrote ${file.name} (${file.length()} bytes)."
+        }.getOrElse { "Could not write file: ${it.message}" }
+    }
+
+    private fun fileDelete(args: JSONObject): String {
+        val file = resolveSandbox(args.optString("path"))
+        return when {
+            file == null -> "Invalid path."
+            !file.exists() -> "File not found."
+            file.delete() -> "Deleted ${file.name}."
+            else -> "Could not delete ${file.name}."
+        }
+    }
+
+    private suspend fun fileDownload(args: JSONObject): String {
+        val gate = onlineGate()
+        val url = args.optString("url").trim()
+        val file = if (gate == null) resolveSandbox(args.optString("path")) else null
+        return when {
+            gate != null -> gate
+            !url.startsWith("https://") && !url.startsWith("http://") -> "URL must start with http:// or https://"
+            file == null -> "Invalid path."
+            else -> {
+                file.parentFile?.mkdirs()
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    runCatching {
+                        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+                            requestMethod = "GET"
+                            connectTimeout = 10000
+                            readTimeout = 20000
+                            setRequestProperty("User-Agent", "Pirax/1.0")
+                        }
+                        conn.inputStream.use { input -> file.outputStream().use { out -> input.copyTo(out) } }
+                        conn.disconnect()
+                        "Downloaded to ${file.name} (${file.length()} bytes)."
+                    }.getOrElse { "Download failed: ${it.message}" }
+                }
+            }
+        }
+    }
     private fun safeKey(raw: String): String? {
         val key = raw.trim().lowercase()
         val ok = key.length in 2..64 && key.matches(Regex("^[a-z][a-z0-9_.]*$"))
