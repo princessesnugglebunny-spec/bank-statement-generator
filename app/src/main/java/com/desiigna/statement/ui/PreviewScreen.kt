@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -123,6 +124,7 @@ fun StatementCard(
 
         // Transaction table
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
+            Text("Transaction details", style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(700), color = PiraxColors.Ink), modifier = Modifier.padding(bottom = 6.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -130,11 +132,19 @@ fun StatementCard(
                     .padding(horizontal = 8.dp, vertical = 8.dp),
             ) {
                 TableCell("Date", Modifier.weight(0.16f), header = true)
-                TableCell("Transaction details", Modifier.weight(0.40f), header = true)
-                TableCell("Debit", Modifier.weight(0.14f), header = true, align = TextAlign.End)
-                TableCell("Credit", Modifier.weight(0.14f), header = true, align = TextAlign.End)
+                TableCell("Description", Modifier.weight(0.40f), header = true)
+                TableCell("Withdrawals", Modifier.weight(0.14f), header = true, align = TextAlign.End)
+                TableCell("Deposits", Modifier.weight(0.14f), header = true, align = TextAlign.End)
                 TableCell("Balance", Modifier.weight(0.16f), header = true, align = TextAlign.End)
             }
+            Row(modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp), verticalAlignment = Alignment.Top) {
+                TableCell(d.fromDate, Modifier.weight(0.16f))
+                TableCell("Opening balance", Modifier.weight(0.40f), weight = FontWeight(700))
+                TableCell("", Modifier.weight(0.14f), align = TextAlign.End)
+                TableCell("", Modifier.weight(0.14f), align = TextAlign.End)
+                TableCell(formatMoney(statement.details.openingBalance), Modifier.weight(0.16f), align = TextAlign.End, weight = FontWeight(700))
+            }
+            HorizontalDivider(color = Color(0xFFEDF2F7))
 
             statement.transactions.forEachIndexed { index, txn ->
                 Row(
@@ -182,11 +192,13 @@ fun StatementCard(
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
+            Row(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+                Text(d.toDate, style = TextStyle(fontSize = 10.sp, color = PiraxColors.Ink), modifier = Modifier.weight(0.16f))
+                Text("Closing balance", style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight(700), color = PiraxColors.Ink), modifier = Modifier.weight(0.40f))
+                Spacer(Modifier.weight(0.28f))
+                Text(formatMoney(statement.closingBalance), style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight(700), color = PiraxColors.Ink), modifier = Modifier.weight(0.16f), textAlign = TextAlign.End)
+            }
             Text("End of statement", style = TextStyle(fontSize = 10.sp, color = PiraxColors.Muted))
-            Text(
-                "Closing balance: ${formatMoney(statement.closingBalance)}",
-                style = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(700), color = PiraxColors.Ink),
-            )
         }
     }
 }
