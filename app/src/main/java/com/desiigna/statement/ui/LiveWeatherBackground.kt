@@ -42,6 +42,7 @@ import kotlinx.coroutines.isActive
 fun LiveWeatherBackground(
     modifier: Modifier = Modifier,
     condition: WeatherCondition = WeatherCondition.PARTLY_CLOUDY,
+    reading: com.desiigna.statement.core.weather.WeatherReading? = null,
 ) {
     var hour by remember { mutableStateOf(LocalTime.now().hour) }
     LaunchedEffect(Unit) {
@@ -50,7 +51,12 @@ fun LiveWeatherBackground(
             delay(60_000)
         }
     }
-    val scene = remember(condition, hour) { SkyRules.sceneFor(condition, hour) }
+    val effectiveCondition = reading?.condition ?: condition
+    val effectiveHour = if (reading != null) {
+        // Keep local hour for sun position; isDay can nudge night/day if far off.
+        if (!reading.isDay && hour in 7..17) 22 else if (reading.isDay && (hour < 6 || hour > 19)) 12 else hour
+    } else hour
+    val scene = remember(effectiveCondition, effectiveHour) { SkyRules.sceneFor(effectiveCondition, effectiveHour) }
     LiveWeatherScene(scene = scene, modifier = modifier)
 }
 

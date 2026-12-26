@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.desiigna.statement.core.IdCardRecord
 import com.desiigna.statement.core.csv.StatementExportFormat
 import com.desiigna.statement.data.IncomeSummary
+import com.desiigna.statement.data.Payslip
 import com.desiigna.statement.data.Receipt
 import com.desiigna.statement.data.StatementRecord
 
@@ -28,6 +29,7 @@ private object DocSections {
     const val STATEMENTS = "statements"
     const val RECEIPTS = "receipts"
     const val INCOME = "income"
+    const val PAYSLIPS = "payslips"
     const val ID = "id"
 }
 
@@ -38,8 +40,10 @@ fun DocumentsHub(
     statementViewModel: StatementViewModel,
     idCardViewModel: IdCardViewModel,
     paperworkViewModel: PaperworkViewModel,
+    payslipViewModel: PayslipViewModel,
     profileViewModel: ProfileVaultViewModel,
     loadImage: (String?) -> android.graphics.Bitmap?,
+    onPickPayslipLogo: () -> Unit = {},
     onSavePdf: () -> Unit,
     onExportCsv: (StatementExportFormat) -> Unit,
     onImportCsv: () -> Unit,
@@ -55,6 +59,8 @@ fun DocumentsHub(
     onDeleteId: (IdCardRecord) -> Unit,
     onExportReceipt: (Receipt) -> Unit,
     onExportIncome: (IncomeSummary) -> Unit,
+    onExportPayslip: (Payslip) -> Unit = {},
+    onExportPayslips: (List<Payslip>) -> Unit = {},
     exportStatus: String,
     modifier: Modifier = Modifier,
 ) {
@@ -67,7 +73,7 @@ fun DocumentsHub(
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text("Documents", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Text(
-                "${statementViewModel.savedRecords.size} statements · ${paperworkViewModel.savedReceipts.size} receipts · " +
+                "${statementViewModel.savedRecords.size} statements · ${paperworkViewModel.savedReceipts.size} receipts · ${payslipViewModel.saved.size} payslips · " +
                     "${paperworkViewModel.savedIncome.size} income · ${idCardViewModel.savedRecords.size} ID cards — saved on this device.",
                 style = MaterialTheme.typography.bodySmall,
                 color = PiraxColors.Muted,
@@ -79,8 +85,9 @@ fun DocumentsHub(
         ) {
             SegmentChip("Statements", section == DocSections.STATEMENTS, Modifier.weight(1f)) { section = DocSections.STATEMENTS }
             SegmentChip("Receipts", section == DocSections.RECEIPTS, Modifier.weight(1f)) { section = DocSections.RECEIPTS }
-            SegmentChip("Income", section == DocSections.INCOME, Modifier.weight(1f)) { section = DocSections.INCOME }
-            SegmentChip("ID", section == DocSections.ID, Modifier.weight(0.6f)) { section = DocSections.ID }
+            SegmentChip("Payslips", section == DocSections.PAYSLIPS, Modifier.weight(1f)) { section = DocSections.PAYSLIPS }
+            SegmentChip("Income", section == DocSections.INCOME, Modifier.weight(0.8f)) { section = DocSections.INCOME }
+            SegmentChip("ID", section == DocSections.ID, Modifier.weight(0.5f)) { section = DocSections.ID }
         }
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (section) {
@@ -111,6 +118,13 @@ fun DocumentsHub(
                     onExportIncome = onExportIncome,
                     sectionOverride = "income",
                     showHeader = false,
+                )
+                DocSections.PAYSLIPS -> PayslipScreen(
+                    viewModel = payslipViewModel,
+                    loadImage = loadImage,
+                    onPickLogo = onPickPayslipLogo,
+                    onExportPdf = onExportPayslip,
+                    onExportAll = onExportPayslips,
                 )
                 else -> IdCardScreen(
                     viewModel = idCardViewModel,

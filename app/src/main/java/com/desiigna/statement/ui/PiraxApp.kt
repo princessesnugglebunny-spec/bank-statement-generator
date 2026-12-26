@@ -42,10 +42,14 @@ fun PiraxApp(
     idCardViewModel: IdCardViewModel,
     ozViewModel: OzViewModel,
     paperworkViewModel: PaperworkViewModel,
+    payslipViewModel: PayslipViewModel,
     profileViewModel: ProfileVaultViewModel,
     onFillProfile: () -> Unit = {},
     onExportReceipt: (com.desiigna.statement.data.Receipt) -> Unit = {},
     onExportIncome: (com.desiigna.statement.data.IncomeSummary) -> Unit = {},
+    onExportPayslip: (com.desiigna.statement.data.Payslip) -> Unit = {},
+    onExportPayslips: (List<com.desiigna.statement.data.Payslip>) -> Unit = {},
+    onPickPayslipLogo: () -> Unit = {},
     loadImage: (String?) -> Bitmap?,
     onSavePdf: () -> Unit,
     onExportCsv: (StatementExportFormat) -> Unit = {},
@@ -77,6 +81,11 @@ fun PiraxApp(
     onDismissOnboarding: () -> Unit = {},
     checklistState: Map<String, Boolean> = emptyMap(),
     onChecklistToggle: (String, Boolean) -> Unit = { _, _ -> },
+    weatherReading: com.desiigna.statement.core.weather.WeatherReading? = null,
+    weatherHometown: String = "",
+    weatherStatus: String = "",
+    onWeatherHometownChange: (String) -> Unit = {},
+    onWeatherRefresh: () -> Unit = {},
 ) {
     var tab by remember { mutableIntStateOf(0) }
     var docSection by rememberSaveable { mutableStateOf("statements") }
@@ -104,7 +113,7 @@ fun PiraxApp(
         }
     ) { inner ->
         Box(Modifier.fillMaxSize().padding(inner)) {
-            if (liveBgEnabled) LiveWeatherBackground(modifier = Modifier.fillMaxSize())
+            if (liveBgEnabled) LiveWeatherBackground(modifier = Modifier.fillMaxSize(), reading = weatherReading)
             when (tab) {
             0 -> TodayScreen(
                 statement = (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement,
@@ -122,8 +131,10 @@ fun PiraxApp(
                 statementViewModel = statementViewModel,
                 idCardViewModel = idCardViewModel,
                 paperworkViewModel = paperworkViewModel,
+                payslipViewModel = payslipViewModel,
                 profileViewModel = profileViewModel,
                 loadImage = loadImage,
+                onPickPayslipLogo = onPickPayslipLogo,
                 onSavePdf = onSavePdf,
                 onExportCsv = onExportCsv,
                 onImportCsv = onImportCsv,
@@ -139,6 +150,8 @@ fun PiraxApp(
                 onDeleteId = onDeleteId,
                 onExportReceipt = onExportReceipt,
                 onExportIncome = onExportIncome,
+                onExportPayslip = onExportPayslip,
+                onExportPayslips = onExportPayslips,
                 exportStatus = exportStatus,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -167,6 +180,10 @@ fun PiraxApp(
                 crashLogText = crashLogText,
                 liveBgEnabled = liveBgEnabled,
                 onLiveBgChange = onLiveBgChange,
+                weatherHometown = weatherHometown,
+                weatherStatus = weatherStatus,
+                onWeatherHometownChange = onWeatherHometownChange,
+                onWeatherRefresh = onWeatherRefresh,
                 modifier = Modifier.fillMaxSize(),
             )
         }

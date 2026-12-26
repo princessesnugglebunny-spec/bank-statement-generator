@@ -12,6 +12,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +35,10 @@ fun AboutScreen(
     crashLogText: String = "",
     liveBgEnabled: Boolean = false,
     onLiveBgChange: (Boolean) -> Unit = {},
+    weatherHometown: String = "",
+    weatherStatus: String = "",
+    onWeatherHometownChange: (String) -> Unit = {},
+    onWeatherRefresh: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -81,10 +86,24 @@ fun AboutScreen(
             SectionCard(title = "Appearance") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
-                        Text("Live background", style = MaterialTheme.typography.bodyMedium)
-                        Text("Animated paper wash behind Today and About. Off by default.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text("Live weather background", style = MaterialTheme.typography.bodyMedium)
+                        Text("Animated weather sky behind the app. Off by default. Uses your hometown for real-time weather.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Switch(checked = liveBgEnabled, onCheckedChange = onLiveBgChange)
+                }
+                androidx.compose.material3.OutlinedTextField(
+                    value = weatherHometown,
+                    onValueChange = onWeatherHometownChange,
+                    label = { Text("Hometown (city/suburb or lat,lon)") },
+                    placeholder = { Text("e.g. Dubbo NSW or -32.25,148.60") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                )
+                OutlinedButton(onClick = onWeatherRefresh, modifier = Modifier.fillMaxWidth()) {
+                    Text("Refresh weather")
+                }
+                if (weatherStatus.isNotBlank()) {
+                    Text(weatherStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
             SectionCard(title = "Diagnostics") {

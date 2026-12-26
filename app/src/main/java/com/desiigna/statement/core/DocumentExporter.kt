@@ -9,8 +9,10 @@ import com.desiigna.statement.core.csv.StatementCsvExporter
 import com.desiigna.statement.core.csv.StatementExportFormat
 import com.desiigna.statement.data.Statement
 import com.desiigna.statement.data.IncomeSummary
+import com.desiigna.statement.data.Payslip
 import com.desiigna.statement.data.Receipt
 import com.desiigna.statement.pdf.IncomePdfRenderer
+import com.desiigna.statement.pdf.PayslipPdfRenderer
 import com.desiigna.statement.pdf.ReceiptPdfRenderer
 import com.desiigna.statement.pdf.StatementPdfRenderer
 import java.io.File
@@ -47,6 +49,12 @@ class DocumentExporter(
     fun saveIncomePdf(summary: IncomeSummary): Uri {
         val file = outputFile("income-summary", "pdf")
         return IncomePdfRenderer.renderToFile(context, summary, file)
+    }
+
+    fun savePayslipPdf(slip: Payslip): Uri {
+        val file = outputFile("payslip", "pdf")
+        val logo = loadImage(slip.logoUri)
+        return PayslipPdfRenderer.renderToFile(context, slip, logo, file)
     }
 
     fun saveIdPng(record: IdCardRecord): Uri {

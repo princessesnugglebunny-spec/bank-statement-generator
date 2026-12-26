@@ -26,6 +26,8 @@ import com.desiigna.statement.core.IdCardStore
 import com.desiigna.statement.core.LocalImageStore
 import com.desiigna.statement.core.LocalJsonStore
 import com.desiigna.statement.core.UpdateChecker
+import com.desiigna.statement.core.weather.WeatherStore
+import com.desiigna.statement.core.weather.WeatherReading
 import com.desiigna.statement.core.UpdateController
 import com.desiigna.statement.data.StatementRepository
 import com.desiigna.statement.data.StatementStore
@@ -36,13 +38,17 @@ import com.desiigna.statement.ui.IdCardViewModel
 import com.desiigna.statement.ui.PiraxApp
 import com.desiigna.statement.ui.StatementTheme
 import com.desiigna.statement.data.IncomeSummaryStore
+import com.desiigna.statement.data.PayslipStore
 import com.desiigna.statement.data.ProfileFillMapper
 import com.desiigna.statement.data.ProfileVaultStore
 import com.desiigna.statement.data.ReceiptStore
 import com.desiigna.statement.ui.PaperworkViewModel
+import com.desiigna.statement.ui.PayslipViewModel
 import com.desiigna.statement.ui.ProfileVaultViewModel
 import com.desiigna.statement.ui.StatementViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
 
@@ -52,6 +58,8 @@ class MainActivity : ComponentActivity() {
     private val vaultStore by lazy { ProfileVaultStore(this) }
     private val receiptStore by lazy { ReceiptStore(this) }
     private val incomeStore by lazy { IncomeSummaryStore(this) }
+    private val payslipStore by lazy { PayslipStore(this) }
+    private val weatherStore by lazy { WeatherStore(this) }
     private val ozStore by lazy { OzMemoryStore(this) }
     private val ozSecrets by lazy { OzSecretStore(this) }
     private val exporter by lazy { DocumentExporter(this, imageStore) }
@@ -89,6 +97,14 @@ class MainActivity : ComponentActivity() {
             }
         })[PaperworkViewModel::class.java]
     }
+    private val payslipViewModel: PayslipViewModel by lazy {
+        ViewModelProvider(this, object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <T : ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+                return PayslipViewModel(payslipStore) as T
+            }
+        })[PayslipViewModel::class.java]
+    }
     private val ozViewModel: OzViewModel by lazy {
         ViewModelProvider(this, object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
@@ -115,6 +131,9 @@ class MainActivity : ComponentActivity() {
     private var showOnboarding by mutableStateOf(false)
     private var liveBgEnabled by mutableStateOf(false)
     private var checklistState by mutableStateOf<Map<String, Boolean>>(emptyMap())
+    private var weatherReading by mutableStateOf<WeatherReading?>(null)
+    private var weatherHometown by mutableStateOf("")
+    private var weatherStatus by mutableStateOf("")
 
     private val saveDocumentLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { dest ->
         val source = pendingExportUri
@@ -138,6 +157,7 @@ class MainActivity : ComponentActivity() {
                 put("oz", ozStore.exportJson())
                 put("receipts", org.json.JSONArray(receiptStore.exportJson()))
                 put("income", org.json.JSONArray(incomeStore.exportJson()))
+                put("payslips", org.json.JSONArray(payslipStore.exportJson()))
             }.toString(2)
             contentResolver.openOutputStream(dest)?.use { it.write(payload.toByteArray()) } ?: error("No output stream")
         }.isSuccess
@@ -154,6 +174,7 @@ class MainActivity : ComponentActivity() {
             if (obj.has("oz")) ozStore.importJson(obj.getJSONObject("oz").toString())
             if (obj.has("receipts")) receiptStore.importJson(obj.getJSONArray("receipts").toString())
             if (obj.has("income")) incomeStore.importJson(obj.getJSONArray("income").toString())
+            if (obj.has("payslips")) payslipStore.importJson(obj.getJSONArray("payslips").toString())
             paperworkViewModel.load()
             statementViewModel.setSaved(statementStore.load())
             idCardViewModel.setSaved(idStore.load())
@@ -187,6 +208,15 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra(android.content.Intent.EXTRA_TEXT)?.let { sharedText = it }
     }
 
+    private val pickPayslipLogoLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        runCatching {
+            val path = imageStore.import(this, uri)
+            payslipViewModel.logoUri = path
+            if (path == null) toast("Could not import logo")
+        }.onFailure { toast("Could not import logo: ${it.message}") }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         installCrashHandler()
@@ -199,7 +229,11 @@ class MainActivity : ComponentActivity() {
         runCatching { ozViewModel.load() }
         runCatching { paperworkViewModel.load() }
         runCatching { profileViewModel.load() }
+        runCatching { payslipViewModel.load() }
         runCatching { loadChecklistState() }
+        weatherHometown = weatherStore.loadHomeTown()
+        weatherReading = weatherStore.loadReading()
+        if (weatherHometown.isNotBlank()) refreshWeather(force = false)
         crashLogText = runCatching { java.io.File(filesDir, "crash.txt").takeIf { it.exists() }?.readText().orEmpty() }.getOrDefault("")
         setContent {
             StatementTheme {
@@ -209,6 +243,7 @@ class MainActivity : ComponentActivity() {
                         idCardViewModel = idCardViewModel,
                         ozViewModel = ozViewModel,
                         paperworkViewModel = paperworkViewModel,
+                        payslipViewModel = payslipViewModel,
                         profileViewModel = profileViewModel,
                         onFillProfile = {
                             val vault = profileViewModel.loadVault()
@@ -231,6 +266,24 @@ class MainActivity : ComponentActivity() {
                             exportStatus = "Income summary PDF ready. Choose where to save it."
                             saveDocumentLauncher.launch("pirax-income-summary.pdf")
                         },
+                        onExportPayslip = { slip ->
+                            pendingExportUri = exporter.savePayslipPdf(slip)
+                            exporter.pruneExports()
+                            exportStatus = "Payslip PDF ready. Choose where to save it."
+                            saveDocumentLauncher.launch("pirax-payslip.pdf")
+                        },
+                        onExportPayslips = { slips ->
+                            slips.forEachIndexed { index, slip ->
+                                val uri = exporter.savePayslipPdf(slip)
+                                pendingExportUri = uri
+                                if (index == slips.lastIndex) {
+                                    exporter.pruneExports()
+                                    exportStatus = "Saved ${slips.size} payslip PDFs. Choose where to save the last one."
+                                    saveDocumentLauncher.launch("pirax-payslip-${index + 1}.pdf")
+                                }
+                            }
+                        },
+                        onPickPayslipLogo = { pickPayslipLogoLauncher.launch(arrayOf("image/*")) },
                         loadImage = { path -> exporter.loadImage(path) },
                         onSavePdf = { savePdf() },
                         onExportCsv = { format -> saveStatementCsv(format) },
@@ -277,6 +330,14 @@ class MainActivity : ComponentActivity() {
                         exportStatus = exportStatus,
                         checklistState = checklistState,
                         onChecklistToggle = { id, done -> toggleChecklist(id, done) },
+                        weatherReading = weatherReading,
+                        weatherHometown = weatherHometown,
+                        weatherStatus = weatherStatus,
+                        onWeatherHometownChange = {
+                            weatherHometown = it
+                            weatherStore.saveHomeTown(it)
+                        },
+                        onWeatherRefresh = { refreshWeather(force = true) },
                     )
                 }
             }
@@ -286,6 +347,25 @@ class MainActivity : ComponentActivity() {
     private fun loadChecklistState() {
         val facts = ozStore.loadFacts().associate { it.key to it.value }
         checklistState = com.desiigna.statement.core.money.StartingFreshChecklist.items.associate { it.id to (facts[com.desiigna.statement.core.money.StartingFreshChecklist.FACT_PREFIX + it.id] == "1") }
+    }
+
+    private fun refreshWeather(force: Boolean) {
+        val home = weatherHometown.trim()
+        if (home.isBlank()) {
+            weatherStatus = "Enter a hometown to load real-time weather."
+            return
+        }
+        weatherStatus = "Refreshing weather…"
+        lifecycleScope.launch {
+            val reading = withContext(Dispatchers.IO) { weatherStore.fetch(home, force) }
+            weatherReading = reading
+            weatherStatus = if (reading != null) {
+                val loc = weatherStore.loadLocation()?.name?.takeIf { it.isNotBlank() } ?: home
+                "${reading.summary()} · $loc"
+            } else {
+                "Could not load weather. Check hometown or connection."
+            }
+        }
     }
 
     private fun toggleChecklist(id: String, done: Boolean) {
@@ -384,6 +464,7 @@ class MainActivity : ComponentActivity() {
         ozSecrets.clear()
         receiptStore.clear()
         incomeStore.clear()
+        payslipStore.clear()
         profileViewModel.clear()
         paperworkViewModel.load()
         imageStore.prune(emptySet())
