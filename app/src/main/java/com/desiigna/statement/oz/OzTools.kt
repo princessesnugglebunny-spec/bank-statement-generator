@@ -45,6 +45,8 @@ object OzToolNames {
     const val FILE_WRITE = "file_write"
     const val FILE_DELETE = "file_delete"
     const val FILE_DOWNLOAD = "file_download"
+    const val GUIDES_LIST = "guides_list"
+    const val GUIDE_READ = "guide_read"
 
     val requiresConfirmation = setOf(
         MEMORY_SET, PLACES_SCAN, BSB_LOOKUP, RESEARCH_PAYSLIP_CREDIT, CHECKLIST_SET,
@@ -80,6 +82,8 @@ fun ozToolDefinitions(): JSONArray = JSONArray().also { arr ->
     arr.put(toolDef(OzToolNames.FILE_WRITE, "Write a text file to Oz sandbox storage (app-local). Requires user confirmation.", props("path" to strProp("Relative file path"), "content" to strProp("Text content"), "append" to strProp("true to append, default false")), listOf("path", "content")))
     arr.put(toolDef(OzToolNames.FILE_DELETE, "Delete a file from Oz sandbox storage (app-local). Requires user confirmation.", props("path" to strProp("Relative file path")), listOf("path")))
     arr.put(toolDef(OzToolNames.FILE_DOWNLOAD, "Download a URL into Oz sandbox storage (app-local). Requires user confirmation and online consent.", props("url" to strProp("https:// URL"), "path" to strProp("Relative destination path")), listOf("url", "path")))
+    arr.put(toolDef(OzToolNames.GUIDES_LIST, "List built-in and imported guides available in the app.", props(), emptyList()))
+    arr.put(toolDef(OzToolNames.GUIDE_READ, "Read a guide by id/title (built-in or imported).", props("id" to strProp("Guide id or title")), listOf("id")))
 }
 
 private fun strProp(desc: String): JSONObject = JSONObject().put("type", "string").put("description", desc)
@@ -105,10 +109,11 @@ class OzToolExecutor(
     private val addressProvider: () -> Triple<String, String, String>,
     private val statementProvider: () -> Statement? = { null },
     private val sandboxRootProvider: () -> File? = { null },
+    private val guidesProvider: () -> List<Pair<String, String>> = { emptyList() },
 ) {
     suspend fun execute(call: OzToolCall): String {
         val args = runCatching { JSONObject(call.arguments.ifBlank { "{}" }) }.getOrDefault(JSONObject())
-        return when (call.name) {
+        val result = when (call.name) {
             OzToolNames.MEMORY_GET -> memoryGet(args)
             OzToolNames.MEMORY_SET -> memorySet(args)
             OzToolNames.CORPUS_SEARCH -> corpusSearch(args)
@@ -136,8 +141,12 @@ class OzToolExecutor(
             OzToolNames.FILE_WRITE -> fileWrite(args)
             OzToolNames.FILE_DELETE -> fileDelete(args)
             OzToolNames.FILE_DOWNLOAD -> fileDownload(args)
+            OzToolNames.GUIDES_LIST -> guidesList()
+            OzToolNames.GUIDE_READ -> guideRead(args)
             else -> "Unknown tool: ${call.name}"
         }
+        store.appendLog("tool:${call.name}", OzHash.sha256(call.arguments.take(500)), result.take(200))
+        return result
     }
 
     private fun memoryGet(args: JSONObject): String {
@@ -588,14 +597,39 @@ class OzToolExecutor(
                             readTimeout = 20000
                             setRequestProperty("User-Agent", "Pirax/1.0")
                         }
-                        conn.inputStream.use { input -> file.outputStream().use { out -> input.copyTo(out) } }
+                        val maxBytes = 10L * 1024L * 1024L
+                        var total = 0L
+                        conn.inputStream.use { input ->
+                            file.outputStream().use { out ->
+                                val buf = ByteArray(8192)
+                                while (true) {
+                                    val n = input.read(buf)
+                                    if (n <= 0) break
+                                    total += n
+                                    if (total > maxBytes) error("Download exceeds 10 MB limit")
+                                    out.write(buf, 0, n)
+                                }
+                            }
+                        }
                         conn.disconnect()
-                        "Downloaded to ${file.name} (${file.length()} bytes)."
+                        "Downloaded to ${file.name} ($total bytes)."
                     }.getOrElse { "Download failed: ${it.message}" }
                 }
             }
         }
     }
+    private fun guidesList(): String {
+        val all = guidesProvider()
+        if (all.isEmpty()) return "No guides available."
+        return "Guides:\n" + all.joinToString("\n") { "- ${it.first}" }
+    }
+
+    private fun guideRead(args: JSONObject): String {
+        val q = args.optString("id").trim().lowercase()
+        val match = guidesProvider().firstOrNull { it.first.lowercase() == q || it.first.lowercase().contains(q) }
+        return match?.second?.take(6000) ?: "Guide not found: ${args.optString("id")}"
+    }
+
     private fun safeKey(raw: String): String? {
         val key = raw.trim().lowercase()
         val ok = key.length in 2..64 && key.matches(Regex("^[a-z][a-z0-9_.]*$"))

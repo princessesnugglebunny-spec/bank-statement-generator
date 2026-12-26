@@ -45,6 +45,7 @@ class OzViewModel(
     private val client: OzClient = OzClient(),
     private val statementProvider: () -> Statement? = { null },
     private val sandboxRootProvider: () -> File? = { null },
+    private val guidesProvider: () -> List<Pair<String, String>> = { emptyList() },
 ) : ViewModel() {
     private val _ui = MutableStateFlow(OzUiState())
     val ui: StateFlow<OzUiState> = _ui
@@ -60,7 +61,7 @@ class OzViewModel(
     private val toolExecutor: OzToolExecutor by lazy {
         OzToolExecutor(store, scout, client, { _ui.value.config }, { secrets.loadApiKey() }, {
             Triple(addressSuburb, addressPostcode, addressState)
-        }, statementProvider, sandboxRootProvider)
+        }, statementProvider, sandboxRootProvider, guidesProvider)
     }
 
     fun load() {

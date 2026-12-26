@@ -22,7 +22,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.desiigna.statement.R
-import com.desiigna.statement.data.Guides
 
 @Composable
 fun AboutScreen(
@@ -68,20 +67,6 @@ fun AboutScreen(
                 Text(stringResource(R.string.disclaimer_body_1), style = MaterialTheme.typography.bodyMedium)
                 Text(stringResource(R.string.disclaimer_body_2), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(stringResource(R.string.about_local_data), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            SectionCard(title = "Guides", subtitle = "Plain-language AU money basics. Information only — not financial advice.") {
-                Guides.all.forEach { guide ->
-                    SectionCard(
-                        title = guide.title,
-                        subtitle = guide.subtitle,
-                        collapsible = true,
-                        initiallyExpanded = false,
-                    ) {
-                        guide.body.forEach { paragraph ->
-                            Text(paragraph, style = MaterialTheme.typography.bodySmall)
-                        }
-                    }
-                }
             }
             SectionCard(title = "Appearance") {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {

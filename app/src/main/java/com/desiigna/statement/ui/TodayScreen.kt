@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.dp
 import com.desiigna.statement.core.au.AuMoney
 import com.desiigna.statement.core.checks.BalanceReconciler
 import com.desiigna.statement.core.checks.SubscriptionDetector
+import com.desiigna.statement.data.Guides
+import com.desiigna.statement.data.ImportedGuide
 import com.desiigna.statement.data.Statement
 import com.desiigna.statement.data.formatMoney
 
@@ -36,9 +38,12 @@ fun TodayScreen(
     savedIds: Int,
     candidateCount: Int,
     corpusCount: Int,
+    importedGuides: List<ImportedGuide> = emptyList(),
     onOpenStatements: () -> Unit,
     onOpenId: () -> Unit,
     onOpenOz: () -> Unit,
+    onUploadGuide: () -> Unit = {},
+    onDeleteGuide: (ImportedGuide) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val recon = remember(statement) { statement?.let { BalanceReconciler.reconcileStatement(it) } }
@@ -120,6 +125,34 @@ fun TodayScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = PiraxColors.Accent),
                     ) { Text("New statement", color = PiraxColors.OnAccent) }
                     OutlinedButton(onClick = onOpenOz, modifier = Modifier.heightIn(min = 48.dp)) { Text("Ask Oz") }
+                }
+            }
+
+            SectionCard(title = "Guides", subtitle = "Plain-language AU money basics. Upload .txt/.md guides to read here.") {
+                OutlinedButton(onClick = onUploadGuide, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Text("Upload guide (.txt / .md)")
+                }
+                if (importedGuides.isNotEmpty()) {
+                    Text("Your guides", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    importedGuides.forEach { guide ->
+                        SectionCard(title = guide.title, subtitle = guide.fileName, collapsible = true, initiallyExpanded = false) {
+                            Text(guide.body.ifBlank { "(Empty file)" }, style = MaterialTheme.typography.bodySmall)
+                            OutlinedButton(onClick = { onDeleteGuide(guide) }) { Text("Remove") }
+                        }
+                    }
+                }
+                Text("Built-in guides", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Guides.all.forEach { guide ->
+                    SectionCard(
+                        title = guide.title,
+                        subtitle = guide.subtitle,
+                        collapsible = true,
+                        initiallyExpanded = false,
+                    ) {
+                        guide.body.forEach { paragraph ->
+                            Text(paragraph, style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
                 }
             }
         }

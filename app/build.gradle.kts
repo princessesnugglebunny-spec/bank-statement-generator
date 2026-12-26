@@ -13,8 +13,8 @@ android {
         applicationId = "com.desiigna.statement"
         minSdk = 26
         targetSdk = 36
-        versionCode = 20
-        versionName = "1.4.8"
+        versionCode = 21
+        versionName = "1.4.9"
         vectorDrawables {
             useSupportLibrary = true
         }

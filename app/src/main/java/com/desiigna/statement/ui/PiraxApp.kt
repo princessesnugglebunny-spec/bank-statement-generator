@@ -32,6 +32,7 @@ import com.desiigna.statement.R
 import com.desiigna.statement.core.IdCardRecord
 import com.desiigna.statement.core.csv.StatementExportFormat
 import com.desiigna.statement.core.UpdateChecker
+import com.desiigna.statement.data.ImportedGuide
 import com.desiigna.statement.data.StatementRecord
 import com.desiigna.statement.oz.OzViewModel
 
@@ -81,6 +82,9 @@ fun PiraxApp(
     onDismissOnboarding: () -> Unit = {},
     checklistState: Map<String, Boolean> = emptyMap(),
     onChecklistToggle: (String, Boolean) -> Unit = { _, _ -> },
+    importedGuides: List<ImportedGuide> = emptyList(),
+    onUploadGuide: () -> Unit = {},
+    onDeleteGuide: (ImportedGuide) -> Unit = {},
     weatherReading: com.desiigna.statement.core.weather.WeatherReading? = null,
     weatherHometown: String = "",
     weatherStatus: String = "",
@@ -128,9 +132,12 @@ fun PiraxApp(
                 savedIds = idCardViewModel.savedRecords.size,
                 candidateCount = ozUi.candidates.size,
                 corpusCount = ozUi.corpus.size,
+                importedGuides = importedGuides,
                 onOpenStatements = { docSection = "statements"; tab = 1 },
                 onOpenId = { docSection = "id"; tab = 1 },
                 onOpenOz = { tab = 3 },
+                onUploadGuide = onUploadGuide,
+                onDeleteGuide = onDeleteGuide,
                 modifier = Modifier.fillMaxSize(),
             )
             1 -> DocumentsHub(

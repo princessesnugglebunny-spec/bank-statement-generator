@@ -36,6 +36,8 @@ import com.desiigna.statement.oz.OzViewModel
 import com.desiigna.statement.ui.IdCardViewModel
 import com.desiigna.statement.ui.PiraxApp
 import com.desiigna.statement.ui.StatementTheme
+import com.desiigna.statement.data.GuideLibrary
+import com.desiigna.statement.data.ImportedGuide
 import com.desiigna.statement.data.IncomeSummaryStore
 import com.desiigna.statement.data.PayslipStore
 import com.desiigna.statement.data.ProfileFillMapper
@@ -59,6 +61,7 @@ class MainActivity : ComponentActivity() {
     private val incomeStore by lazy { IncomeSummaryStore(this) }
     private val payslipStore by lazy { PayslipStore(this) }
     private val weatherStore by lazy { WeatherStore(this) }
+    private val guideLibrary by lazy { GuideLibrary(this) }
     private val ozStore by lazy { OzMemoryStore(this) }
     private val ozSecrets by lazy { OzSecretStore(this) }
     private val exporter by lazy { DocumentExporter(this, imageStore) }
@@ -115,6 +118,11 @@ class MainActivity : ComponentActivity() {
                         (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement
                     },
                     sandboxRootProvider = { java.io.File(filesDir, "oz_workspace") },
+                    guidesProvider = {
+                        val builtIn = com.desiigna.statement.data.Guides.all.map { g -> g.title to (g.title + "\n" + g.subtitle + "\n\n" + g.body.joinToString("\n\n")) }
+                        val imported = guideLibrary.list().map { g -> g.title to g.body }
+                        builtIn + imported
+                    },
                 ) as T
             }
         })[OzViewModel::class.java]
@@ -134,6 +142,7 @@ class MainActivity : ComponentActivity() {
     private var weatherReading by mutableStateOf<WeatherReading?>(null)
     private var weatherHometown by mutableStateOf("")
     private var weatherStatus by mutableStateOf("")
+    private var importedGuides by mutableStateOf<List<ImportedGuide>>(emptyList())
 
     private val saveDocumentLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/octet-stream")) { dest ->
         val source = pendingExportUri
@@ -208,6 +217,18 @@ class MainActivity : ComponentActivity() {
         intent.getStringExtra(android.content.Intent.EXTRA_TEXT)?.let { sharedText = it }
     }
 
+    private val importGuideLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@registerForActivityResult
+        runCatching {
+            val name = uri.lastPathSegment?.substringAfterLast('/') ?: "guide.md"
+            val content = contentResolver.openInputStream(uri)?.bufferedReader()?.readText().orEmpty()
+            if (content.isBlank()) error("File is empty")
+            guideLibrary.import(name, content)
+            importedGuides = guideLibrary.list()
+            toast("Guide imported")
+        }.onFailure { toast("Could not import guide: ${it.message}") }
+    }
+
     private val pickPayslipLogoLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
         runCatching {
@@ -231,6 +252,7 @@ class MainActivity : ComponentActivity() {
         runCatching { profileViewModel.load() }
         runCatching { payslipViewModel.load() }
         runCatching { loadChecklistState() }
+        importedGuides = runCatching { guideLibrary.list() }.getOrDefault(emptyList())
         weatherHometown = weatherStore.loadHomeTown()
         weatherReading = weatherStore.loadReading()
         if (weatherHometown.isNotBlank()) refreshWeather(force = false)
@@ -330,6 +352,9 @@ class MainActivity : ComponentActivity() {
                         exportStatus = exportStatus,
                         checklistState = checklistState,
                         onChecklistToggle = { id, done -> toggleChecklist(id, done) },
+                        importedGuides = importedGuides,
+                        onUploadGuide = { importGuideLauncher.launch(arrayOf("text/*", "text/plain", "text/markdown", "application/octet-stream")) },
+                        onDeleteGuide = { guide -> guideLibrary.delete(guide.id); importedGuides = guideLibrary.list() },
                         weatherReading = weatherReading,
                         weatherHometown = weatherHometown,
                         weatherStatus = weatherStatus,
