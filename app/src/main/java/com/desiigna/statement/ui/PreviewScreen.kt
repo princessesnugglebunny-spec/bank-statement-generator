@@ -33,7 +33,20 @@ import com.desiigna.statement.data.formatMoney
 fun StatementCard(
     modifier: Modifier,
     statement: Statement,
+    largeText: Boolean = false,
 ) {
+    val scaledDensity = androidx.compose.ui.platform.LocalDensity.current
+    val effectiveDensity = androidx.compose.ui.unit.Density(
+        scaledDensity.density,
+        if (largeText) scaledDensity.fontScale * 1.4f else scaledDensity.fontScale,
+    )
+    androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides effectiveDensity) {
+        StatementCardContent(modifier, statement)
+    }
+}
+
+@Composable
+private fun StatementCardContent(modifier: Modifier, statement: Statement) {
     val template = findTemplate(statement.details.bankTemplateId)
     val accent = runCatching { Color(android.graphics.Color.parseColor(template.headerColor)) }.getOrElse { PiraxColors.Ink }
     val d = statement.details
@@ -85,7 +98,7 @@ fun StatementCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFFF8FAFC))
+                .background(PiraxColors.SurfaceMutedInner)
                 .padding(horizontal = 18.dp, vertical = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
         ) {
@@ -105,7 +118,7 @@ fun StatementCard(
             }
         }
 
-        HorizontalDivider(color = Color(0xFFD9E2EC))
+        HorizontalDivider(color = PiraxColors.Line)
 
         // Summary boxes
         Row(
@@ -120,7 +133,7 @@ fun StatementCard(
             SummaryBox("Closing balance", formatMoney(statement.closingBalance), modifier = Modifier.weight(1f), emphasis = true)
         }
 
-        HorizontalDivider(color = Color(0xFFD9E2EC))
+        HorizontalDivider(color = PiraxColors.Line)
 
         // Transaction table
         Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp)) {
@@ -128,7 +141,7 @@ fun StatementCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFFF1F5F9))
+                    .background(PiraxColors.SurfaceAlt)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
             ) {
                 TableCell("Date", Modifier.weight(0.16f), header = true)
@@ -144,13 +157,13 @@ fun StatementCard(
                 TableCell("", Modifier.weight(0.14f), align = TextAlign.End)
                 TableCell(formatMoney(statement.details.openingBalance), Modifier.weight(0.16f), align = TextAlign.End, weight = FontWeight(700))
             }
-            HorizontalDivider(color = Color(0xFFEDF2F7))
+            HorizontalDivider(color = PiraxColors.SurfaceMuted)
 
             statement.transactions.forEachIndexed { index, txn ->
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(if (index % 2 == 0) Color.White else Color(0xFFFBFCFE))
+                        .background(if (index % 2 == 0) Color.White else PiraxColors.SurfaceMutedInner)
                         .padding(horizontal = 8.dp, vertical = 7.dp),
                     verticalAlignment = Alignment.Top,
                 ) {
@@ -180,7 +193,7 @@ fun StatementCard(
                         weight = FontWeight(600),
                     )
                 }
-                HorizontalDivider(color = Color(0xFFEDF2F7))
+                HorizontalDivider(color = PiraxColors.SurfaceMuted)
             }
         }
 
@@ -188,7 +201,7 @@ fun StatementCard(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFFF8FAFC))
+                .background(PiraxColors.SurfaceMutedInner)
                 .padding(horizontal = 18.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(4.dp),
         ) {
@@ -221,7 +234,7 @@ private fun SummaryBox(
 ) {
     Column(
         modifier = modifier
-            .background(if (emphasis) Color(0xFFF1F5F9) else Color.White, RoundedCornerShape(8.dp))
+            .background(if (emphasis) PiraxColors.SurfaceAlt else Color.White, RoundedCornerShape(8.dp))
             .padding(horizontal = 8.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {

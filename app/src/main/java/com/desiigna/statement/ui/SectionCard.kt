@@ -45,8 +45,9 @@ internal fun SectionCard(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -82,7 +83,7 @@ internal fun StickyActionBar(
 ) {
     Surface(
         modifier = modifier.fillMaxWidth(),
-        color = PiraxColors.Surface,
+        color = MaterialTheme.colorScheme.surface,
         tonalElevation = 1.dp,
         shadowElevation = 4.dp,
     ) {

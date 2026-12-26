@@ -58,7 +58,7 @@ internal fun ProfileSheet(viewModel: ProfileVaultViewModel, onDismiss: () -> Uni
         Text(
             "Use “Fill from profile” on Statements and Paperwork to copy fields in — each fill is yours to check before saving a document.",
             style = MaterialTheme.typography.bodySmall,
-            color = PiraxColors.Muted,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }

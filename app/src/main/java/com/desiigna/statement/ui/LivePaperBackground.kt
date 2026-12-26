@@ -49,7 +49,7 @@ fun LivePaperBackground(modifier: Modifier = Modifier) {
         val ay = h * (0.16f + drift * 0.05f)
         drawCircle(
             brush = Brush.radialGradient(
-                colors = listOf(washA.copy(alpha = 0.10f), Color.Transparent),
+                colors = listOf(washA.copy(alpha = 0.06f), Color.Transparent),
                 center = Offset(ax, ay),
                 radius = w * 0.55f,
             ),
@@ -70,7 +70,7 @@ fun LivePaperBackground(modifier: Modifier = Modifier) {
         for (index in 0 until 28) {
             val x = (((index * 37) % 100) / 100f + drift * 0.05f) % 1f * w
             val y = ((index * 53) % 100) / 100f * h
-            drawCircle(color = scheme.onSurface, radius = 1.1f, center = Offset(x, y), alpha = 0.10f)
+            drawCircle(color = scheme.onSurface, radius = 1.1f, center = Offset(x, y), alpha = 0.06f)
         }
         drawRect(
             brush = Brush.verticalGradient(
