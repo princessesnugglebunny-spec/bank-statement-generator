@@ -19,8 +19,7 @@ import androidx.lifecycle.viewmodel.CreationExtras
 import androidx.lifecycle.lifecycleScope
 import com.desiigna.statement.core.DocumentExporter
 import com.desiigna.statement.core.au.AuDate
-import com.desiigna.statement.core.csv.AuStatementImportParser
-import com.desiigna.statement.core.csv.ImportStatementBuilder
+import com.desiigna.statement.core.csv.ImportChecker
 import com.desiigna.statement.core.csv.StatementExportFormat
 import com.desiigna.statement.core.IdCardRecord
 import com.desiigna.statement.core.IdCardStore
@@ -169,14 +168,12 @@ class MainActivity : ComponentActivity() {
             val details = statementViewModel.details
             val from = AuDate.parse(details.fromDate)
             val to = AuDate.parse(details.toDate)
-            val result = AuStatementImportParser.parse(raw, from, to)
-            if (result.txns.isEmpty()) error(result.errors.firstOrNull() ?: "No transactions found in that CSV")
-            ImportStatementBuilder.build(result, details) to result.skipped
+            ImportChecker.check(raw, details, from, to)
         }
         outcome.fold(
-            onSuccess = { (statement, skipped) ->
-                statementViewModel.importParsedStatement(statement)
-                exportStatus = "Imported ${statement.transactions.size} transactions" + if (skipped > 0) " ($skipped rows skipped)." else "."
+            onSuccess = { report ->
+                if (report.statement != null) statementViewModel.importParsedStatement(report.statement)
+                exportStatus = report.summary
                 toast(exportStatus)
             },
             onFailure = { exportStatus = "CSV import failed: ${it.message}"; toast(exportStatus) },

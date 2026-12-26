@@ -35,12 +35,12 @@ object AuStatementImportParser {
         else StatementImportResult(errors = listOf("No recognisable header row (Date/Description/Amount expected)"))
     }
 
-    private val HEADER_WORDS = setOf("date", "amount", "debit", "debits", "withdrawals", "credit", "credits", "deposits", "balance", "description", "particulars", "transaction", "payee")
+    private val HEADER_WORDS = setOf("date", "amount", "debit", "debits", "withdrawals", "withdrawal", "credit", "credits", "deposits", "deposit", "money out $", "money in $", "balance", "balance ($)", "description", "particulars", "transaction", "transaction description", "details", "narrative", "payee")
 
     private data class Columns(val date: Int, val desc: Int, val debit: Int, val credit: Int, val amount: Int, val balance: Int, val ref: Int)
 
     private fun columns(header: List<String>): Columns = Columns(
-        date = header.indexOfFirst { it == "date" },
+        date = header.indexOfFirst { it == "date" || it == "transaction date" },
         desc = header.indexOfFirst { it in DESC_WORDS } .takeIf { it >= 0 } ?: header.indexOfFirst { it == "payee" },
         debit = header.indexOfFirst { it in DEBIT_WORDS },
         credit = header.indexOfFirst { it in CREDIT_WORDS },
@@ -49,9 +49,9 @@ object AuStatementImportParser {
         ref = header.indexOfFirst { it == "reference" || it == "ref" || it == "refno" },
     )
 
-    private val DESC_WORDS = setOf("description", "particulars", "transaction", "transaction details", "details", "narrative")
-    private val DEBIT_WORDS = setOf("debit", "debits", "withdrawals", "withdrawal")
-    private val CREDIT_WORDS = setOf("credit", "credits", "deposits", "deposit")
+    private val DESC_WORDS = setOf("description", "transaction description", "particulars", "transaction", "transaction details", "details", "narrative")
+    private val DEBIT_WORDS = setOf("debit", "debits", "withdrawals", "withdrawal", "money out $", "money out", "debit amount")
+    private val CREDIT_WORDS = setOf("credit", "credits", "deposits", "deposit", "money in $", "money in", "credit amount")
 
     private fun parseWithHeader(
         lines: List<String>,
@@ -94,7 +94,7 @@ object AuStatementImportParser {
         periodTo: LocalDate?,
     ): RowParse {
         val cells = splitCsv(line)
-        val desc = cells.getOrElse(cols.desc) { "" }.trim()
+        val desc = cleanDescription(cells.getOrElse(cols.desc) { "" })
         val balanceCents = if (cols.balance >= 0) cells.getOrElse(cols.balance) { "" }.let { AuMoney.parseCents(it) } else null
         val isOpening = desc.contains("opening balance", ignoreCase = true) || desc.contains("brought forward", ignoreCase = true)
         val dateCell = cells.getOrElse(cols.date) { "" }.trim()
@@ -126,6 +126,12 @@ object AuStatementImportParser {
             else -> null
         }
     }
+
+    /** Removes NAB dotted leader lines and notice rows that are not transactions. */
+    private fun cleanDescription(raw: String): String = raw
+        .replace(Regex("""\.{3,}"""), " ")
+        .replace(Regex("""\s+"""), " ")
+        .trim()
 
     internal fun splitCsv(line: String): List<String> {
         val out = mutableListOf<String>()

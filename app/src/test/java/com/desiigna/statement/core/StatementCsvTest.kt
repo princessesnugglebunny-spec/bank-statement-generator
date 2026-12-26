@@ -86,4 +86,82 @@ class StatementCsvTest {
         assertEquals(0L, result.txns[0].creditCents)
         assertEquals(245000L, result.txns[1].creditCents)
     }
+
+    @Test
+    fun `import commbank signed-amount csv`() {
+        val csv = """Date,Amount,Description,Balance
+03/11/2025,-86.40,WOOLWORTHS 3321 PENRITH,1000.00
+04/11/2025,2450.00,ACME PTY LTD PAYMENT,3450.00"""
+        val result = AuStatementImportParser.parse(csv, LocalDate.of(2025, 11, 1), LocalDate.of(2025, 11, 30))
+        assertEquals(2, result.txns.size)
+        assertEquals(8640L, result.txns[0].debitCents)
+        assertEquals(0L, result.txns[0].creditCents)
+        assertEquals(245000L, result.txns[1].creditCents)
+        assertEquals(345000L, result.txns[1].balanceCents)
+    }
+
+    @Test
+    fun `import anz signed-amount no-balance csv`() {
+        val csv = """Date,Amount,Description
+01/08/25,-42.50,EFTPOS GUMAN Y GOMEZ
+02/08/25,1200.00,SALARY ACME"""
+        val result = AuStatementImportParser.parse(csv, LocalDate.of(2025, 8, 1), LocalDate.of(2025, 8, 31))
+        assertEquals(2, result.txns.size)
+        assertEquals(LocalDate.of(2025, 8, 1), result.txns[0].date)
+        assertEquals(4250L, result.txns[0].debitCents)
+        assertEquals(120000L, result.txns[1].creditCents)
+        assertEquals(null, result.txns[0].balanceCents)
+    }
+
+    @Test
+    fun `import westpac debit-credit csv`() {
+        val csv = """Date,Description,Debit,Credit,Balance
+03/11/2025,WOOLWORTHS 3321,86.40,,1000.00
+04/11/2025,ACME PTY LTD,,2450.00,3450.00"""
+        val result = AuStatementImportParser.parse(csv, LocalDate.of(2025, 11, 1), LocalDate.of(2025, 11, 30))
+        assertEquals(2, result.txns.size)
+        assertEquals(8640L, result.txns[0].debitCents)
+        assertEquals(0L, result.txns[0].creditCents)
+        assertEquals(245000L, result.txns[1].creditCents)
+    }
+
+    @Test
+    fun `import ing money-out-in csv`() {
+        val csv = """Date,Description,Money out $,Money in $,Balance ($)
+03/11/2025,WOOLWORTHS 3321,86.40,,1000.00
+04/11/2025,ACME PTY LTD,,2450.00,3450.00"""
+        val result = AuStatementImportParser.parse(csv, LocalDate.of(2025, 11, 1), LocalDate.of(2025, 11, 30))
+        assertEquals(2, result.txns.size)
+        assertEquals(8640L, result.txns[0].debitCents)
+        assertEquals(245000L, result.txns[1].creditCents)
+        assertEquals(100000L, result.txns[0].balanceCents)
+    }
+
+    @Test
+    fun `import macquarie details debit-credit csv`() {
+        val csv = """Transaction Date,Details,Debit Amount,Credit Amount,Balance
+03/11/2025,WOOLWORTHS 3321,86.40,,1000.00
+04/11/2025,ACME PTY LTD,,2450.00,3450.00"""
+        val result = AuStatementImportParser.parse(csv, LocalDate.of(2025, 11, 1), LocalDate.of(2025, 11, 30))
+        assertEquals(2, result.txns.size)
+        assertEquals(8640L, result.txns[0].debitCents)
+        assertEquals(245000L, result.txns[1].creditCents)
+    }
+
+    @Test
+    fun `import checker reports reconciled result`() {
+        val csv = """Date,Description,Debit,Credit,Balance
+03/11/2025,WOOLWORTHS 3321,86.40,,1000.00
+04/11/2025,ACME PTY LTD,,2450.00,3450.00"""
+        val report = com.desiigna.statement.core.csv.ImportChecker.check(
+            raw = csv,
+            baseDetails = AccountDetails.initial().copy(openingBalance = 1086.40),
+            periodFrom = LocalDate.of(2025, 11, 1),
+            periodTo = LocalDate.of(2025, 11, 30),
+        )
+        assertEquals(2, report.importedCount)
+        assertEquals(true, report.reconciled)
+        assertTrue(report.statement != null)
+        assertTrue(report.summary.contains("reconcile"))
+    }
 }
