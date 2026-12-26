@@ -59,12 +59,14 @@ object OzToolNames {
     const val INCOME_DRAFT_PREVIEW = "income_draft_preview"
     const val PAYSLIP_DRAFT_PREVIEW = "payslip_draft_preview"
     const val ACTION_TIMELINE = "action_timeline"
+    const val UNDO_LAST_SANDBOX = "undo_last_sandbox"
+    const val PDF_RENDER_PAGE = "pdf_render_page"
 
     val requiresConfirmation = setOf(
         MEMORY_SET, PLACES_SCAN, BSB_LOOKUP, RESEARCH_PAYSLIP_CREDIT, CHECKLIST_SET,
         WEB_SEARCH, WEB_FETCH, FILE_WRITE, FILE_DELETE, FILE_DOWNLOAD, NOTE_SAVE, UNDO_LAST_WRITE,
         RECEIPT_DRAFT_CREATE, INCOME_DRAFT_CREATE, PAYSLIP_DRAFT_CREATE,
-        OCR_EXTRACT_TEXT, UNDO_LAST_DRAFT,
+        OCR_EXTRACT_TEXT, UNDO_LAST_DRAFT, UNDO_LAST_SANDBOX, PDF_RENDER_PAGE,
     )
 }
 
@@ -110,6 +112,8 @@ fun ozToolDefinitions(): JSONArray = JSONArray().also { arr ->
     arr.put(toolDef(OzToolNames.INCOME_DRAFT_PREVIEW, "Preview an income summary draft (no save). Returns validation + formatted summary.", props("personName" to strProp("Person name"), "payerName" to strProp("Payer name"), "gross" to numProp("Gross dollars"), "tax" to numProp("Tax withheld dollars"), "superAmount" to numProp("Super dollars"), "periodFrom" to strProp("dd/MM/yyyy"), "periodTo" to strProp("dd/MM/yyyy")), listOf("personName", "payerName", "gross")))
     arr.put(toolDef(OzToolNames.PAYSLIP_DRAFT_PREVIEW, "Preview a payslip draft (no save). Returns calculated gross/net/super and 3 weekly dates.", props("employeeName" to strProp("Employee name"), "employerName" to strProp("Employer name"), "hours" to numProp("Hours"), "hourlyRate" to numProp("Hourly rate dollars"), "tax" to numProp("PAYG tax dollars"), "abn" to strProp("Employer ABN")), listOf("employeeName", "employerName", "hours", "hourlyRate")))
     arr.put(toolDef(OzToolNames.ACTION_TIMELINE, "Show recent Oz action timeline (tool/action, detail, hash) for audit/review.", props("limit" to numProp("Max entries, default 20")), emptyList()))
+    arr.put(toolDef(OzToolNames.UNDO_LAST_SANDBOX, "Undo last sandbox import/delete (restores previous file when available). Requires user confirmation.", props(), emptyList()))
+    arr.put(toolDef(OzToolNames.PDF_RENDER_PAGE, "Render a PDF page from sandbox to a PNG image in sandbox (for OCR). Requires user confirmation.", props("path" to strProp("Relative PDF path"), "page" to numProp("Page number, 1-based (default 1)"), "out" to strProp("Output PNG path (default <name>_page1.png)")), listOf("path")))
 }
 
 private fun strProp(desc: String): JSONObject = JSONObject().put("type", "string").put("description", desc)
@@ -185,6 +189,8 @@ class OzToolExecutor(
             OzToolNames.INCOME_DRAFT_PREVIEW -> incomeDraftPreview(args)
             OzToolNames.PAYSLIP_DRAFT_PREVIEW -> payslipDraftPreview(args)
             OzToolNames.ACTION_TIMELINE -> actionTimeline(args)
+            OzToolNames.UNDO_LAST_SANDBOX -> undoLastSandbox()
+            OzToolNames.PDF_RENDER_PAGE -> pdfRenderPage(args)
             else -> "Unknown tool: ${call.name}"
         }
         store.appendLog("tool:${call.name}", OzHash.sha256(call.arguments.take(500)), result.take(200))
@@ -650,8 +656,17 @@ class OzToolExecutor(
         return when {
             file == null -> "Invalid path."
             !file.exists() -> "File not found."
-            file.delete() -> "Deleted ${file.name}."
-            else -> "Could not delete ${file.name}."
+            else -> runCatching {
+                val root = sandboxRoot()
+                if (root != null) {
+                    val prev = File(root, ".undo_last_sandbox_prev.bin")
+                    prev.writeBytes(file.readBytes())
+                    File(root, ".undo_last_sandbox.json").writeText("""{"op":"delete","path":"${file.relativeTo(root).path}","hadPrev":true}""")
+                }
+                file.delete()
+                store.appendLog("file_delete", OzHash.sha256(file.name), "path=${file.name}")
+                "Deleted ${file.name}."
+            }.getOrElse { "Could not delete ${file.name}: ${it.message}" }
         }
     }
 
@@ -850,6 +865,70 @@ class OzToolExecutor(
     }
 
     @Suppress("ReturnCount")
+    private fun undoLastSandbox(): String {
+        val root = sandboxRoot() ?: return "File sandbox unavailable."
+        val marker = File(root, ".undo_last_sandbox.json")
+        if (!marker.exists()) return "No sandbox import/delete to undo."
+        val obj = runCatching { JSONObject(marker.readText()) }.getOrNull() ?: return "Undo marker unreadable."
+        val op = obj.optString("op")
+        val path = obj.optString("path")
+        val target = resolveSandbox(path) ?: return "Invalid sandbox target."
+        val prev = File(root, ".undo_last_sandbox_prev.bin")
+        val result = when (op) {
+            "import" -> {
+                val hadPrev = obj.optBoolean("hadPrev", false)
+                if (hadPrev && prev.exists()) {
+                    target.writeBytes(prev.readBytes())
+                    "Restored previous version of ${target.name}."
+                } else {
+                    if (target.exists()) target.delete()
+                    "Removed imported ${target.name}."
+                }
+            }
+            "delete" -> {
+                if (prev.exists()) {
+                    target.parentFile?.mkdirs()
+                    target.writeBytes(prev.readBytes())
+                    "Restored deleted ${target.name}."
+                } else "No backup found for ${target.name}."
+            }
+            else -> "Unknown undo operation."
+        }
+        runCatching { marker.delete() }; runCatching { prev.delete() }
+        store.appendLog("undo_last_sandbox", OzHash.sha256(path), "op=$op path=$path")
+        return result
+    }
+
+    @Suppress("ReturnCount")
+    private fun pdfRenderPage(args: JSONObject): String {
+        val file = resolveSandbox(args.optString("path")) ?: return "Invalid path."
+        if (!file.exists() || !file.isFile) return "File not found: ${args.optString("path")}"
+        val pageIndex = (args.optInt("page", 1) - 1).coerceAtLeast(0)
+        val outName = args.optString("out").trim().ifBlank { file.nameWithoutExtension + "_page${pageIndex + 1}.png" }
+        val out = resolveSandbox(outName) ?: return "Invalid output path."
+        return runCatching {
+            val pfd = android.os.ParcelFileDescriptor.open(file, android.os.ParcelFileDescriptor.MODE_READ_ONLY)
+            pfd.use { fd ->
+                val renderer = android.graphics.pdf.PdfRenderer(fd)
+                renderer.use { r ->
+                    if (pageIndex >= r.pageCount) return@runCatching "Page out of range (pages: ${r.pageCount})."
+                    val page = r.openPage(pageIndex)
+                    page.use { pg ->
+                        val scale = 2
+                        val bitmap = android.graphics.Bitmap.createBitmap(pg.width * scale, pg.height * scale, android.graphics.Bitmap.Config.ARGB_8888)
+                        bitmap.eraseColor(android.graphics.Color.WHITE)
+                        pg.render(bitmap, null, null, android.graphics.pdf.PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        out.parentFile?.mkdirs()
+                        out.outputStream().use { os -> bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, os) }
+                        bitmap.recycle()
+                        store.appendLog("pdf_render_page", OzHash.sha256(file.name), "path=${file.name} page=${pageIndex + 1} out=${out.name}")
+                        "Rendered ${file.name} page ${pageIndex + 1}/${r.pageCount} to ${out.name}."
+                    }
+                }
+            }
+        }.getOrElse { "PDF render failed: ${it.message}" }
+    }
+
     private fun actionTimeline(args: JSONObject): String {
         val limit = args.optInt("limit", 20).coerceIn(1, 100)
         val entries = store.loadLog().takeLast(limit).reversed()

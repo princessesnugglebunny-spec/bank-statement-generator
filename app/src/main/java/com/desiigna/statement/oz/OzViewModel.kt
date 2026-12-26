@@ -473,7 +473,14 @@ class OzViewModel(
         val file = runCatching { java.io.File(root, path).canonicalFile }.getOrNull() ?: return
         val rootPath = runCatching { root.canonicalPath }.getOrNull() ?: return
         if (!file.path.startsWith(rootPath + java.io.File.separator)) return
-        runCatching { if (file.exists()) file.delete() }
+        runCatching {
+            if (file.exists()) {
+                val prev = java.io.File(root, ".undo_last_sandbox_prev.bin")
+                prev.writeBytes(file.readBytes())
+                java.io.File(root, ".undo_last_sandbox.json").writeText("""{"op":"delete","path":"${file.relativeTo(root).path}","hadPrev":true}""")
+                file.delete()
+            }
+        }
         store.appendLog("sandbox_delete_ui", OzHash.sha256(path), "path=$path")
         refreshData()
         postNotice(_ui.value.activeThreadId, "Deleted $path from sandbox.")
