@@ -160,3 +160,90 @@ object OzHash {
         return md.digest(input.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
     }
 }
+
+/** Conversation thread persisted locally; messages are the source of truth for replay. */
+data class OzThread(
+    val id: String = UUID.randomUUID().toString(),
+    val title: String = "New conversation",
+    val createdAt: Long = System.currentTimeMillis(),
+    val updatedAt: Long = System.currentTimeMillis(),
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id); put("title", title); put("createdAt", createdAt); put("updatedAt", updatedAt)
+    }
+    companion object {
+        fun fromJson(o: JSONObject): OzThread = OzThread(
+            id = o.optString("id", UUID.randomUUID().toString()),
+            title = o.optString("title", "New conversation").ifBlank { "New conversation" },
+            createdAt = o.optLong("createdAt"),
+            updatedAt = o.optLong("updatedAt"),
+        )
+    }
+}
+
+/**
+ * One timeline entry. [kind] is one of: text, tool, error, notice.
+ * [role] is user / assistant / system / tool. Tool entries carry [toolName]
+ * and a [toolStatus] of running / done / error / pending.
+ */
+data class ChatMessage(
+    val id: String = UUID.randomUUID().toString(),
+    val threadId: String = "",
+    val role: String = "assistant",
+    val kind: String = "text",
+    val text: String = "",
+    val ts: Long = System.currentTimeMillis(),
+    val toolName: String = "",
+    val toolDetail: String = "",
+    val toolStatus: String = "",
+    val errorKind: String = "",
+) {
+    fun toJson(): JSONObject = JSONObject().apply {
+        put("id", id); put("threadId", threadId); put("role", role); put("kind", kind)
+        put("text", text); put("ts", ts); put("toolName", toolName)
+        put("toolDetail", toolDetail); put("toolStatus", toolStatus); put("errorKind", errorKind)
+    }
+    companion object {
+        fun fromJson(o: JSONObject): ChatMessage = ChatMessage(
+            id = o.optString("id", UUID.randomUUID().toString()),
+            threadId = o.optString("threadId"),
+            role = o.optString("role", "assistant"),
+            kind = o.optString("kind", "text"),
+            text = o.optString("text"),
+            ts = o.optLong("ts"),
+            toolName = o.optString("toolName"),
+            toolDetail = o.optString("toolDetail"),
+            toolStatus = o.optString("toolStatus"),
+            errorKind = o.optString("errorKind"),
+        )
+    }
+}
+
+/** Plain-language classification of a provider failure — shown verbatim in the UI. */
+enum class OzErrorKind(val title: String, val guidance: String) {
+    AUTH("Sign-in needed", "Your API key was rejected. Open Settings, check the key, then try again."),
+    RATE_LIMIT("Provider is busy", "Too many requests right now. Wait a moment, or keep working with local tools."),
+    CONTENT_FILTER("Provider declined that request", "The hosted model declined to answer. Rephrase it, switch model in Settings, or use a local action below — your draft is kept."),
+    NETWORK("No connection", "Could not reach the endpoint. Local memory, import, and corpus tools still work offline."),
+    EMPTY("Empty reply", "The provider returned nothing usable. Try again, or switch model in Settings."),
+    UNKNOWN("Something went wrong", "The request failed. Your draft is kept; local tools remain available."),
+}
+
+object OzErrorClassifier {
+    fun classify(raw: String, finishReason: String = ""): OzErrorKind {
+        val hay = "$finishReason $raw".lowercase()
+        val isFilter = hay.contains("content_filter") || hay.contains("content filter") || hay.contains("refusal") || hay.contains("declined")
+        val isAuth = hay.contains("401") || hay.contains("403") || hay.contains("invalid_token") || hay.contains("unauthorized") || hay.contains("authentication")
+        val isRate = hay.contains("429") || hay.contains("rate") || hay.contains("quota")
+        val isEmpty = hay.contains("empty")
+        val isNet = hay.contains("unknownhost") || hay.contains("connect") || hay.contains("timeout") || hay.contains("timed out") || hay.contains("cleartext")
+        return when {
+            isFilter -> OzErrorKind.CONTENT_FILTER
+            isAuth -> OzErrorKind.AUTH
+            isRate -> OzErrorKind.RATE_LIMIT
+            isEmpty -> OzErrorKind.EMPTY
+            isNet -> OzErrorKind.NETWORK
+            else -> OzErrorKind.UNKNOWN
+        }
+    }
+}

@@ -20,6 +20,8 @@ class OzMemoryStore(context: Context) {
     private val snapshotStore = LocalJsonStore(AndroidStorage(context, "oz_snapshots"), "oz_snapshots", version = 1, maxRecords = 20)
     private val logStore = LocalJsonStore(AndroidStorage(context, "oz_log"), "oz_log", version = 1, maxRecords = 500)
     private val configStore = LocalJsonStore(AndroidStorage(context, "oz_config"), "oz_config", version = 1, maxRecords = 1)
+    private val threadStore = LocalJsonStore(AndroidStorage(context, "oz_threads"), "oz_threads", version = 1, maxRecords = 50)
+    private val messageStore = LocalJsonStore(AndroidStorage(context, "oz_messages"), "oz_messages", version = 1, maxRecords = 2000)
 
     fun loadFacts(): List<MemoryFact> = factsStore.load().map(MemoryFact::fromJson)
     fun saveFacts(facts: List<MemoryFact>) = factsStore.save(facts.map { it.toJson() })
@@ -84,8 +86,40 @@ class OzMemoryStore(context: Context) {
 
     fun clearAll() {
         factsStore.clear(); corpusStore.clear(); snapshotStore.clear(); logStore.clear()
-        // config kept? no - clear all means clear all; caller decides.
-        configStore.clear()
+        configStore.clear(); threadStore.clear(); messageStore.clear()
+    }
+
+    // ---- Conversations (persisted threads; exported in backup, secrets excluded) ----
+
+    fun loadThreads(): List<OzThread> = threadStore.load().map(OzThread::fromJson).sortedByDescending { it.updatedAt }
+    fun saveThreads(threads: List<OzThread>) = threadStore.save(threads.map { it.toJson() })
+    fun createThread(title: String = "New conversation"): OzThread {
+        val thread = OzThread(title = title.ifBlank { "New conversation" })
+        saveThreads(listOf(thread) + loadThreads())
+        return thread
+    }
+    fun touchThread(threadId: String) {
+        val threads = loadThreads().map { if (it.id == threadId) it.copy(updatedAt = System.currentTimeMillis()) else it }
+        saveThreads(threads)
+    }
+    fun loadMessages(threadId: String): List<ChatMessage> =
+        messageStore.load().map(ChatMessage::fromJson).filter { it.threadId == threadId }.sortedBy { it.ts }
+    fun appendMessage(message: ChatMessage) {
+        val all = (messageStore.load().map(ChatMessage::fromJson) + message).takeLast(2000)
+        messageStore.save(all.map { it.toJson() })
+        touchThread(message.threadId)
+    }
+    fun replaceMessage(updated: ChatMessage) {
+        val all = messageStore.load().map(ChatMessage::fromJson).map { if (it.id == updated.id) updated else it }
+        messageStore.save(all.map { it.toJson() })
+    }
+    fun deleteMessage(messageId: String) {
+        val all = messageStore.load().map(ChatMessage::fromJson).filterNot { it.id == messageId }
+        messageStore.save(all.map { it.toJson() })
+    }
+    fun clearThread(threadId: String) {
+        val all = messageStore.load().map(ChatMessage::fromJson).filterNot { it.threadId == threadId }
+        messageStore.save(all.map { it.toJson() })
     }
 
     fun exportJson(): JSONObject = JSONObject().apply {
@@ -95,6 +129,8 @@ class OzMemoryStore(context: Context) {
         put("log", JSONArray(loadLog().map { it.toJson() }))
         val cfg = loadConfig()
         put("config", cfg.copy(googlePlacesKey = "").toJson()) // never export secrets
+        put("threads", JSONArray(loadThreads().map { it.toJson() }))
+        put("messages", JSONArray(messageStore.load()))
     }
 
     fun importJson(raw: String) {
@@ -104,6 +140,8 @@ class OzMemoryStore(context: Context) {
         obj.optJSONArray("snapshots")?.let { arr -> snapshotStore.save((0 until arr.length()).mapNotNull { arr.optJSONObject(it) }) }
         obj.optJSONArray("log")?.let { arr -> logStore.save((0 until arr.length()).mapNotNull { arr.optJSONObject(it) }) }
         obj.optJSONObject("config")?.let { saveConfig(OzConfig.fromJson(it).copy(googlePlacesKey = "")) }
+        obj.optJSONArray("threads")?.let { arr -> threadStore.save((0 until arr.length()).mapNotNull { arr.optJSONObject(it) }) }
+        obj.optJSONArray("messages")?.let { arr -> messageStore.save((0 until arr.length()).mapNotNull { arr.optJSONObject(it) }) }
     }
 
     /** Deterministic retrieval: same snapshot+seed+radius => same result. */

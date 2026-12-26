@@ -99,7 +99,7 @@ fun PiraxApp(
                 exportStatus = exportStatus,
                 modifier = Modifier.padding(inner),
             )
-            2 -> OzScreen(
+            2 -> OzChatScreen(
                 viewModel = ozViewModel,
                 suburb = statementViewModel.details.city,
                 postcode = statementViewModel.details.postcode,
