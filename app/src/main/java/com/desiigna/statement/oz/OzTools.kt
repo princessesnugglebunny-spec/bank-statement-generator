@@ -47,10 +47,13 @@ object OzToolNames {
     const val FILE_DOWNLOAD = "file_download"
     const val GUIDES_LIST = "guides_list"
     const val GUIDE_READ = "guide_read"
+    const val NOTE_SAVE = "note_save"
+    const val UNDO_LAST_WRITE = "undo_last_write"
+    const val EXPORT_REDACTED_PREVIEW = "export_redacted_preview"
 
     val requiresConfirmation = setOf(
         MEMORY_SET, PLACES_SCAN, BSB_LOOKUP, RESEARCH_PAYSLIP_CREDIT, CHECKLIST_SET,
-        WEB_SEARCH, WEB_FETCH, FILE_WRITE, FILE_DELETE, FILE_DOWNLOAD,
+        WEB_SEARCH, WEB_FETCH, FILE_WRITE, FILE_DELETE, FILE_DOWNLOAD, NOTE_SAVE, UNDO_LAST_WRITE,
     )
 }
 
@@ -84,6 +87,9 @@ fun ozToolDefinitions(): JSONArray = JSONArray().also { arr ->
     arr.put(toolDef(OzToolNames.FILE_DOWNLOAD, "Download a URL into Oz sandbox storage (app-local). Requires user confirmation and online consent.", props("url" to strProp("https:// URL"), "path" to strProp("Relative destination path")), listOf("url", "path")))
     arr.put(toolDef(OzToolNames.GUIDES_LIST, "List built-in and imported guides available in the app.", props(), emptyList()))
     arr.put(toolDef(OzToolNames.GUIDE_READ, "Read a guide by id/title (built-in or imported).", props("id" to strProp("Guide id or title")), listOf("id")))
+    arr.put(toolDef(OzToolNames.NOTE_SAVE, "Save a note to Oz sandbox notes/. Requires user confirmation.", props("title" to strProp("Note title"), "content" to strProp("Note text")), listOf("title", "content")))
+    arr.put(toolDef(OzToolNames.UNDO_LAST_WRITE, "Undo the last Oz sandbox file write (restores backup if available). Requires user confirmation.", props(), emptyList()))
+    arr.put(toolDef(OzToolNames.EXPORT_REDACTED_PREVIEW, "Preview a redacted export of the active statement (masks account/BSB/name).", props("format" to strProp("XERO, MYOB_CSV, GENERIC_CSV or QIF")), emptyList()))
 }
 
 private fun strProp(desc: String): JSONObject = JSONObject().put("type", "string").put("description", desc)
@@ -143,6 +149,9 @@ class OzToolExecutor(
             OzToolNames.FILE_DOWNLOAD -> fileDownload(args)
             OzToolNames.GUIDES_LIST -> guidesList()
             OzToolNames.GUIDE_READ -> guideRead(args)
+            OzToolNames.NOTE_SAVE -> noteSave(args)
+            OzToolNames.UNDO_LAST_WRITE -> undoLastWrite()
+            OzToolNames.EXPORT_REDACTED_PREVIEW -> exportRedactedPreview(args)
             else -> "Unknown tool: ${call.name}"
         }
         store.appendLog("tool:${call.name}", OzHash.sha256(call.arguments.take(500)), result.take(200))
@@ -485,10 +494,14 @@ class OzToolExecutor(
                     getText("https://html.duckduckgo.com/html/?q=" + URLEncoder.encode(query, "UTF-8"))
                 }
                 val results = parseSearchHtml(html.orEmpty())
+                store.appendLog("web_search", OzHash.sha256(query), "q=$query hits=${results.size}")
                 if (results.isEmpty()) {
                     "No readable web results for '$query'."
                 } else {
-                    "Web results for '$query':\n" + results.joinToString("\n") { "- ${it.first} — ${it.second}" }
+                    val summary = results.joinToString("\n") { "- ${it.first} — ${it.second}" }
+                    store.putFact("last_web_search_query", query.take(120), "oz-tool")
+                    store.putFact("last_web_search_top", (results.firstOrNull()?.second ?: "").take(200), "oz-tool")
+                    "Web results for '$query':\n$summary"
                 }
             }
         }
@@ -511,6 +524,8 @@ class OzToolExecutor(
                         .replace(Regex("\\s+"), " ")
                         .trim()
                     val clipped = if (text.length > 4000) text.take(4000) + " …(truncated)" else text
+                    store.appendLog("web_fetch", OzHash.sha256(url), "url=${url.take(120)} chars=${text.length}")
+                    store.putFact("last_web_fetch_url", url.take(200), "oz-tool")
                     "Fetched $url\n$clipped"
                 }
             }
@@ -564,7 +579,15 @@ class OzToolExecutor(
         val append = args.optString("append").equals("true", true)
         file.parentFile?.mkdirs()
         return runCatching {
+            val root = sandboxRoot()
+            if (root != null && file.exists()) {
+                val bak = File(root, ".undo_last_write.bak")
+                val meta = File(root, ".undo_last_write.path")
+                bak.writeText(file.readText())
+                meta.writeText(file.canonicalPath)
+            }
             if (append) file.appendText(content) else file.writeText(content)
+            store.appendLog("file_write", OzHash.sha256(content), "path=${file.name} bytes=${file.length()} append=$append")
             "Wrote ${file.name} (${file.length()} bytes)."
         }.getOrElse { "Could not write file: ${it.message}" }
     }
@@ -599,6 +622,7 @@ class OzToolExecutor(
                         }
                         val maxBytes = 10L * 1024L * 1024L
                         var total = 0L
+                        val digest = java.security.MessageDigest.getInstance("SHA-256")
                         conn.inputStream.use { input ->
                             file.outputStream().use { out ->
                                 val buf = ByteArray(8192)
@@ -606,18 +630,82 @@ class OzToolExecutor(
                                     val n = input.read(buf)
                                     if (n <= 0) break
                                     total += n
-                                    if (total > maxBytes) error("Download exceeds 10 MB limit")
+                                    if (total > maxBytes) error("File too large (max 10 MB)")
+                                    digest.update(buf, 0, n)
                                     out.write(buf, 0, n)
                                 }
                             }
                         }
                         conn.disconnect()
-                        "Downloaded to ${file.name} ($total bytes)."
-                    }.getOrElse { "Download failed: ${it.message}" }
+                        val hash = digest.digest().joinToString("") { b -> "%02x".format(java.util.Locale.US, b) }.take(16)
+                        store.appendLog("file_download", OzHash.sha256(url), "path=${file.name} bytes=$total sha256=$hash")
+                        "Downloaded to ${file.name} ($total bytes, sha256:$hash)."
+                    }.getOrElse {
+                        runCatching { if (file.exists()) file.delete() }
+                        "Download failed: ${it.message}"
+                    }
                 }
             }
         }
     }
+    private fun noteSave(args: JSONObject): String {
+        val title = args.optString("title").trim().ifBlank { "note" }.replace(Regex("[^A-Za-z0-9._ -]"), "_")
+        val content = args.optString("content")
+        val file = resolveSandbox("notes/$title.txt") ?: return "Invalid path."
+        file.parentFile?.mkdirs()
+        return runCatching {
+            file.writeText(content)
+            store.appendLog("note_save", OzHash.sha256(content), "path=${file.name}")
+            "Saved note ${file.name} (${file.length()} bytes)."
+        }.getOrElse { "Could not save note: ${it.message}" }
+    }
+
+    private fun undoLastWrite(): String {
+        val root = sandboxRoot() ?: return "File sandbox unavailable."
+        val bak = File(root, ".undo_last_write.bak")
+        val meta = File(root, ".undo_last_write.path")
+        val targetPath = runCatching { meta.readText().trim() }.getOrNull()
+        val result = when {
+            !bak.exists() || targetPath.isNullOrBlank() -> "No file write to undo."
+            !targetPath.startsWith(root.canonicalPath + File.separator) -> "Undo target is outside sandbox."
+            else -> {
+                val target = File(targetPath)
+                target.parentFile?.mkdirs()
+                target.writeText(bak.readText())
+                store.appendLog("undo_last_write", OzHash.sha256(targetPath), "path=${target.name}")
+                bak.delete()
+                meta.delete()
+                "Restored ${target.name}."
+            }
+        }
+        return result
+    }
+
+    private fun exportRedactedPreview(args: JSONObject): String {
+        val statement = statementProvider()
+        if (statement == null) return "No active statement. Open Statements first."
+        val formatName = args.optString("format", "XERO").uppercase().trim()
+        val format = StatementExportFormat.values().firstOrNull { it.name == formatName } ?: StatementExportFormat.XERO
+        val redacted = statement.copy(
+            details = statement.details.copy(
+                accountHolder = "REDACTED",
+                bsb = "000-000",
+                accountNumber = "XXXX0000",
+                addressLine1 = "REDACTED",
+                addressLine2 = "",
+                customerEmail = "",
+                customerPhone = "",
+            )
+        )
+        val content = StatementCsvExporter.export(redacted, format)
+        val manifest = EvidenceManifest.build("export_redacted_preview", content, listOf("format=$formatName", "rows=${redacted.transactions.size}", "redacted=true"))
+        store.putFact("last_export_manifest_hash", EvidenceManifest.hashOf(manifest), "oz-tool")
+        store.appendLog("export_redacted_preview", OzHash.sha256(content), "format=$formatName")
+        val lines = content.lines()
+        val head = lines.take(6).joinToString("\n")
+        return "$head\n… ${lines.size} lines total (${format.label}, redacted). Manifest hash ${EvidenceManifest.hashOf(manifest).take(12)} recorded."
+    }
+
     private fun guidesList(): String {
         val all = guidesProvider()
         if (all.isEmpty()) return "No guides available."
