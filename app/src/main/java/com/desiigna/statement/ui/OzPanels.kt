@@ -40,19 +40,19 @@ internal fun OzMemorySheet(
     var confirmingClear by remember { mutableStateOf(false) }
     OzSheet("Memory", "Deterministic local facts and accepted corpus.", onDismiss) {
         Text("Facts", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        if (facts.isEmpty()) Text("No facts remembered yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (facts.isEmpty()) Text("No facts remembered yet.", style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
         facts.take(30).forEach { fact ->
             Text("${fact.key} = ${fact.value}", style = MaterialTheme.typography.bodySmall)
             Text(fact.source, style = MaterialTheme.typography.labelSmall)
         }
         Text("Accepted corpus · ${corpus.size}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        if (corpus.isEmpty()) Text("No accepted businesses yet. Accept candidates to build the corpus.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (corpus.isEmpty()) Text("No accepted businesses yet. Accept candidates to build the corpus.", style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
         corpus.take(30).forEach { b ->
             Text("${b.name} — ${b.suburb} ${b.postcode} (${b.source})", style = MaterialTheme.typography.bodySmall)
         }
         Text("Snapshots · ${snapshots.size}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         snapshots.take(5).forEach { snap ->
-            Text("${snap.contentHash.take(12)} · ${snap.businesses.size} businesses · ${snap.sourceSummary}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("${snap.contentHash.take(12)} · ${snap.businesses.size} businesses · ${snap.sourceSummary}", style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onSnapshot, modifier = Modifier.heightIn(min = 48.dp)) { Text("Save snapshot") }
@@ -80,12 +80,12 @@ internal fun OzCandidatesSheet(
 ) {
     OzSheet("Candidates", "Review before anything enters the corpus snapshot.", onDismiss) {
         if (candidates.isEmpty()) {
-            Text("No pending candidates. Run Scan nearby or import a CSV/GeoJSON file.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("No pending candidates. Run Scan nearby or import a CSV/GeoJSON file.", style = MaterialTheme.typography.bodyMedium, color = PiraxColors.Muted)
         }
         candidates.take(40).forEach { b ->
             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Text(b.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                Text("${b.category} · ${b.suburb} ${b.postcode} · ${b.source}${if (b.license.isNotBlank()) " · ${b.license}" else ""}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("${b.category} · ${b.suburb} ${b.postcode} · ${b.source}${if (b.license.isNotBlank()) " · ${b.license}" else ""}", style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 6.dp)) {
                     OutlinedButton(onClick = { onAccept(setOf(b.id)) }, modifier = Modifier.heightIn(min = 44.dp)) {
                         Icon(Icons.Filled.Check, contentDescription = null)
@@ -114,11 +114,11 @@ internal fun OzCandidatesSheet(
 @Composable
 internal fun OzAuditSheet(log: List<AgentLogEntry>, onDismiss: () -> Unit) {
     OzSheet("Audit log", "Hash-chained record of Oz actions on this device.", onDismiss) {
-        if (log.isEmpty()) Text("No audit entries yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (log.isEmpty()) Text("No audit entries yet.", style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
         log.take(40).forEach { entry ->
             Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                 Text(entry.action, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
-                if (entry.detail.isNotBlank()) Text(entry.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (entry.detail.isNotBlank()) Text(entry.detail, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
             }
         }
     }

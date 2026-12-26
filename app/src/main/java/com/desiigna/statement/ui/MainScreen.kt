@@ -94,7 +94,6 @@ fun MainScreen(
         if (uri != null) viewModel.selectLogoUri(uri)
     }
     var fullPagePreview by remember { mutableStateOf(false) }
-    var largePreview by remember { mutableStateOf(false) }
     val bank = findTemplate(viewModel.details.bankTemplateId)
 
     BoxWithConstraints(modifier = modifier.fillMaxSize()) {
@@ -128,8 +127,6 @@ fun MainScreen(
                 canShare = canShare,
                 onSaveStatement = onSaveStatement,
                 exportStatus = exportStatus,
-                largePreview = largePreview,
-                onLargePreviewChange = { largePreview = it },
             )
         }
         val detailsCard: @Composable () -> Unit = { DetailsCard(viewModel = viewModel, onFillProfile = onFillProfile) }
@@ -217,10 +214,10 @@ private fun BankTemplateCard(
             onValueChange = { query = it },
             label = { Text(stringResource(R.string.search_templates)) },
             modifier = Modifier.fillMaxWidth(),
-            textStyle = TextStyle(fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurface),
+            textStyle = TextStyle(fontSize = 14.sp, color = PiraxColors.Ink),
             colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-                focusedContainerColor = MaterialTheme.colorScheme.surface,
+                unfocusedContainerColor = PiraxColors.SurfaceAlt,
+                focusedContainerColor = PiraxColors.Surface,
             ),
             singleLine = true,
         )
@@ -235,7 +232,7 @@ private fun BankTemplateCard(
                     onClick = { viewModel.updateField { it.copy(bankTemplateId = template.id) } },
                     label = { Text(template.shortName) },
                     colors = FilterChipDefaults.filterChipColors(
-                        containerColor = if (selected) PiraxColors.Accent else MaterialTheme.colorScheme.surfaceVariant,
+                        containerColor = if (selected) PiraxColors.Accent else PiraxColors.SurfaceAlt,
                         labelColor = if (selected) PiraxColors.OnAccent else PiraxColors.Ink,
                     ),
                 )
@@ -263,8 +260,6 @@ private fun PreviewCard(
     canShare: Boolean,
     onSaveStatement: () -> Unit,
     exportStatus: String = "",
-    largePreview: Boolean = false,
-    onLargePreviewChange: (Boolean) -> Unit = {},
 ) {
     val previewDescription = stringResource(R.string.content_description_statement_card)
     val realtimeEnabled = viewModel.realtimePreview && viewModel.options.deterministic
@@ -301,13 +296,6 @@ private fun PreviewCard(
                 Switch(
                     checked = viewModel.realtimePreview,
                     onCheckedChange = viewModel::toggleRealtimePreview,
-                )
-                Spacer(Modifier.width(12.dp))
-                Text("Large text", style = MaterialTheme.typography.bodySmall)
-                Spacer(Modifier.width(4.dp))
-                Switch(
-                    checked = largePreview,
-                    onCheckedChange = onLargePreviewChange,
                 )
             }
             Box(
@@ -347,7 +335,6 @@ private fun PreviewCard(
                             is StatementViewModel.StatementUiState.Success -> StatementCard(
                                 modifier = Modifier.fillMaxWidth(),
                                 statement = state.statement,
-                                largeText = largePreview,
                             )
                             StatementViewModel.StatementUiState.Empty -> EmptyState()
                         }
@@ -356,7 +343,7 @@ private fun PreviewCard(
             }
             ActionButtonGrid(actions)
             if (exportStatus.isNotBlank()) {
-                Text(exportStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(exportStatus, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
             }
         }
 }
@@ -381,9 +368,9 @@ private fun DetailsCard(viewModel: StatementViewModel, onFillProfile: () -> Unit
             label = { Text(stringResource(R.string.monthly_income_label)) },
             placeholder = { Text(stringResource(R.string.monthly_income_placeholder)) },
             modifier = Modifier.fillMaxWidth(),
-            textStyle = TextStyle(fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface),
+            textStyle = TextStyle(fontSize = 15.sp, color = PiraxColors.Ink),
             colors = OutlinedTextFieldDefaults.colors(
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
+                unfocusedContainerColor = PiraxColors.SurfaceAlt,
                 focusedContainerColor = PiraxColors.OnAccent,
             ),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
@@ -422,7 +409,7 @@ private fun SavedStatementsCard(
                 Text(
                     stringResource(R.string.no_saved_statements),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = PiraxColors.Muted,
                 )
             }
             viewModel.savedRecords.take(10).forEach { rec ->
@@ -439,7 +426,7 @@ private fun SavedStatementsCard(
                         Text(
                             java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(java.util.Date(rec.savedAtEpochMs)),
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = PiraxColors.Muted,
                         )
                     }
                     OutlinedButton(onClick = { viewModel.duplicateRecord(rec) }) { Text("Copy") }

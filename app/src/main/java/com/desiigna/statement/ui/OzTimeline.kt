@@ -123,9 +123,9 @@ private fun OzMessageFrame(reduceMotion: Boolean, content: @Composable () -> Uni
 @Composable
 private fun DateDivider(label: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outline))
-        Text(label, modifier = Modifier.padding(horizontal = 10.dp), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outline))
+        Box(Modifier.weight(1f).height(1.dp).background(PiraxColors.Line))
+        Text(label, modifier = Modifier.padding(horizontal = 10.dp), style = MaterialTheme.typography.labelSmall, color = PiraxColors.Muted)
+        Box(Modifier.weight(1f).height(1.dp).background(PiraxColors.Line))
     }
 }
 
@@ -155,7 +155,7 @@ private fun NoticeRow(text: String) {
         text,
         modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp),
         style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        color = PiraxColors.Muted,
     )
 }
 
@@ -182,9 +182,9 @@ private fun AssistantEntry(message: ChatMessage, isStreaming: Boolean, phase: St
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Surface(
-                color = MaterialTheme.colorScheme.surface,
+                color = PiraxColors.Surface,
                 shape = RoundedCornerShape(topStart = 6.dp, topEnd = 18.dp, bottomStart = 18.dp, bottomEnd = 18.dp),
-                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+                border = androidx.compose.foundation.BorderStroke(1.dp, PiraxColors.Line),
             ) {
                 Box(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
                     if (message.text.isBlank() && isStreaming) {
@@ -209,7 +209,7 @@ internal fun OzAvatar(size: Int) {
             .semantics { contentDescription = "Oz" },
         contentAlignment = Alignment.Center,
     ) {
-        Text("O", color = MaterialTheme.colorScheme.background, fontSize = (size * 0.55f).sp, fontWeight = FontWeight.Bold)
+        Text("O", color = PiraxColors.Paper, fontSize = (size * 0.55f).sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -228,11 +228,11 @@ private fun ThinkingDots(label: String) {
                 Modifier
                     .size(8.dp)
                     .clip(RoundedCornerShape(4.dp))
-                    .background(if (pulse) PiraxColors.Accent else MaterialTheme.colorScheme.outline),
+                    .background(if (pulse) PiraxColors.Accent else PiraxColors.Line),
             )
         }
         Spacer(Modifier.width(4.dp))
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(label, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
     }
 }
 
@@ -249,9 +249,9 @@ private fun ToolReceipt(message: ChatMessage, onApprove: () -> Unit, onReject: (
     }
     Column(Modifier.fillMaxWidth().padding(start = 44.dp)) {
         Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
+            color = PiraxColors.SurfaceMutedInner,
             shape = RoundedCornerShape(14.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            border = androidx.compose.foundation.BorderStroke(1.dp, PiraxColors.Line),
         ) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Row(
@@ -259,10 +259,10 @@ private fun ToolReceipt(message: ChatMessage, onApprove: () -> Unit, onReject: (
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
-                        Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+                        Modifier.size(32.dp).clip(RoundedCornerShape(9.dp)).background(PiraxColors.SurfaceAlt),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(18.dp))
+                        Icon(icon, contentDescription = null, tint = PiraxColors.Ink, modifier = Modifier.size(18.dp))
                     }
                     Spacer(Modifier.width(10.dp))
                     Column(Modifier.weight(1f)) {
@@ -272,15 +272,15 @@ private fun ToolReceipt(message: ChatMessage, onApprove: () -> Unit, onReject: (
                     Icon(
                         if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
                         contentDescription = if (expanded) "Hide details" else "Show details",
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        tint = PiraxColors.Muted,
                     )
                 }
                 AnimatedVisibility(visible = expanded) {
                     Column(Modifier.padding(top = 8.dp)) {
                         if (message.toolDetail.isNotBlank()) {
-                            Text(message.toolDetail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                            Text(message.toolDetail, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Ink)
                         } else {
-                            Text("No details yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("No details yet.", style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
                         }
                     }
                 }
@@ -314,7 +314,7 @@ private fun ErrorCard(message: ChatMessage, canRetry: Boolean, onRetry: () -> Un
         Surface(
             color = PiraxColors.CautionBg,
             shape = RoundedCornerShape(14.dp),
-            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+            border = androidx.compose.foundation.BorderStroke(1.dp, PiraxColors.Line),
         ) {
             Column(Modifier.padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -322,9 +322,9 @@ private fun ErrorCard(message: ChatMessage, canRetry: Boolean, onRetry: () -> Un
                     Spacer(Modifier.width(8.dp))
                     Text(kind.title, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = PiraxColors.CautionText)
                 }
-                Text(message.text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
+                Text(message.text, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Ink)
                 if (message.toolDetail.isNotBlank()) {
-                    Text(message.toolDetail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 4)
+                    Text(message.toolDetail, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted, maxLines = 4)
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
                     if (canRetry) {

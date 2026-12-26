@@ -36,7 +36,7 @@ internal fun OzSheet(title: String, subtitle: String, onDismiss: () -> Unit, con
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = MaterialTheme.colorScheme.background,
+        containerColor = PiraxColors.Paper,
     ) {
         Column(
             Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
@@ -44,7 +44,7 @@ internal fun OzSheet(title: String, subtitle: String, onDismiss: () -> Unit, con
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (subtitle.isNotBlank()) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
             }
             content()
             androidx.compose.foundation.layout.Spacer(Modifier.heightIn(min = 24.dp))
@@ -79,7 +79,7 @@ internal fun OzSettingsSheet(
             ) { Text("Save key", color = PiraxColors.OnAccent) }
             OutlinedButton(onClick = onTest, modifier = Modifier.heightIn(min = 48.dp)) { Text("Test connection") }
         }
-        if (apiKeyMasked.isNotBlank()) Text("Saved key: $apiKeyMasked", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (apiKeyMasked.isNotBlank()) Text("Saved key: $apiKeyMasked", style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
         OutlinedTextField(config.category, { v -> onConfig { it.copy(category = v) } }, label = { Text("Scan category") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(radiusText, { v ->
             radiusText = v
@@ -89,7 +89,7 @@ internal fun OzSettingsSheet(
         if (config.useGooglePlaces) {
             OutlinedTextField(config.googlePlacesKey, { v -> onConfig { it.copy(googlePlacesKey = v) } }, label = { Text("Google Places key") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         }
-        Text("Lookup sends only suburb, postcode, radius and category. Name, account and date of birth are never sent.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Lookup sends only suburb, postcode, radius and category. Name, account and date of birth are never sent.", style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
     }
 }
 

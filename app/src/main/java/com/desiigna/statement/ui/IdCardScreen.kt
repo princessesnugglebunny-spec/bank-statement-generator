@@ -242,11 +242,11 @@ private fun PreviewPanel(
             }
         }
         if (editingLayout) {
-            Text(dragLabel ?: "Drag photo, details, or QR blocks", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(dragLabel ?: "Drag photo, details, or QR blocks", style = MaterialTheme.typography.labelSmall, color = PiraxColors.Muted)
             Text(
                 "Photo ${pct(layout.photo.x)},${pct(layout.photo.y)} · Name ${pct(layout.name.x)},${pct(layout.name.y)} · DOB ${pct(layout.dob.x)},${pct(layout.dob.y)} · ID ${pct(layout.idNumber.x)},${pct(layout.idNumber.y)} · QR ${pct(layout.qr.x)},${pct(layout.qr.y)}",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = PiraxColors.Muted,
             )
             OutlinedButton(onClick = onResetLayout) { Text(stringResource(R.string.reset_layout)) }
         }
@@ -279,7 +279,7 @@ private fun PreviewPanel(
             ),
         )
         if (exportStatus.isNotBlank()) {
-            Text(exportStatus, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(exportStatus, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
         }
     }
 }
@@ -293,13 +293,12 @@ private fun LayoutEditorOverlay(
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val w = constraints.maxWidth.toFloat().coerceAtLeast(1f)
         val h = constraints.maxHeight.toFloat().coerceAtLeast(1f)
-        val gridColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.35f)
         Canvas(modifier = Modifier.matchParentSize()) {
             val stepX = size.width / 10f
             val stepY = size.height / 10f
             for (i in 1..9) {
-                drawLine(gridColor, Offset(i * stepX, 0f), Offset(i * stepX, size.height), strokeWidth = 1f)
-                drawLine(gridColor, Offset(0f, i * stepY), Offset(size.width, i * stepY), strokeWidth = 1f)
+                drawLine(PiraxColors.Line.copy(alpha = 0.35f), Offset(i * stepX, 0f), Offset(i * stepX, size.height), strokeWidth = 1f)
+                drawLine(PiraxColors.Line.copy(alpha = 0.35f), Offset(0f, i * stepY), Offset(size.width, i * stepY), strokeWidth = 1f)
             }
         }
         DraggableBlock("Photo", layout.photo, w, h, { onLayoutChange(layout.copy(photo = it)) }, onDragLabel)
@@ -359,7 +358,7 @@ private fun DraggableBlock(
             },
         contentAlignment = Alignment.TopStart,
     ) {
-        Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(4.dp))
+        Text(label, style = MaterialTheme.typography.labelSmall, color = PiraxColors.Accent, modifier = Modifier.padding(4.dp))
     }
 }
 
@@ -370,7 +369,7 @@ private fun TemplatePanel(viewModel: IdCardViewModel, modifier: Modifier = Modif
         title = "Card style",
         subtitle = "Choose colour and save your layout as a reusable template.",
     ) {
-        Text(stringResource(R.string.card_colour), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(stringResource(R.string.card_colour), style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             IdCardColours.ALL.forEach { hex ->
                 val selected = viewModel.details.cardColourHex.equals(hex, ignoreCase = true)
@@ -379,8 +378,8 @@ private fun TemplatePanel(viewModel: IdCardViewModel, modifier: Modifier = Modif
                     modifier = Modifier
                         .size(40.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (isTransparent) MaterialTheme.colorScheme.surface else Color(android.graphics.Color.parseColor(hex)))
-                        .then(if (isTransparent) Modifier.background(MaterialTheme.colorScheme.surface) else Modifier)
+                        .background(if (isTransparent) PiraxColors.Surface else Color(android.graphics.Color.parseColor(hex)))
+                        .then(if (isTransparent) Modifier.background(PiraxColors.Surface) else Modifier)
                         .semantics { contentDescription = if (isTransparent) "No colour" else hex }
                         .clickable { viewModel.update { it.copy(cardColourHex = hex) } },
                 ) {
@@ -405,7 +404,7 @@ private fun TemplatePanel(viewModel: IdCardViewModel, modifier: Modifier = Modif
             OutlinedButton(onClick = { viewModel.applySavedLayoutTemplate() }, enabled = viewModel.savedLayout != null) { Text("Apply saved layout") }
         }
         if (viewModel.savedLayout != null) {
-            Text("Saved layout template available.", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("Saved layout template available.", style = MaterialTheme.typography.labelSmall, color = PiraxColors.Muted)
         }
     }
 }
@@ -546,13 +545,13 @@ private fun SavedPanel(
             Text(
                 stringResource(R.string.no_saved_cards),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = PiraxColors.Muted,
             )
         }
         viewModel.savedRecords.forEach { record ->
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
+                colors = CardDefaults.cardColors(containerColor = PiraxColors.SurfaceAlt),
             ) {
                 Row(
                     Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -563,7 +562,7 @@ private fun SavedPanel(
                         Text(
                             "${record.details.templateType.label} · ${record.details.idNumber}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = PiraxColors.Muted,
                         )
                     }
                     OutlinedButton(onClick = { viewModel.loadRecord(record) }) { Text(stringResource(R.string.open_saved)) }

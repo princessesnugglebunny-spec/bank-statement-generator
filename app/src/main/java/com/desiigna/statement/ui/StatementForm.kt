@@ -13,7 +13,6 @@ import androidx.compose.material.icons.filled.AttachMoney
 import androidx.compose.material.icons.filled.Numbers
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -159,7 +158,7 @@ internal fun AccountDetailsFields(
                 fontSize = 11.sp,
                 fontWeight = FontWeight(500),
                 letterSpacing = 0.5.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = PiraxColors.Muted,
             ),
         )
         TwoFields {
@@ -192,7 +191,7 @@ internal fun AccountDetailsFields(
             placeholder = { Text(stringResource(R.string.placeholder_balance)) },
             leadingIcon = { Icon(Icons.Default.AttachMoney, contentDescription = null) },
             modifier = Modifier.fillMaxWidth(),
-            textStyle = TextStyle(fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface),
+            textStyle = TextStyle(fontSize = 15.sp, color = PiraxColors.Ink),
             colors = fieldColors(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next),
             singleLine = true,
@@ -252,7 +251,7 @@ private fun Field(
         placeholder = placeholder?.let { { Text(it) } },
         leadingIcon = leading,
         modifier = modifier.heightIn(min = 56.dp),
-        textStyle = TextStyle(fontSize = 15.sp, color = MaterialTheme.colorScheme.onSurface),
+        textStyle = TextStyle(fontSize = 15.sp, color = PiraxColors.Ink),
         colors = fieldColors(),
         keyboardOptions = KeyboardOptions(keyboardType = keyboardType, imeAction = imeAction),
         singleLine = true,
@@ -263,6 +262,6 @@ private fun Field(
 
 @Composable
 private fun fieldColors() = OutlinedTextFieldDefaults.colors(
-    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceVariant,
-    focusedContainerColor = MaterialTheme.colorScheme.surface,
+    unfocusedContainerColor = PiraxColors.SurfaceAlt,
+    focusedContainerColor = PiraxColors.Surface,
 )

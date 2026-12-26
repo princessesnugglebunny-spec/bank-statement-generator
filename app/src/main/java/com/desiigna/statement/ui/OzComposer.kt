@@ -74,21 +74,21 @@ internal fun OzCapabilityTray(
 @Composable
 private fun TrayChip(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, enabled: Boolean, onClick: () -> Unit) {
     Surface(
-        color = MaterialTheme.colorScheme.surface,
+        color = PiraxColors.Surface,
         shape = RoundedCornerShape(999.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = androidx.compose.foundation.BorderStroke(1.dp, PiraxColors.Line),
         modifier = Modifier
             .heightIn(min = 40.dp)
             .clip(RoundedCornerShape(999.dp))
-            .background(MaterialTheme.colorScheme.surface)
-            .border(0.dp, MaterialTheme.colorScheme.surface, RoundedCornerShape(999.dp)),
+            .background(PiraxColors.Surface)
+            .border(0.dp, PiraxColors.Surface, RoundedCornerShape(999.dp)),
         onClick = onClick,
         enabled = enabled,
     ) {
         Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = if (enabled) PiraxColors.Accent else MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp), tint = if (enabled) PiraxColors.Accent else PiraxColors.Muted)
             Spacer(Modifier.width(6.dp))
-            Text(label, style = MaterialTheme.typography.labelLarge, color = if (enabled) PiraxColors.Ink else MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(label, style = MaterialTheme.typography.labelLarge, color = if (enabled) PiraxColors.Ink else PiraxColors.Muted, maxLines = 1)
         }
     }
 }
@@ -104,24 +104,24 @@ internal fun OzComposer(
     onAttach: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surface, tonalElevation = 1.dp, shadowElevation = 3.dp, modifier = modifier.fillMaxWidth()) {
+    Surface(color = PiraxColors.Surface, tonalElevation = 1.dp, shadowElevation = 3.dp, modifier = modifier.fillMaxWidth()) {
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 IconButton(onClick = onAttach, modifier = Modifier.size(48.dp).semantics { contentDescription = "Attach CSV or GeoJSON corpus file" }) {
-                    Icon(Icons.Filled.AttachFile, contentDescription = "Attach corpus file", tint = MaterialTheme.colorScheme.onSurface)
+                    Icon(Icons.Filled.AttachFile, contentDescription = "Attach corpus file", tint = PiraxColors.Ink)
                 }
                 OutlinedTextField(
                     value = draft,
                     onValueChange = onDraftChange,
                     modifier = Modifier.weight(1f),
-                    placeholder = { Text("Message Oz…  (/help for commands)", color = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    placeholder = { Text("Message Oz…  (/help for commands)", color = PiraxColors.Muted) },
                     shape = RoundedCornerShape(24.dp),
                     maxLines = 5,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.background,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                        focusedContainerColor = PiraxColors.Paper,
+                        unfocusedContainerColor = PiraxColors.Paper,
                         focusedBorderColor = PiraxColors.Ink,
-                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                        unfocusedBorderColor = PiraxColors.Line,
                     ),
                 )
                 Spacer(Modifier.width(8.dp))
@@ -135,13 +135,13 @@ internal fun OzComposer(
                             onClick = onStop,
                             modifier = Modifier.size(48.dp).clip(CircleShape).background(PiraxColors.Ink),
                         ) {
-                            Icon(Icons.Filled.Stop, contentDescription = "Stop", tint = MaterialTheme.colorScheme.background)
+                            Icon(Icons.Filled.Stop, contentDescription = "Stop", tint = PiraxColors.Paper)
                         }
                     } else {
                         IconButton(
                             onClick = onSend,
                             enabled = enabled && draft.isNotBlank(),
-                            modifier = Modifier.size(48.dp).clip(CircleShape).background(if (enabled && draft.isNotBlank()) PiraxColors.Accent else MaterialTheme.colorScheme.outline),
+                            modifier = Modifier.size(48.dp).clip(CircleShape).background(if (enabled && draft.isNotBlank()) PiraxColors.Accent else PiraxColors.Line),
                         ) {
                             Icon(Icons.Filled.ArrowUpward, contentDescription = "Send", tint = PiraxColors.OnAccent)
                         }

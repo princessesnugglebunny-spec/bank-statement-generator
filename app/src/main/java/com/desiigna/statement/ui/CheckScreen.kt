@@ -73,14 +73,14 @@ fun CheckScreen(sharedText: String = "", modifier: Modifier = Modifier) {
 @Composable
 internal fun SegmentChip(label: String, selected: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     Surface(
-        color = if (selected) PiraxColors.Ink else MaterialTheme.colorScheme.surface,
+        color = if (selected) PiraxColors.Ink else PiraxColors.Surface,
         shape = RoundedCornerShape(999.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = androidx.compose.foundation.BorderStroke(1.dp, PiraxColors.Line),
         modifier = modifier.heightIn(min = 48.dp),
         onClick = onClick,
     ) {
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {
-            Text(label, color = if (selected) MaterialTheme.colorScheme.background else PiraxColors.Ink, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+            Text(label, color = if (selected) PiraxColors.Paper else PiraxColors.Ink, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
         }
     }
 }
@@ -151,8 +151,8 @@ private fun ScamCheckPanel(initialText: String = "") {
 private fun VerdictCard(report: ScamReport) {
     val bg = when (report.verdict) {
         ScamVerdict.HIGH -> PiraxColors.CautionBg
-        ScamVerdict.MID -> MaterialTheme.colorScheme.surfaceVariant
-        ScamVerdict.LOW -> MaterialTheme.colorScheme.surface
+        ScamVerdict.MID -> PiraxColors.SurfaceAlt
+        ScamVerdict.LOW -> PiraxColors.Surface
     }
     val titleColor = when (report.verdict) {
         ScamVerdict.HIGH -> PiraxColors.CautionText
@@ -162,7 +162,7 @@ private fun VerdictCard(report: ScamReport) {
     Surface(
         color = bg,
         shape = RoundedCornerShape(16.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = androidx.compose.foundation.BorderStroke(1.dp, PiraxColors.Line),
         modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Verdict: ${report.verdict.heading}" },
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -178,7 +178,7 @@ private fun SignalRow(number: Int, signal: ScamSignal) {
         Box(
             Modifier.padding(end = 10.dp).clip(RoundedCornerShape(8.dp)).background(PiraxColors.Ink).padding(horizontal = 8.dp, vertical = 3.dp),
         ) {
-            Text("$number", color = MaterialTheme.colorScheme.background, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+            Text("$number", color = PiraxColors.Paper, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
         }
         Column(Modifier.weight(1f)) {
             Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
@@ -223,7 +223,7 @@ private fun highlightedMessage(text: String, signals: List<ScamSignal>): Annotat
 private fun levelColor(level: Int): Color = when (level) {
     3 -> Color(0xFFF3C1B8)
     2 -> Color(0xFFF7E3B0)
-    else -> Color(0xFFE5DDCE)
+    else -> Color(0xFFD8DEE8)
 }
 
 @Composable

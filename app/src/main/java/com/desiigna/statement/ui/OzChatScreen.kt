@@ -99,7 +99,7 @@ fun OzChatScreen(
         }
     }
 
-    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background), contentAlignment = Alignment.TopCenter) {
+    Box(modifier.fillMaxSize().background(PiraxColors.Paper), contentAlignment = Alignment.TopCenter) {
         Column(Modifier.fillMaxWidth().widthIn(max = 760.dp).fillMaxSize()) {
             OzHeader(
                 liveLabel = ui.liveLabel,
@@ -112,7 +112,7 @@ fun OzChatScreen(
                 onNewThread = { viewModel.newThread(); menuOpen = false },
                 onOpenPanel = { name -> panel = name; menuOpen = false },
             )
-            HorizontalDivider(color = MaterialTheme.colorScheme.outline)
+            HorizontalDivider(color = PiraxColors.Line)
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 if (ui.messages.isEmpty()) {
@@ -153,7 +153,7 @@ fun OzChatScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text("${ui.candidates.size} candidate(s) awaiting review", style = MaterialTheme.typography.bodySmall, color = PiraxColors.CautionText)
-                        Text("Review", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                        Text("Review", style = MaterialTheme.typography.labelLarge, color = PiraxColors.Accent)
                     }
                 }
             }
@@ -241,14 +241,14 @@ private fun OzHeader(
                 val dotColor = when {
                     busy -> PiraxColors.Accent
                     enabled -> PiraxColors.Success
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> PiraxColors.Muted
                 }
                 Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor).semantics { contentDescription = liveLabel })
                 Spacer(Modifier.width(6.dp))
                 Text(
                     if (busy) liveLabel else if (enabled) "$model · Ready" else "Off",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = PiraxColors.Muted,
                     maxLines = 1,
                 )
             }
@@ -297,7 +297,7 @@ private fun OzEmptyState(
             "Ask, scan, import — answers and tool receipts land here. Memory stays on this device.",
             modifier = Modifier.padding(top = 6.dp),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = PiraxColors.Muted,
         )
         Spacer(Modifier.heightIn(min = 18.dp))
         val place = listOf(suburb, postcode).filter { it.isNotBlank() }.joinToString(" ").ifBlank { "my area" }
@@ -312,7 +312,7 @@ private fun OzEmptyState(
         Text(
             if (enabled) "Corpus: $corpusCount accepted · $candidateCount pending" else "Oz is off. Open Settings from the menu above to enable it.",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = PiraxColors.Muted,
         )
     }
 }
@@ -320,9 +320,9 @@ private fun OzEmptyState(
 @Composable
 private fun SuggestionChip(label: String, onClick: () -> Unit) {
     Surface(
-        color = MaterialTheme.colorScheme.surface,
+        color = PiraxColors.Surface,
         shape = RoundedCornerShape(999.dp),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        border = androidx.compose.foundation.BorderStroke(1.dp, PiraxColors.Line),
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).heightIn(min = 48.dp),
         onClick = onClick,
     ) {

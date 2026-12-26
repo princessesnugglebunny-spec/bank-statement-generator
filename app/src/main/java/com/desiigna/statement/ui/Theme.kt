@@ -81,12 +81,12 @@ private val StatementTypography = Typography(
     headlineMedium = TextStyle(fontSize = 24.sp, fontWeight = FontWeight(700), color = PiraxColors.Ink, letterSpacing = (-0.2).sp),
     titleLarge = TextStyle(fontSize = 18.sp, fontWeight = FontWeight(600), color = PiraxColors.Ink),
     titleMedium = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(600), color = PiraxColors.Ink),
-    bodyLarge = TextStyle(fontSize = 16.sp, fontWeight = FontWeight(400), color = PiraxColors.Ink, lineHeight = 24.sp),
-    bodyMedium = TextStyle(fontSize = 15.sp, fontWeight = FontWeight(400), color = PiraxColors.Ink, lineHeight = 22.sp),
-    bodySmall = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(400), color = PiraxColors.Muted, lineHeight = 18.sp),
+    bodyLarge = TextStyle(fontSize = 15.sp, fontWeight = FontWeight(400), color = PiraxColors.Ink),
+    bodyMedium = TextStyle(fontSize = 14.sp, fontWeight = FontWeight(400), color = PiraxColors.Ink),
+    bodySmall = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(400), color = PiraxColors.Muted),
     labelLarge = TextStyle(fontSize = 14.sp, fontWeight = FontWeight(600), color = PiraxColors.Ink),
-    labelMedium = TextStyle(fontSize = 13.sp, fontWeight = FontWeight(500), color = PiraxColors.Muted),
-    labelSmall = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(500), color = PiraxColors.Muted, letterSpacing = 0.3.sp),
+    labelMedium = TextStyle(fontSize = 12.sp, fontWeight = FontWeight(500), color = PiraxColors.Muted),
+    labelSmall = TextStyle(fontSize = 11.sp, fontWeight = FontWeight(500), color = PiraxColors.Muted, letterSpacing = 0.3.sp),
 )
 
 private val StatementShapes = androidx.compose.material3.Shapes(
