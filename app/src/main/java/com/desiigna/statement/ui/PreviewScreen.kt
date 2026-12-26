@@ -132,7 +132,7 @@ fun StatementCard(
                     .padding(horizontal = 8.dp, vertical = 8.dp),
             ) {
                 TableCell("Date", Modifier.weight(0.16f), header = true)
-                TableCell("Description", Modifier.weight(0.40f), header = true)
+                TableCell(template.layoutFamily.descriptionLabel, Modifier.weight(0.40f), header = true)
                 TableCell(template.layoutFamily.debitLabel, Modifier.weight(0.14f), header = true, align = TextAlign.End)
                 TableCell(template.layoutFamily.creditLabel, Modifier.weight(0.14f), header = true, align = TextAlign.End)
                 TableCell("Balance", Modifier.weight(0.16f), header = true, align = TextAlign.End)
@@ -174,7 +174,7 @@ fun StatementCard(
                         valueColor = if (txn.credit != null) PiraxColors.Success else PiraxColors.Muted,
                     )
                     TableCell(
-                        formatMoney(txn.balance),
+                        formatMoney(txn.balance) + template.layoutFamily.balanceSuffix(txn.balance),
                         Modifier.weight(0.16f),
                         align = TextAlign.End,
                         weight = FontWeight(600),
@@ -196,7 +196,7 @@ fun StatementCard(
                 Text(d.toDate, style = TextStyle(fontSize = 10.sp, color = PiraxColors.Ink), modifier = Modifier.weight(0.16f))
                 Text("Closing balance", style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight(700), color = PiraxColors.Ink), modifier = Modifier.weight(0.40f))
                 Spacer(Modifier.weight(0.28f))
-                Text(formatMoney(statement.closingBalance), style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight(700), color = PiraxColors.Ink), modifier = Modifier.weight(0.16f), textAlign = TextAlign.End)
+                Text(formatMoney(statement.closingBalance) + template.layoutFamily.balanceSuffix(statement.closingBalance), style = TextStyle(fontSize = 10.sp, fontWeight = FontWeight(700), color = PiraxColors.Ink), modifier = Modifier.weight(0.16f), textAlign = TextAlign.End)
             }
             Text("End of statement", style = TextStyle(fontSize = 10.sp, color = PiraxColors.Muted))
         }

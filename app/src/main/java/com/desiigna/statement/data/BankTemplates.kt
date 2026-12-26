@@ -17,12 +17,21 @@ enum class AuStatementLayout(
     val debitLabel: String,
     val creditLabel: String,
     val openingLabel: String,
+    val descriptionLabel: String,
+    val dateStyleLabel: String,
+    val balanceSuffixStyle: String,
 ) {
-    COMMBANK("Debit", "Credit", "Opening balance"),
-    ANZ("Withdrawals", "Deposits", "Opening balance"),
-    NAB("Debits", "Credits", "Brought forward"),
-    WESTPAC("Debit", "Credit", "Opening Balance"),
-    GENERIC("Withdrawals", "Deposits", "Opening balance"),
+    COMMBANK("Debit", "Credit", "Opening balance", "Transaction", "DD MMM (no year)", "CR/DR"),
+    ANZ("Withdrawals ($)", "Deposits ($)", "OPENING BALANCE", "Transaction Details", "DD Mon (no year)", ""),
+    NAB("Debits", "Credits", "Brought forward", "Particulars", "D MMM YYYY, first row of day", "Cr/Dr"),
+    WESTPAC("Debit", "Credit", "Opening Balance", "Transaction Description", "DD/MM/YY", ""),
+    GENERIC("Withdrawals", "Deposits", "Opening balance", "Description", "DD/MM/YYYY", "");
+
+    fun balanceSuffix(amount: Double): String = when (balanceSuffixStyle) {
+        "CR/DR" -> if (amount < 0) " DR" else " CR"
+        "Cr/Dr" -> if (amount < 0) " Dr" else " Cr"
+        else -> ""
+    }
 }
 
 data class BankTemplate(

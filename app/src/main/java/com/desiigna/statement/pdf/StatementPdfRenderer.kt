@@ -232,7 +232,7 @@ object StatementPdfRenderer {
         canvas.drawLine(PAGE_MARGIN, y + 16f, PAGE_WIDTH - PAGE_MARGIN, y + 16f, Paint().apply { color = Slate300; strokeWidth = 0.5f })
         y += 20f
         val firstPageTxns = statement.transactions.take(ROWS_PER_PAGE)
-        y = drawTransactions(canvas, firstPageTxns, y)
+        y = drawTransactions(canvas, firstPageTxns, y, template.layoutFamily)
         if (statement.transactions.size <= ROWS_PER_PAGE) {
             canvas.drawText(d.toDate, PAGE_MARGIN + 4f, y + 11f, Paint().apply { color = Ink; textSize = 9f })
             canvas.drawText("Closing balance", PAGE_MARGIN + 90f, y + 11f, Paint().apply { color = Ink; textSize = 9f; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) })
@@ -260,7 +260,7 @@ object StatementPdfRenderer {
 
         var y = 62f
         y = drawTableHeader(canvas, y, template.layoutFamily)
-        y = drawTransactions(canvas, pageTxns, y)
+        y = drawTransactions(canvas, pageTxns, y, template.layoutFamily)
         if (end >= statement.transactions.size) {
             val d2 = statement.details
             canvas.drawText(d2.toDate, PAGE_MARGIN + 4f, y + 11f, Paint().apply { color = Ink; textSize = 9f })
@@ -293,7 +293,7 @@ object StatementPdfRenderer {
         val y = startY
         canvas.drawRect(PAGE_MARGIN, y - 2f, PAGE_WIDTH - PAGE_MARGIN, y + 18f, Paint().apply { color = Color.parseColor("#F1F5F9") })
         canvas.drawText("Date", PAGE_MARGIN + 4f, y + 12f, headerPaint)
-        canvas.drawText("Transaction details", PAGE_MARGIN + 90f, y + 12f, headerPaint)
+        canvas.drawText(layout.descriptionLabel, PAGE_MARGIN + 90f, y + 12f, headerPaint)
         canvas.drawText(layout.debitLabel, PAGE_WIDTH - PAGE_MARGIN - 170f, y + 12f, headerPaint)
         canvas.drawText(layout.creditLabel, PAGE_WIDTH - PAGE_MARGIN - 100f, y + 12f, headerPaint)
         canvas.drawText("Balance", PAGE_WIDTH - PAGE_MARGIN - 40f, y + 12f, headerPaint)
@@ -301,7 +301,7 @@ object StatementPdfRenderer {
         return y + 28f
     }
 
-    private fun drawTransactions(canvas: Canvas, txns: List<com.desiigna.statement.data.Transaction>, startY: Float): Float {
+    private fun drawTransactions(canvas: Canvas, txns: List<com.desiigna.statement.data.Transaction>, startY: Float, layout: com.desiigna.statement.data.AuStatementLayout): Float {
         val datePaint = Paint().apply { color = Ink; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL); textSize = 9f }
         val particularsPaint = Paint().apply { color = Ink; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL); textSize = 9f }
         val debitPaint = Paint().apply { color = Ink; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.NORMAL); textSize = 9f }
@@ -319,7 +319,7 @@ object StatementPdfRenderer {
             canvas.drawText(desc.take(48), PAGE_MARGIN + 90f, y + 11f, particularsPaint)
             txn.debit?.let { canvas.drawText(formatMoney(it), PAGE_WIDTH - PAGE_MARGIN - 170f, y + 11f, debitPaint) }
             txn.credit?.let { canvas.drawText(formatMoney(it), PAGE_WIDTH - PAGE_MARGIN - 100f, y + 11f, creditPaint) }
-            canvas.drawText(formatMoney(txn.balance), PAGE_WIDTH - PAGE_MARGIN - 40f, y + 11f, balancePaint)
+            canvas.drawText(formatMoney(txn.balance) + layout.balanceSuffix(txn.balance), PAGE_WIDTH - PAGE_MARGIN - 40f, y + 11f, balancePaint)
             canvas.drawLine(PAGE_MARGIN, y + rowH - 2f, PAGE_WIDTH - PAGE_MARGIN, y + rowH - 2f, divider)
             y += rowH
         }

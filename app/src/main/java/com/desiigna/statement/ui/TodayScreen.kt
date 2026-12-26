@@ -46,6 +46,7 @@ fun TodayScreen(
     val topSpend = remember(statement) { statement?.let { SubscriptionDetector.topSpend(it.transactions) } ?: emptyList() }
 
     Box(modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        LivePaperBackground(Modifier.fillMaxSize())
         Column(
             modifier = Modifier.widthIn(max = 760.dp).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),

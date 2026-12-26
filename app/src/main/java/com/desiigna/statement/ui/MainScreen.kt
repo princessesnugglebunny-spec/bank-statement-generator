@@ -207,7 +207,7 @@ private fun BankTemplateCard(
     }
     SectionCard(
         title = stringResource(R.string.bank_template_section),
-        subtitle = "$bankName · ${formatBsb(viewModel.details.bsb.ifBlank { bsb })}",
+        subtitle = "$bankName · ${formatBsb(viewModel.details.bsb.ifBlank { bsb })} · ${findTemplate(viewModel.details.bankTemplateId).layoutFamily.descriptionLabel} · ${findTemplate(viewModel.details.bankTemplateId).layoutFamily.dateStyleLabel}",
     ) {
         OutlinedTextField(
             value = query,
