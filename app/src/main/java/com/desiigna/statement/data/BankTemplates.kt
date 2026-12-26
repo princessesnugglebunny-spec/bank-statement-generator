@@ -25,6 +25,8 @@ enum class AuStatementLayout(
     ANZ("Withdrawals ($)", "Deposits ($)", "OPENING BALANCE", "Transaction Details", "DD Mon (no year)", ""),
     NAB("Debits", "Credits", "Brought forward", "Particulars", "D MMM YYYY, first row of day", "Cr/Dr"),
     WESTPAC("Debit", "Credit", "Opening Balance", "Transaction Description", "DD/MM/YY", ""),
+    ING("Money out $", "Money in $", "Opening balance", "Details", "DD/MM/YYYY", ""),
+    MACQUARIE("Debit", "Credit", "Opening balance", "Description", "DD MMM YYYY", ""),
     GENERIC("Withdrawals", "Deposits", "Opening balance", "Description", "DD/MM/YYYY", "");
 
     fun balanceSuffix(amount: Double): String = when (balanceSuffixStyle) {
@@ -115,6 +117,7 @@ val BANK_TEMPLATES = listOf(
         defaultCity = "Sydney",
         defaultState = "NSW",
         defaultPostcode = "2000",
+        layoutFamily = AuStatementLayout.MACQUARIE,
     ),
     BankTemplate(
         id = "boq",
@@ -163,6 +166,7 @@ val BANK_TEMPLATES = listOf(
         defaultCity = "Sydney",
         defaultState = "NSW",
         defaultPostcode = "2000",
+        layoutFamily = AuStatementLayout.ING,
     ),
     BankTemplate(
         id = "virgin",

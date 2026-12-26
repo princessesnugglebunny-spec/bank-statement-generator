@@ -99,6 +99,11 @@ class AuCoreTest {
         assertEquals("Brought forward", findTemplate("nab").layoutFamily.openingLabel)
         assertEquals("Credits", findTemplate("nab").layoutFamily.creditLabel)
         assertEquals("Opening Balance", findTemplate("westpac").layoutFamily.openingLabel)
-        assertEquals(AuStatementLayout.GENERIC, findTemplate("ing").layoutFamily)
+        assertEquals(AuStatementLayout.ING, findTemplate("ing").layoutFamily)
+        assertEquals("Money out $", findTemplate("ing").layoutFamily.debitLabel)
+        assertEquals("Details", findTemplate("ing").layoutFamily.descriptionLabel)
+        assertEquals(AuStatementLayout.MACQUARIE, findTemplate("macquarie").layoutFamily)
+        assertEquals("DD MMM YYYY", findTemplate("macquarie").layoutFamily.dateStyleLabel)
+        assertEquals(AuStatementLayout.GENERIC, findTemplate("boq").layoutFamily)
     }
 }

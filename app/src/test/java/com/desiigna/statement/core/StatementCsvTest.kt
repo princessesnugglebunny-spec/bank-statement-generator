@@ -75,4 +75,15 @@ class StatementCsvTest {
         assertEquals(245000L - 8640L, Math.round(statement.closingBalance * 100))
         assertEquals(8640L, Math.round(statement.totalDebit * 100))
     }
+
+    @Test
+    fun `import normalises negative debit column values`() {
+        val csv = "Date,Description,Debit,Credit,Balance\n" +
+            "03/03/2026,Eftpos Purchase,-86.45,,3770.75\n" +
+            "05/03/2026,Salary,,2450.00,6220.75\n"
+        val result = AuStatementImportParser.parse(csv, LocalDate.of(2026, 3, 1), LocalDate.of(2026, 3, 31))
+        assertEquals(8645L, result.txns[0].debitCents)
+        assertEquals(0L, result.txns[0].creditCents)
+        assertEquals(245000L, result.txns[1].creditCents)
+    }
 }

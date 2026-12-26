@@ -122,7 +122,7 @@ object AuStatementImportParser {
         val signed = if (cols.amount >= 0) AuMoney.parseCents(cells.getOrElse(cols.amount) { "" }) else null
         return when {
             cols.amount >= 0 && signed != null -> if (signed >= 0) 0L to signed else (-signed) to 0L
-            cols.debit >= 0 || cols.credit >= 0 -> (debit ?: 0L) to (credit ?: 0L)
+            cols.debit >= 0 || cols.credit >= 0 -> kotlin.math.abs(debit ?: 0L) to kotlin.math.abs(credit ?: 0L)
             else -> null
         }
     }
