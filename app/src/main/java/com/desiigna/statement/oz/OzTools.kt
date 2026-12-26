@@ -55,6 +55,9 @@ object OzToolNames {
     const val PAYSLIP_DRAFT_CREATE = "payslip_draft_create"
     const val OCR_EXTRACT_TEXT = "ocr_extract_text"
     const val UNDO_LAST_DRAFT = "undo_last_draft"
+    const val RECEIPT_DRAFT_PREVIEW = "receipt_draft_preview"
+    const val INCOME_DRAFT_PREVIEW = "income_draft_preview"
+    const val PAYSLIP_DRAFT_PREVIEW = "payslip_draft_preview"
 
     val requiresConfirmation = setOf(
         MEMORY_SET, PLACES_SCAN, BSB_LOOKUP, RESEARCH_PAYSLIP_CREDIT, CHECKLIST_SET,
@@ -102,6 +105,9 @@ fun ozToolDefinitions(): JSONArray = JSONArray().also { arr ->
     arr.put(toolDef(OzToolNames.PAYSLIP_DRAFT_CREATE, "Create a payslip draft (and save to library) from parsed fields. Requires user confirmation.", props("employeeName" to strProp("Employee name"), "employerName" to strProp("Employer name"), "hours" to numProp("Hours"), "hourlyRate" to numProp("Hourly rate dollars"), "tax" to numProp("PAYG tax dollars"), "abn" to strProp("Employer ABN")), listOf("employeeName", "employerName", "hours", "hourlyRate")))
     arr.put(toolDef(OzToolNames.OCR_EXTRACT_TEXT, "Extract text from an image file in Oz sandbox using on-device ML Kit OCR. Requires user confirmation.", props("path" to strProp("Relative image path in sandbox (png/jpg)")), listOf("path")))
     arr.put(toolDef(OzToolNames.UNDO_LAST_DRAFT, "Undo the last Oz-created draft (receipt/income/payslip). Requires user confirmation.", props(), emptyList()))
+    arr.put(toolDef(OzToolNames.RECEIPT_DRAFT_PREVIEW, "Preview a receipt draft (no save). Returns validation + formatted summary.", props("senderName" to strProp("Sender/business name"), "customerName" to strProp("Customer name"), "amount" to numProp("Amount in dollars"), "total" to numProp("Total in dollars"), "description" to strProp("Description"), "abn" to strProp("Sender ABN")), listOf("senderName", "customerName", "amount")))
+    arr.put(toolDef(OzToolNames.INCOME_DRAFT_PREVIEW, "Preview an income summary draft (no save). Returns validation + formatted summary.", props("personName" to strProp("Person name"), "payerName" to strProp("Payer name"), "gross" to numProp("Gross dollars"), "tax" to numProp("Tax withheld dollars"), "superAmount" to numProp("Super dollars"), "periodFrom" to strProp("dd/MM/yyyy"), "periodTo" to strProp("dd/MM/yyyy")), listOf("personName", "payerName", "gross")))
+    arr.put(toolDef(OzToolNames.PAYSLIP_DRAFT_PREVIEW, "Preview a payslip draft (no save). Returns calculated gross/net/super and 3 weekly dates.", props("employeeName" to strProp("Employee name"), "employerName" to strProp("Employer name"), "hours" to numProp("Hours"), "hourlyRate" to numProp("Hourly rate dollars"), "tax" to numProp("PAYG tax dollars"), "abn" to strProp("Employer ABN")), listOf("employeeName", "employerName", "hours", "hourlyRate")))
 }
 
 private fun strProp(desc: String): JSONObject = JSONObject().put("type", "string").put("description", desc)
@@ -173,6 +179,9 @@ class OzToolExecutor(
             OzToolNames.PAYSLIP_DRAFT_CREATE -> createPayslipDraft?.invoke(args) ?: "Payslip draft action unavailable."
             OzToolNames.OCR_EXTRACT_TEXT -> ocrExtractText(args)
             OzToolNames.UNDO_LAST_DRAFT -> undoLastDraft()
+            OzToolNames.RECEIPT_DRAFT_PREVIEW -> receiptDraftPreview(args)
+            OzToolNames.INCOME_DRAFT_PREVIEW -> incomeDraftPreview(args)
+            OzToolNames.PAYSLIP_DRAFT_PREVIEW -> payslipDraftPreview(args)
             else -> "Unknown tool: ${call.name}"
         }
         store.appendLog("tool:${call.name}", OzHash.sha256(call.arguments.take(500)), result.take(200))
@@ -319,6 +328,17 @@ class OzToolExecutor(
             !ready -> "Online lookup is not ready."
             else -> null
         }
+    }
+
+    private fun blockedUrl(url: String): String? {
+        val lower = url.lowercase()
+        val host = runCatching { java.net.URI(url).host?.lowercase().orEmpty() }.getOrDefault("")
+        val blocked = host == "localhost" || host == "127.0.0.1" || host == "::1" ||
+            host.startsWith("10.") || host.startsWith("192.168.") || host.startsWith("169.254.") ||
+            host.startsWith("172.16.") || host.startsWith("172.17.") || host.startsWith("172.18.") ||
+            host.startsWith("172.19.") || host.startsWith("172.2") || host.startsWith("172.30.") || host.startsWith("172.31.") ||
+            host.endsWith(".local")
+        return if (blocked || lower.startsWith("file:") || lower.startsWith("content:")) "Blocked local/private URL." else null
     }
 
     private fun balanceCheck(): String {
@@ -630,6 +650,7 @@ class OzToolExecutor(
         return when {
             gate != null -> gate
             !url.startsWith("https://") && !url.startsWith("http://") -> "URL must start with http:// or https://"
+            blockedUrl(url) != null -> blockedUrl(url) ?: "Blocked URL."
             file == null -> "Invalid path."
             else -> {
                 file.parentFile?.mkdirs()
@@ -764,6 +785,56 @@ class OzToolExecutor(
                 }.getOrElse { "OCR unavailable: ${it.message}" }
             }
         }
+    }
+
+    @Suppress("ReturnCount")
+    private fun receiptDraftPreview(args: JSONObject): String {
+        val amount = ((args.optDouble("amount", 0.0)) * 100).toLong()
+        val total = ((args.optDouble("total", args.optDouble("amount", 0.0))) * 100).toLong()
+        val receipt = com.desiigna.statement.data.Receipt(
+            senderName = args.optString("senderName"),
+            senderAbn = args.optString("abn"),
+            customerName = args.optString("customerName"),
+            description = args.optString("description"),
+            amountCents = amount,
+            totalCents = total,
+        )
+        val errs = com.desiigna.statement.data.ReceiptValidator.validate(receipt)
+        return if (errs.isNotEmpty()) "Receipt draft invalid: ${errs.joinToString("; ")}" else {
+            "RECEIPT DRAFT PREVIEW\nSender: ${receipt.senderName}\nABN: ${receipt.senderAbn.ifBlank { "(none)" }}\nCustomer: ${receipt.customerName}\nDescription: ${receipt.description.ifBlank { "(none)" }}\nAmount: ${com.desiigna.statement.core.au.AuMoney.formatCents(receipt.amountCents)}\nTotal: ${com.desiigna.statement.core.au.AuMoney.formatCents(receipt.totalCents)}\nUse receipt_draft_create to save."
+        }
+    }
+
+    private fun incomeDraftPreview(args: JSONObject): String {
+        val summary = com.desiigna.statement.data.IncomeSummary(
+            personName = args.optString("personName"),
+            payerName = args.optString("payerName"),
+            payerAbn = args.optString("payerAbn"),
+            periodFrom = args.optString("periodFrom"),
+            periodTo = args.optString("periodTo"),
+            grossCents = ((args.optDouble("gross", 0.0)) * 100).toLong(),
+            taxCents = ((args.optDouble("tax", 0.0)) * 100).toLong(),
+            superCents = ((args.optDouble("superAmount", 0.0)) * 100).toLong(),
+        )
+        val errs = com.desiigna.statement.data.IncomeSummaryValidator.validate(summary)
+        return if (errs.isNotEmpty()) "Income draft invalid: ${errs.joinToString("; ")}" else {
+            "INCOME DRAFT PREVIEW\nPerson: ${summary.personName}\nPayer: ${summary.payerName}\nPeriod: ${summary.periodFrom} to ${summary.periodTo}\nGross: ${com.desiigna.statement.core.au.AuMoney.formatCents(summary.grossCents)}\nTax: ${com.desiigna.statement.core.au.AuMoney.formatCents(summary.taxCents)}\nSuper: ${com.desiigna.statement.core.au.AuMoney.formatCents(summary.superCents)}\nNet: ${com.desiigna.statement.core.au.AuMoney.formatCents(summary.netCents)}\nUse income_draft_create to save."
+        }
+    }
+
+    private fun payslipDraftPreview(args: JSONObject): String {
+        val base = com.desiigna.statement.data.Payslip(
+            employeeName = args.optString("employeeName"),
+            employerName = args.optString("employerName"),
+            employerAbn = args.optString("abn"),
+            hours = args.optDouble("hours", 0.0),
+            hourlyRateCents = ((args.optDouble("hourlyRate", 0.0)) * 100).toLong(),
+            taxWithheldCents = ((args.optDouble("tax", 0.0)) * 100).toLong(),
+        )
+        val calc = com.desiigna.statement.data.PayslipGenerator.magicCalc(base)
+        val slips = com.desiigna.statement.data.PayslipGenerator.generateThree(calc)
+        val dates = slips.joinToString(separator = ", ", transform = { it.periodEnd })
+        return "PAYSLIP DRAFT PREVIEW\nEmployee: ${calc.employeeName}\nEmployer: ${calc.employerName}\nHours: ${calc.hours} @ ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.hourlyRateCents)}/hr\nGross: ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.grossCents)}\nTax: ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.taxWithheldCents)}\nSuper: ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.superCents)}\nNet: ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.netCents)}\nDates: $dates\nUse payslip_draft_create to save 3 weekly payslips."
     }
 
     @Suppress("ReturnCount")
