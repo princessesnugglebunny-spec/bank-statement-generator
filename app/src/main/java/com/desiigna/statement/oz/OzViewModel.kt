@@ -60,7 +60,12 @@ class OzViewModel(
     private var addressPostcode: String = ""
     private var addressState: String = ""
     private val pendingTools = mutableMapOf<String, OzToolCall>()
+    private val undoCalls = mutableMapOf<String, OzToolCall>()
     private var pendingPlan: String? = null
+
+    companion object {
+        val UNDO_TOOL_NAMES = setOf(OzToolNames.UNDO_LAST_WRITE, OzToolNames.UNDO_LAST_DRAFT, OzToolNames.UNDO_LAST_SANDBOX)
+    }
 
     private val toolExecutor: OzToolExecutor by lazy {
         OzToolExecutor(store, scout, client, { _ui.value.config }, { secrets.loadApiKey() }, {
@@ -148,8 +153,15 @@ class OzViewModel(
         _ui.value = _ui.value.copy(messages = _ui.value.messages.filterNot { it.id == messageId })
     }
 
+    fun undoAgain(messageId: String) {
+        val call = undoCalls.remove(messageId) ?: return
+        pendingTools[messageId] = call
+        updateMessage(messageId) { it.copy(toolStatus = "pending") }
+    }
+
     fun approvePending(messageId: String) {
         val call = pendingTools.remove(messageId) ?: return
+        if (call.name in UNDO_TOOL_NAMES) undoCalls[messageId] = call
         val threadId = _ui.value.activeThreadId
         updateMessage(messageId) { it.copy(toolStatus = "running") }
         _ui.value = _ui.value.copy(lastErrorKind = null)

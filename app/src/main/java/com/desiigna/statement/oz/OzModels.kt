@@ -119,6 +119,39 @@ data class AgentLogEntry(
     }
 }
 
+/** A source/result card parsed from a tool detail (e.g. "- Title — https://url"). */
+data class SourceCard(
+    val title: String,
+    val url: String,
+) {
+    companion object {
+        fun parse(detail: String): List<SourceCard> {
+            val out = ArrayList<SourceCard>()
+            for (line in detail.lineSequence()) {
+                val m = Regex("""^-\s+(.+?)\s+—\s+(.+)$""").find(line) ?: continue
+                val title = m.groupValues[1].trim()
+                val url = m.groupValues[2].trim()
+                if (title.isNotBlank() && url.isNotBlank()) out.add(SourceCard(title, url))
+            }
+            return out
+        }
+    }
+}
+
+/** A sandbox/file row parsed from a tool detail (e.g. "path=..." or "Wrote ... to ..."). */
+data class FileRow(val path: String, val note: String) {
+    companion object {
+        fun parse(detail: String): List<FileRow> {
+            val out = ArrayList<FileRow>()
+            for (line in detail.lineSequence()) {
+                val m = Regex("""(?:path|out|file)\s*=\s*(\S+)""").find(line) ?: continue
+                if (out.none { it.path == m.groupValues[1] }) out.add(FileRow(m.groupValues[1], line.trim()))
+            }
+            return out
+        }
+    }
+}
+
 data class OzConfig(
     val enabled: Boolean = false,
     val onlineConsent: Boolean = false,

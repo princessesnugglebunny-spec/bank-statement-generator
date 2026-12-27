@@ -167,6 +167,7 @@ fun OzChatScreen(
                         listState = listState,
                         onApprove = { viewModel.approvePending(it) },
                         onReject = { viewModel.rejectPending(it) },
+                        onUndo = { viewModel.undoAgain(it) },
                         onRetry = { viewModel.retryLast() },
                         onDismiss = { viewModel.dismissMessage(it) },
                         modifier = Modifier.fillMaxSize(),

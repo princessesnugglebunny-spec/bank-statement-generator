@@ -130,6 +130,31 @@ private fun toolDef(name: String, desc: String, parameters: JSONObject, required
         .put("parameters", JSONObject().put("type", "object").put("properties", parameters).put("required", JSONArray(required))))
 
 /** Validated, bounded tool execution. Every proposal is checked before it touches memory or network. */
+/** Pure sandbox path resolution: only allow paths that stay inside [root]. */
+@Suppress("ReturnCount")
+internal fun safeSandboxFile(root: java.io.File?, rel: String): java.io.File? {
+    if (rel.isBlank()) return root
+    if (root == null) return null
+    if (java.io.File(rel).isAbsolute) return null
+    val clean = rel.trim().trimStart('/')
+    if (clean.isEmpty()) return root
+    val target = runCatching { java.io.File(root, clean).canonicalFile }.getOrNull() ?: return null
+    val rootPath = root.canonicalPath
+    return if (target.path == rootPath || target.path.startsWith(rootPath + java.io.File.separator)) target else null
+}
+
+/** True for localhost / link-local / RFC1918 hosts, .local mDNS, file: and content: schemes. */
+internal fun isLocalUrl(url: String): Boolean {
+    val lower = url.lowercase()
+    val host = runCatching { java.net.URI(url).host?.lowercase().orEmpty() }.getOrDefault("")
+    val blocked = host == "localhost" || host == "127.0.0.1" || host == "::1" ||
+        host.startsWith("10.") || host.startsWith("192.168.") || host.startsWith("169.254.") ||
+        host.startsWith("172.16.") || host.startsWith("172.17.") || host.startsWith("172.18.") ||
+        host.startsWith("172.19.") || host.startsWith("172.2") || host.startsWith("172.30.") || host.startsWith("172.31.") ||
+        host.endsWith(".local")
+    return blocked || lower.startsWith("file:") || lower.startsWith("content:")
+}
+
 class OzToolExecutor(
     private val store: OzMemoryStore,
     private val scout: OzScout,
@@ -340,14 +365,8 @@ class OzToolExecutor(
     }
 
     private fun blockedUrl(url: String): String? {
-        val lower = url.lowercase()
-        val host = runCatching { java.net.URI(url).host?.lowercase().orEmpty() }.getOrDefault("")
-        val blocked = host == "localhost" || host == "127.0.0.1" || host == "::1" ||
-            host.startsWith("10.") || host.startsWith("192.168.") || host.startsWith("169.254.") ||
-            host.startsWith("172.16.") || host.startsWith("172.17.") || host.startsWith("172.18.") ||
-            host.startsWith("172.19.") || host.startsWith("172.2") || host.startsWith("172.30.") || host.startsWith("172.31.") ||
-            host.endsWith(".local")
-        return if (blocked || lower.startsWith("file:") || lower.startsWith("content:")) "Blocked local/private URL." else null
+        if (isLocalUrl(url) || url.lowercase().startsWith("file:") || url.lowercase().startsWith("content:")) return "Blocked local/private URL."
+        return null
     }
 
     private fun balanceCheck(): String {
@@ -593,14 +612,7 @@ class OzToolExecutor(
 
     private fun sandboxRoot(): File? = sandboxRootProvider()?.apply { mkdirs() }
 
-    private fun resolveSandbox(pathArg: String): File? {
-        val root = sandboxRoot() ?: return null
-        val clean = pathArg.trim().trimStart('/').replace("..", "")
-        val target = if (clean.isBlank()) root else File(root, clean)
-        val rootPath = root.canonicalPath
-        val targetPath = target.canonicalPath
-        return if (targetPath == rootPath || targetPath.startsWith(rootPath + File.separator)) target else null
-    }
+    private fun resolveSandbox(pathArg: String): File? = safeSandboxFile(sandboxRoot(), pathArg)
 
     private fun fileList(args: JSONObject): String {
         val dir = resolveSandbox(args.optString("path", ""))

@@ -232,26 +232,52 @@ class MainActivity : ComponentActivity() {
         toast(exportStatus)
     }
 
+    private fun backupPayload(): String {
+        return org.json.JSONObject().apply {
+            put("statements", org.json.JSONArray(statementStore.exportJson()))
+            put("ids", org.json.JSONArray(idStore.exportJson()))
+            put("oz", ozStore.exportJson())
+            put("receipts", org.json.JSONArray(receiptStore.exportJson()))
+            put("income", org.json.JSONArray(incomeStore.exportJson()))
+            put("payslips", org.json.JSONArray(payslipStore.exportJson()))
+        }.toString(2)
+    }
+
     private val exportBackupLauncher = registerForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { dest ->
         if (dest == null) return@registerForActivityResult
-        val ok = runCatching {
-            val payload = org.json.JSONObject().apply {
-                put("statements", org.json.JSONArray(statementStore.exportJson()))
-                put("ids", org.json.JSONArray(idStore.exportJson()))
-                put("oz", ozStore.exportJson())
-                put("receipts", org.json.JSONArray(receiptStore.exportJson()))
-                put("income", org.json.JSONArray(incomeStore.exportJson()))
-                put("payslips", org.json.JSONArray(payslipStore.exportJson()))
-            }.toString(2)
-            contentResolver.openOutputStream(dest)?.use { it.write(payload.toByteArray()) } ?: error("No output stream")
-        }.isSuccess
-        toast(if (ok) "Backup exported" else "Backup export failed")
+        promptBackupPassphrase { passphrase ->
+            val ok = runCatching {
+                val payload = backupPayload()
+                val encrypted = com.desiigna.statement.data.BackupCrypto.encrypt(payload, passphrase)
+                contentResolver.openOutputStream(dest)?.use { it.write(encrypted.toByteArray(Charsets.UTF_8)) } ?: error("No output stream")
+            }.isSuccess
+            toast(if (ok) "Backup exported (encrypted)" else "Backup export failed")
+        }
     }
 
     private val importBackupLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
+        val raw = runCatching { contentResolver.openInputStream(uri)?.bufferedReader()?.readText() }.getOrNull() ?: run {
+            toast("Could not read backup file")
+            return@registerForActivityResult
+        }
+        if (com.desiigna.statement.data.BackupCrypto.isEncrypted(raw)) {
+            promptBackupPassphrase { passphrase ->
+                val plain = runCatching { com.desiigna.statement.data.BackupCrypto.decrypt(raw, passphrase) }
+                    .getOrNull()
+                    ?: run {
+                        toast("Backup passphrase wrong or file corrupted")
+                        return@promptBackupPassphrase
+                    }
+                importBackupPayload(plain)
+            }
+            return@registerForActivityResult
+        }
+        importBackupPayload(raw)
+    }
+
+    private fun importBackupPayload(raw: String) {
         val ok = runCatching {
-            val raw = contentResolver.openInputStream(uri)?.bufferedReader()?.readText() ?: error("No input")
             val obj = org.json.JSONObject(raw)
             if (obj.has("statements")) statementStore.importJson(obj.getJSONArray("statements").toString())
             if (obj.has("ids")) idStore.importJson(obj.getJSONArray("ids").toString())
@@ -265,6 +291,17 @@ class MainActivity : ComponentActivity() {
             ozViewModel.load()
         }.isSuccess
         toast(if (ok) "Backup imported" else "Backup import failed")
+    }
+
+    private fun promptBackupPassphrase(onOk: (String) -> Unit) {
+        val input = android.widget.EditText(this).apply { hint = "Backup passphrase" }
+        android.app.AlertDialog.Builder(this)
+            .setTitle("Backup passphrase")
+            .setMessage("Enter a passphrase to encrypt/decrypt the backup.")
+            .setView(input)
+            .setPositiveButton("OK") { d, _ -> onOk(input.text.toString()) }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private val importStatementLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->

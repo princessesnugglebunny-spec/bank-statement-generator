@@ -58,7 +58,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.desiigna.statement.oz.ChatMessage
+import com.desiigna.statement.oz.FileRow
+import com.desiigna.statement.oz.SourceCard
 import com.desiigna.statement.oz.OzErrorKind
+import com.desiigna.statement.oz.OzToolNames
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -73,6 +76,7 @@ internal fun OzTimeline(
     listState: LazyListState,
     onApprove: (String) -> Unit,
     onReject: (String) -> Unit,
+    onUndo: (String) -> Unit,
     onRetry: () -> Unit,
     onDismiss: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -97,6 +101,7 @@ internal fun OzTimeline(
                     canRetry = canRetry,
                     onApprove = { onApprove(message.id) },
                     onReject = { onReject(message.id) },
+                    onUndo = { onUndo(message.id) },
                     onRetry = onRetry,
                     onDismiss = { onDismiss(message.id) },
                 )
@@ -137,12 +142,13 @@ private fun OzMessageRow(
     canRetry: Boolean,
     onApprove: () -> Unit,
     onReject: () -> Unit,
+    onUndo: (String) -> Unit,
     onRetry: () -> Unit,
     onDismiss: () -> Unit,
 ) {
     when {
         message.kind == "notice" || message.role == "system" -> NoticeRow(message.text)
-        message.kind == "tool" -> ToolReceipt(message, onApprove, onReject)
+        message.kind == "tool" -> ToolReceipt(message, onApprove, onReject, onUndo)
         message.kind == "error" -> ErrorCard(message, canRetry, onRetry, onDismiss)
         message.role == "user" -> UserEntry(message)
         else -> AssistantEntry(message, isStreaming, phase)
@@ -237,7 +243,7 @@ private fun ThinkingDots(label: String) {
 }
 
 @Composable
-private fun ToolReceipt(message: ChatMessage, onApprove: () -> Unit, onReject: () -> Unit) {
+private fun ToolReceipt(message: ChatMessage, onApprove: () -> Unit, onReject: () -> Unit, onUndo: (String) -> Unit) {
     var expanded by rememberSaveable(message.id) { mutableStateOf(message.toolStatus == "pending") }
     val icon = toolIcon(message.toolName)
     val statusText = when (message.toolStatus) {
@@ -277,10 +283,58 @@ private fun ToolReceipt(message: ChatMessage, onApprove: () -> Unit, onReject: (
                 }
                 AnimatedVisibility(visible = expanded) {
                     Column(Modifier.padding(top = 8.dp)) {
+                        val sourceCards = SourceCard.parse(message.toolDetail)
+                        val fileRows = FileRow.parse(message.toolDetail)
+                        if (sourceCards.isNotEmpty()) {
+                            Column(Modifier.padding(top = 4.dp)) {
+                                sourceCards.forEach { c ->
+                                    Surface(
+                                        color = PiraxColors.SurfaceMutedInner,
+                                        shape = RoundedCornerShape(10.dp),
+                                        border = androidx.compose.foundation.BorderStroke(1.dp, PiraxColors.Line),
+                                    ) {
+                                        Row(
+                                            Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            Icon(Icons.Filled.Place, contentDescription = null, tint = PiraxColors.Muted, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(8.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(c.title, style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                                                Text(c.url, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted, maxLines = 1)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        if (fileRows.isNotEmpty()) {
+                            Column(Modifier.padding(top = 4.dp)) {
+                                fileRows.forEach { r ->
+                                    Row(
+                                        Modifier.padding(vertical = 2.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(Icons.Filled.Save, contentDescription = null, tint = PiraxColors.Muted, modifier = Modifier.size(14.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(r.path, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Ink, maxLines = 1)
+                                    }
+                                }
+                            }
+                        }
                         if (message.toolDetail.isNotBlank()) {
                             Text(message.toolDetail, style = MaterialTheme.typography.bodySmall, color = PiraxColors.Ink)
                         } else {
                             Text("No details yet.", style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
+                        }
+                    }
+                }
+                if (message.toolName in setOf(OzToolNames.UNDO_LAST_WRITE, OzToolNames.UNDO_LAST_DRAFT, OzToolNames.UNDO_LAST_SANDBOX) && message.toolStatus == "done") {
+                    Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { onUndo(message.id) }, modifier = Modifier.heightIn(min = 44.dp)) {
+                            Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text("Undo")
                         }
                     }
                 }
