@@ -35,3 +35,12 @@
 - Import/export: import a known CommBank/ANZ/NAB/Westpac/ING/Macquarie-shaped CSV — import summary reports count/skipped/reconcile result; NAB blank dates/opening rows handled; PDF overflow page shows closing balance with template suffix.
 - Plan: Check → Plan shows safe-to-spend from active statement closing balance; changing bills/days/buffer updates totals/per-day; 50/30/20 split shown only when safe-to-spend > 0; starting-fresh checklist toggles persist after restart.
 - Oz: money_plan/checklist_status/checklist_set tools appear; checklist_set requires confirmation; no network needed for money/checklist tools.
+
+## v1.5.5 on-device observations (2026-12-27, SM-X230 via adb 10.118.161.93:38315)
+
+- Installed debug APK v1.5.5 (versionCode 27); package reports versionName=1.5.5, versionCode=27.
+- App launch: no crash/ANR; Today screen renders (bottom bar, sections, empty states).
+- New v1.5.5 symbols present in APK dex: BackupCrypto, SourceCard, FileRow, undo_last_sandbox, pdf_render_page, action_timeline, isLocalUrl, safeSandboxFile.
+- Gate: testDebugUnitTest + lintDebug + detekt + assembleDebug — BUILD SUCCESSFUL (91 unit tests incl. BackupCryptoTest, OzSafetyTest).
+- Releases: v1.5.5+27 (debug-signed, manual) and tag v1.5.5 (CI signed release once PIRAX_* secrets set).
+- Secrets set: PIRAX_KEYSTORE_BASE64/PIRAX_KEYSTORE_PASSWORD/PIRAX_KEY_ALIAS/PIRAX_KEY_PASSWORD (new Pirax release keystore at /tmp/opencode/apks/release.pirax.jks).
