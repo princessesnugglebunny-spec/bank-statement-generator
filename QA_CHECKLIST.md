@@ -43,4 +43,14 @@
 - New v1.5.5 symbols present in APK dex: BackupCrypto, SourceCard, FileRow, undo_last_sandbox, pdf_render_page, action_timeline, isLocalUrl, safeSandboxFile.
 - Gate: testDebugUnitTest + lintDebug + detekt + assembleDebug — BUILD SUCCESSFUL (91 unit tests incl. BackupCryptoTest, OzSafetyTest).
 - Releases: v1.5.5+27 (debug-signed, manual) and tag v1.5.5 (CI signed release once PIRAX_* secrets set).
-- Secrets set: PIRAX_KEYSTORE_BASE64/PIRAX_KEYSTORE_PASSWORD/PIRAX_KEY_ALIAS/PIRAX_KEY_PASSWORD (new Pirax release keystore at /tmp/opencode/apks/release.pirax.jks).
+
+## 🔐 PIRAX_* Secrets Status
+
+**Current:** All 4 GitHub secrets contain placeholder timestamps instead of valid keystore data, causing the signed-release job to fail.
+
+**Required:** Set valid secrets per `docs/RELEASE.md` and `README.md` using a real base64-encoded release keystore.
+
+**Once set:** GitHub Actions will build `app/build/outputs/apk/release/app-release.apk` and attach it to the GitHub Release.
+
+- Until secrets are corrected, only debug-signed APKs are producible via CI.
+- Debug APK v1.5.5 builds locally and works for in-house testing.

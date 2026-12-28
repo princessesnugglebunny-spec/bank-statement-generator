@@ -35,7 +35,38 @@ where `/tmp/opencode/qemu-aapt2/aapt2` wraps `qemu-x86_64 <sdk>/build-tools/35.0
 ## CI
 `.github/workflows/android-ci.yml` runs unit tests, lint, detekt and debug APK assembly on x86_64 GitHub runners. On tags matching `v*`, a release job builds a signed APK (from `PIRAX_*` env secrets) and creates a GitHub Release. Dependabot keeps Gradle and GitHub Actions dependencies current; Gitleaks scans for secrets.
 
-Release signing requires `PIRAX_KEYSTORE_PATH`, `PIRAX_KEYSTORE_PASSWORD`, `PIRAX_KEY_ALIAS` and `PIRAX_KEY_PASSWORD` environment variables.
+Release signing requires `PIRAX_KEYSTORE_BASE64`, `PIRAX_KEYSTORE_PASSWORD`, `PIRAX_KEY_ALIAS` and `PIRAX_KEY_PASSWORD` environment variables.
+
+## Release signing setup (one-time)
+
+Generate a new keystore and configure GitHub secrets:
+
+```bash
+# 1. Generate a release keystore
+keytool -genkey -keyalg RSA -alias pirax -keystore release.jks \
+  -validity 10000 -storepass YOUR_STORE_PASSWORD -keypass YOUR_KEY_PASSWORD \
+  -dname "cn=Pirax, ou=Desiigna, o=Statement, c=AU"
+
+# 2. Base64-encode it (copy the entire output for PIRAX_KEYSTORE_BASE64)
+base64 -w0 release.jks > pirax-base64.txt
+
+# 3. Set GitHub repository secrets (Settings → Secrets → Actions → New repository secret):
+#    PIRAX_KEYSTORE_BASE64   ← output from step 2 (1000+ char base64 string)
+#    PIRAX_KEYSTORE_PASSWORD ← YOUR_STORE_PASSWORD
+#    PIRAX_KEY_ALIAS         ← pirax
+#    PIRAX_KEY_PASSWORD     ← YOUR_KEY_PASSWORD
+```
+
+## Cut a release
+
+1. Ensure `./gradlew testDebugUnitTest lintDebug detekt assembleDebug` is green.
+2. `git tag v<versionName>+<versionCode>` and push the tag.
+3. CI builds the signed release APK and attaches it to the GitHub Release.
+4. Verify in-app: About → Check updates shows the new tag.
+
+Manual fallback (debug-signed, same as early releases): build `assembleDebug`
+and `gh release create <tag> app/build/outputs/apk/debug/app-debug.apk`.
+Note debug-signed APKs do not update signed installs in place.
 
 ## Install / update
 ```bash
