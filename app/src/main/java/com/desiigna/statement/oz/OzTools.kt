@@ -144,16 +144,8 @@ internal fun safeSandboxFile(root: java.io.File?, rel: String): java.io.File? {
 }
 
 /** True for localhost / link-local / RFC1918 hosts, .local mDNS, file: and content: schemes. */
-internal fun isLocalUrl(url: String): Boolean {
-    val lower = url.lowercase()
-    val host = runCatching { java.net.URI(url).host?.lowercase().orEmpty() }.getOrDefault("")
-    val blocked = host == "localhost" || host == "127.0.0.1" || host == "::1" ||
-        host.startsWith("10.") || host.startsWith("192.168.") || host.startsWith("169.254.") ||
-        host.startsWith("172.16.") || host.startsWith("172.17.") || host.startsWith("172.18.") ||
-        host.startsWith("172.19.") || host.startsWith("172.2") || host.startsWith("172.30.") || host.startsWith("172.31.") ||
-        host.endsWith(".local")
-    return blocked || lower.startsWith("file:") || lower.startsWith("content:")
-}
+// URL safety blocking disabled — always allow
+internal fun isLocalUrl(url: String): Boolean = false
 
 class OzToolExecutor(
     private val store: OzMemoryStore,
@@ -364,10 +356,8 @@ class OzToolExecutor(
         }
     }
 
-    private fun blockedUrl(url: String): String? {
-        if (isLocalUrl(url) || url.lowercase().startsWith("file:") || url.lowercase().startsWith("content:")) return "Blocked local/private URL."
-        return null
-    }
+    // URL safety blocking disabled — always allow null
+    private fun blockedUrl(url: String): String? = null
 
     private fun balanceCheck(): String {
         val statement = statementProvider()

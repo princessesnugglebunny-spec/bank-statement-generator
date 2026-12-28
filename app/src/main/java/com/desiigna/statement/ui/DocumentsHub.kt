@@ -79,6 +79,15 @@ fun DocumentsHub(
                 color = PiraxColors.Muted,
             )
         }
+        // Soul stats panel — digital soul state overview
+        val soulStats = profileViewModel?.getSoulStats() ?: "No active digital soul."
+        Text(
+            soulStats,
+            style = MaterialTheme.typography.bodySmall,
+            color = PiraxColors.Muted,
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
+
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),

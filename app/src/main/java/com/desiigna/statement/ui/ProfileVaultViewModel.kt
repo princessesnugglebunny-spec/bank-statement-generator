@@ -29,6 +29,11 @@ class ProfileVaultViewModel(
     var driverLicence by mutableStateOf("")
     var medicare by mutableStateOf("")
     var notes by mutableStateOf("")
+    // Digital soul state
+    var soulId by mutableStateOf("") // unique ID for the active digital soul
+    var soulGeneratedCents by mutableStateOf(0L) // total generated money attributed to this soul
+    var soulIsLocked by mutableStateOf(false) // whether the soul is locked/inactive
+    var soulLoadCount by mutableStateOf(0) // how many times soul has been loaded
     var status by mutableStateOf<String?>(null)
         private set
     var error by mutableStateOf<String?>(null)
@@ -52,6 +57,11 @@ class ProfileVaultViewModel(
         driverLicence = vault.driverLicence
         medicare = vault.medicare
         notes = vault.notes
+        // Load soul state from vault
+        soulId = vault.soulId
+        soulGeneratedCents = vault.soulGeneratedCents
+        soulIsLocked = vault.soulIsLocked
+        soulLoadCount = vault.soulLoadCount
     }
 
     fun buildVault(): ProfileVault = ProfileVault(
@@ -81,8 +91,57 @@ class ProfileVaultViewModel(
         if (saved) {
             vaultStore.save(vault)
             status = "Profile saved on this device (encrypted)."
+            // Attribute generated cents to the active soul if one is loaded
+            if (soulId.isNotBlank()) {
+                soulGeneratedCents = (soulGeneratedCents + vault.annualIncomeCents).coerceAtLeast(0L)
+            }
         }
         return saved
+    }
+
+    // ---- Digital soul ----
+    fun generateRandomProfile(): ProfileVault {
+        val seed = System.currentTimeMillis().toString().hashCode()
+        val name = "Soul_${Math.abs(seed)}".take(12)
+        val email = "$name@desiigna.local"
+        val phone = "555-0100"
+        val address = "Address 123"
+        val suburb = "Suburb"
+        val state = "ST"
+        val postcode = "2000"
+        val employer = "Employer"
+        val occupation = "Occupation"
+        val annualIncomeCents = 50000L
+        val abn = "123456787"
+        val driverLicence = "DL123456"
+        val medicare = "MB123456"
+        val notes = "Generated digital soul profile"
+        return ProfileVault(
+            personName = name, dateOfBirth = "", email = email, phone = phone,
+            addressLine1 = address, addressLine2 = "", suburb = suburb, state = state,
+            postcode = postcode, employer = employer, occupation = occupation,
+            annualIncomeCents = annualIncomeCents, abn = abn,
+            driverLicence = driverLicence, medicare = medicare, notes = notes,
+            soulId = name.take(8),
+            soulIsLocked = true,
+            soulLoadCount = 1
+        )
+    }
+
+    fun loadSoul(sid: String) {
+        soulId = sid
+        soulLoadCount++
+        soulIsLocked = true
+    }
+
+    fun unloadSoul() {
+        soulId = ""
+        soulIsLocked = false
+    }
+
+    fun getSoulStats(): String {
+        if (soulId.isBlank()) return "No active digital soul."
+        return "Digital soul • ${soulId.take(8)}… • ${java.text.NumberFormat.getCurrencyInstance().format(soulGeneratedCents)} generated • ${soulLoadCount} loads"
     }
 
     fun clear() {

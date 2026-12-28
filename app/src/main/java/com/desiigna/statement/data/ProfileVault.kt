@@ -24,6 +24,11 @@ data class ProfileVault(
     val driverLicence: String = "",
     val medicare: String = "",
     val notes: String = "",
+    // Digital soul state (persisted separately from vault encryption)
+    val soulId: String = "",
+    val soulGeneratedCents: Long = 0L,
+    val soulIsLocked: Boolean = false,
+    val soulLoadCount: Int = 0
 ) {
     val isEmpty: Boolean
         get() = personName.isBlank() && email.isBlank() && phone.isBlank() && suburb.isBlank() && employer.isBlank()
@@ -34,6 +39,7 @@ data class ProfileVault(
         put("state", state); put("postcode", postcode); put("employer", employer); put("occupation", occupation)
         put("annualIncomeCents", annualIncomeCents); put("abn", abn)
         put("driverLicence", driverLicence); put("medicare", medicare); put("notes", notes)
+        put("soulId", soulId); put("soulGeneratedCents", soulGeneratedCents); put("soulIsLocked", soulIsLocked); put("soulLoadCount", soulLoadCount)
     }
 
     companion object {
@@ -54,6 +60,10 @@ data class ProfileVault(
             driverLicence = o.optString("driverLicence"),
             medicare = o.optString("medicare"),
             notes = o.optString("notes"),
+            soulId = o.optString("soulId"),
+            soulGeneratedCents = o.optLong("soulGeneratedCents"),
+            soulIsLocked = o.optBoolean("soulIsLocked"),
+            soulLoadCount = o.optInt("soulLoadCount")
         )
     }
 }

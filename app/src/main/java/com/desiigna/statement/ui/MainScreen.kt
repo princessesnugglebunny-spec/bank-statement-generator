@@ -47,6 +47,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Switch
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -168,12 +169,29 @@ fun MainScreen(
                     item { libraryCard() }
                     item { Spacer(Modifier.height(88.dp)) }
                 }
-                StickyActionBar(
-                    primaryLabel = stringResource(R.string.generate),
-                    onPrimary = { viewModel.generate() },
-                    secondaryLabel = stringResource(R.string.save_pdf),
-                    onSecondary = onSavePdf,
-                )
+                // Profile action row — replaces StickyActionBar
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    // Create profile button
+                    OutlinedButton(
+                        onClick = { onFillProfile() },
+                        modifier = Modifier.heightIn(min = 44.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = PiraxColors.Accent),
+                    ) {
+                        Text("Create profile", color = PiraxColors.OnAccent)
+                    }
+                    // Magic profile button
+                    OutlinedButton(
+                        onClick = { /* TODO: generate magic profile */ },
+                        modifier = Modifier.heightIn(min = 44.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = PiraxColors.SurfaceMutedInner),
+                    ) {
+                        Text("Magic profile", style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
+                    }
+    
+                }
             }
         }
     }
