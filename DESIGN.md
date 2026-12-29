@@ -27,20 +27,27 @@ filler, no generic card grids, no official government marks.
 
 ## Tokens (primitive → semantic → component)
 
-Primitives:
+Primitives (single source of truth: `app/src/main/java/com/desiigna/statement/ui/PiraxColors.kt`):
 
 | Token | Value | Role |
 |---|---|---|
-| `--ink-900` | #141311 | primary text |
-| `--paper-100` | #F6F2E9 | page background |
-| `--ember-500` | #C7380F | primary action / accent |
-| `--slate-600` | #5B6470 | secondary / muted text |
-| `--slate-300` | #C9D1DE | borders, hairlines |
-| `--slate-100` | #EEF2F6 | raised surfaces |
-| `--panel-100` | #FFFFFF | card surfaces |
-| `--caution-500` | #8A3A00 | disclaimer / warning text |
-| `--success-600` | #007D44 | magic-income button accent |
-| `--footer-amber` | #F7D9A8 | ID card disclaimer band |
+| `--ink-900` | #1C1917 | primary text (`PiraxColors.Ink`) |
+| `--paper-100` | #FAF7F2 | page background (`PiraxColors.Paper`) |
+| `--ember-500` | #C2410C | primary action / accent (`PiraxColors.Accent`) |
+| `--ember-700` | #9A3412 | pressed accent (`PiraxColors.AccentPressed`) |
+| `--slate-600` | #736D68 | secondary / muted text (`PiraxColors.Muted`, ≥4.62:1 on paper/surfaces) |
+| `--slate-300` | #E7E2DA | borders, hairlines (`PiraxColors.Line`) |
+| `--slate-100` | #F7F3EE | muted surface (`PiraxColors.SurfaceMuted`) |
+| `--panel-100` | #FFFFFF/E6 | translucent panel (`PiraxColors.Surface`) |
+| `--caution-500` | #B45309 | disclaimer / warning text (`PiraxColors.CautionText`) |
+| `--success-600` | #15803D | success (`PiraxColors.Success`) |
+| `--dark-bg` | #141210 | system dark background (`PiraxColors.DarkBackground`) |
+| `--dark-surface` | #201D1A | system dark surface (`PiraxColors.DarkSurface`) |
+| `--dark-ink` | #F5F0EA | system dark primary text (`PiraxColors.DarkInk`) |
+| `--dark-accent` | #FF9A6B | system dark accent (`PiraxColors.DarkAccent`) |
+
+Layout tokens live in `Theme.kt`: `SectionSpacing = 24.dp`, `BlockSpacing = 16.dp`,
+`TightSpacing = 8.dp`, `MaxCardWidthDp = 600.dp`, `TopBarHeight = 56.dp`.
 
 Semantic:
 

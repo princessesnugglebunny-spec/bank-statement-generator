@@ -44,13 +44,20 @@
 - Gate: testDebugUnitTest + lintDebug + detekt + assembleDebug — BUILD SUCCESSFUL (91 unit tests incl. BackupCryptoTest, OzSafetyTest).
 - Releases: v1.5.5+27 (debug-signed, manual) and tag v1.5.5 (CI signed release once PIRAX_* secrets set).
 
+## v1.5.6 changes (2026-12-29)
+
+- CI unblocked: detekt 0 weighted issues; Magic profile button wired to `MagicProfile.generate()` (AU-valid deterministic profile, mod-89 ABN, validator-clean).
+- GUI polish via real Compose 1.6.8 APIs: rounded translucent soul stats panel with `contentDescription`, selected segment chip `shadow` + semantics, `AnimatedContent` crossfade on section switch, 48 dp profile button targets with semantics.
+- Dark theme synced to `isSystemInDarkTheme()`; translucent navigation and wallpaper-off fallback; live weather wallpaper spans all 5 tabs.
+- `PiraxColors.Muted` adjusted `#78716C` → `#736D68` for WCAG AA (4.77:1 on Paper, 4.62:1 on SurfaceMuted).
+- `DESIGN.md` reconciled to runtime tokens; `/root/pirax` gains `DESIGN_SYSTEM.md`, `specs/banks.json`, `specs/licences.json`, `scripts/validate_specs.py` (12 banks, 8 states).
+- Structural split: `OzTools.kt` → `OzToolNames.kt`, `OzWebHelpers.kt`, `OzDraftPreviews.kt`, `OzSandboxTools.kt`, `OzToolExecutor.kt`; `OzUiState.kt`; `MainActivitySupport.kt`. No source file exceeds 666 lines (max 659).
+- Gate: `compileDebugKotlin`, `lintDebug`, `detekt`, `testDebugUnitTest` (93 tests), `assembleDebug`, `validate_specs.py` — all PASS.
+
 ## 🔐 PIRAX_* Secrets Status
 
-**Current:** All 4 GitHub secrets contain placeholder timestamps instead of valid keystore data, causing the signed-release job to fail.
+**Current:** All 4 `PIRAX_*` GitHub secrets are configured with valid keystore data; signed release `v1.5.5+27` was published with `app-release.apk`.
 
-**Required:** Set valid secrets per `docs/RELEASE.md` and `README.md` using a real base64-encoded release keystore.
-
-**Once set:** GitHub Actions will build `app/build/outputs/apk/release/app-release.apk` and attach it to the GitHub Release.
-
-- Until secrets are corrected, only debug-signed APKs are producible via CI.
-- Debug APK v1.5.5 builds locally and works for in-house testing.
+- CI `build` job runs `testDebugUnitTest`, `lintDebug`, `detekt`, `assembleDebug`.
+- CI `release` job (tag `v*`) decodes the keystore, runs `assembleRelease`, and attaches `app-release.apk` to the GitHub Release.
+- Setup/rotation steps remain in `docs/RELEASE.md` and `README.md`.

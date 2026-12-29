@@ -11,7 +11,7 @@ object PiraxColors {
     val SurfaceMuted = Color(0xD9F7F3EE)
     val SurfaceMutedInner = Color(0xE6FBF8F2)
     val Line = Color(0xFFE7E2DA)
-    val Muted = Color(0xFF78716C)
+    val Muted = Color(0xFF736D68)        // 4.77:1 on Paper, 4.62:1 on SurfaceMuted (WCAG AA)
     val Accent = Color(0xFFC2410C)         // Tumbil oxide
     val AccentPressed = Color(0xFF9A3412)
     val Success = Color(0xFF15803D)

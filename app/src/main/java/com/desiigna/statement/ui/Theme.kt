@@ -66,10 +66,12 @@ fun StatementSurface(
     content: @Composable () -> Unit,
 ) {
     CompositionLocalProvider(
-        LocalContentColor provides PiraxColors.Ink,
+        LocalContentColor provides MaterialTheme.colorScheme.onBackground,
         content = {
             Box(
-                modifier = modifier.then(Modifier.background(PiraxColors.Paper)),
+                modifier = modifier.then(
+                    Modifier.background(MaterialTheme.colorScheme.background.copy(alpha = 0.9f))
+                ),
                 contentAlignment = Alignment.TopStart,
             ) { content() }
         },

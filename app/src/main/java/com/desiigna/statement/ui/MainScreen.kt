@@ -84,6 +84,7 @@ fun MainScreen(
     onExportCsv: (StatementExportFormat) -> Unit = {},
     onImportCsv: () -> Unit = {},
     onFillProfile: () -> Unit = {},
+    onMagicProfile: () -> Unit = {},
     onShare: () -> Unit,
     canShare: Boolean = false,
     onSaveStatement: () -> Unit,
@@ -177,20 +178,23 @@ fun MainScreen(
                     // Create profile button
                     OutlinedButton(
                         onClick = { onFillProfile() },
-                        modifier = Modifier.heightIn(min = 44.dp),
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .semantics { contentDescription = "Apply your saved profile to statement fields" },
                         colors = ButtonDefaults.buttonColors(containerColor = PiraxColors.Accent),
                     ) {
                         Text("Create profile", color = PiraxColors.OnAccent)
                     }
                     // Magic profile button
                     OutlinedButton(
-                        onClick = { /* TODO: generate magic profile */ },
-                        modifier = Modifier.heightIn(min = 44.dp),
+                        onClick = onMagicProfile,
+                        modifier = Modifier
+                            .heightIn(min = 48.dp)
+                            .semantics { contentDescription = "Generate a random synthetic Australian profile" },
                         colors = ButtonDefaults.buttonColors(containerColor = PiraxColors.SurfaceMutedInner),
                     ) {
                         Text("Magic profile", style = MaterialTheme.typography.bodySmall, color = PiraxColors.Muted)
                     }
-    
                 }
             }
         }

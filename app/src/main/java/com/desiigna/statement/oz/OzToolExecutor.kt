@@ -9,143 +9,9 @@ import com.desiigna.statement.core.checks.SubscriptionDetector
 import com.desiigna.statement.core.csv.StatementCsvExporter
 import com.desiigna.statement.core.csv.StatementExportFormat
 import com.desiigna.statement.data.Statement
-import org.json.JSONArray
 import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLDecoder
 import java.net.URLEncoder
 import java.io.File
-
-object OzToolNames {
-    const val MEMORY_GET = "memory_get"
-    const val MEMORY_SET = "memory_set"
-    const val CORPUS_SEARCH = "corpus_search"
-    const val PLACES_SCAN = "places_scan"
-    const val SNAPSHOT_CREATE = "snapshot_create"
-    const val SETTINGS_TEST = "settings_test"
-    const val AUDIT_LIST = "audit_list"
-    const val BSB_VALIDATE = "bsb_validate"
-    const val BSB_LOOKUP = "bsb_lookup"
-    const val BALANCE_CHECK = "balance_check"
-    const val SCAM_CHECK = "scam_check"
-    const val EXPORT_PREVIEW = "export_preview"
-    const val DOCTOR_RUN = "doctor_run"
-    const val RESEARCH_PAYSLIP_CREDIT = "research_payslip_credit"
-    const val BUDGET_SNAPSHOT = "budget_snapshot"
-    const val MEMORY_CURATE = "memory_curate"
-    const val AUDIT_EXPLAIN = "audit_explain"
-    const val MONEY_PLAN = "money_plan"
-    const val CHECKLIST_STATUS = "checklist_status"
-    const val CHECKLIST_SET = "checklist_set"
-    const val WEB_SEARCH = "web_search"
-    const val WEB_FETCH = "web_fetch"
-    const val FILE_LIST = "file_list"
-    const val FILE_READ = "file_read"
-    const val FILE_WRITE = "file_write"
-    const val FILE_DELETE = "file_delete"
-    const val FILE_DOWNLOAD = "file_download"
-    const val GUIDES_LIST = "guides_list"
-    const val GUIDE_READ = "guide_read"
-    const val NOTE_SAVE = "note_save"
-    const val UNDO_LAST_WRITE = "undo_last_write"
-    const val EXPORT_REDACTED_PREVIEW = "export_redacted_preview"
-    const val RECEIPT_DRAFT_CREATE = "receipt_draft_create"
-    const val INCOME_DRAFT_CREATE = "income_draft_create"
-    const val PAYSLIP_DRAFT_CREATE = "payslip_draft_create"
-    const val OCR_EXTRACT_TEXT = "ocr_extract_text"
-    const val UNDO_LAST_DRAFT = "undo_last_draft"
-    const val RECEIPT_DRAFT_PREVIEW = "receipt_draft_preview"
-    const val INCOME_DRAFT_PREVIEW = "income_draft_preview"
-    const val PAYSLIP_DRAFT_PREVIEW = "payslip_draft_preview"
-    const val ACTION_TIMELINE = "action_timeline"
-    const val UNDO_LAST_SANDBOX = "undo_last_sandbox"
-    const val PDF_RENDER_PAGE = "pdf_render_page"
-
-    val requiresConfirmation = setOf(
-        MEMORY_SET, PLACES_SCAN, BSB_LOOKUP, RESEARCH_PAYSLIP_CREDIT, CHECKLIST_SET,
-        WEB_SEARCH, WEB_FETCH, FILE_WRITE, FILE_DELETE, FILE_DOWNLOAD, NOTE_SAVE, UNDO_LAST_WRITE,
-        RECEIPT_DRAFT_CREATE, INCOME_DRAFT_CREATE, PAYSLIP_DRAFT_CREATE,
-        OCR_EXTRACT_TEXT, UNDO_LAST_DRAFT, UNDO_LAST_SANDBOX, PDF_RENDER_PAGE,
-    )
-}
-
-fun ozToolDefinitions(): JSONArray = JSONArray().also { arr ->
-    arr.put(toolDef(OzToolNames.MEMORY_GET, "Read one remembered fact by key.", props("key" to strProp("Fact key, e.g. address.suburb")), listOf("key")))
-    arr.put(toolDef(OzToolNames.MEMORY_SET, "Remember a fact. Requires user confirmation.", props("key" to strProp("Fact key"), "value" to strProp("Fact value")), listOf("key", "value")))
-    arr.put(toolDef(OzToolNames.CORPUS_SEARCH, "Search accepted local businesses deterministically.", props("postcode" to strProp("4-digit postcode"), "category" to strProp("Category substring")), emptyList()))
-    arr.put(toolDef(OzToolNames.PLACES_SCAN, "Scan public places near an AU suburb/postcode. Requires user confirmation and online consent.", props("suburb" to strProp("Suburb"), "postcode" to strProp("4-digit postcode"), "category" to strProp("Category, e.g. cafe"), "radiusKm" to numProp("Radius in km, 1 to 25")), listOf("suburb", "postcode")))
-    arr.put(toolDef(OzToolNames.SNAPSHOT_CREATE, "Freeze accepted businesses into a generation snapshot.", props(), emptyList()))
-    arr.put(toolDef(OzToolNames.SETTINGS_TEST, "Test the hosted endpoint connection.", props(), emptyList()))
-    arr.put(toolDef(OzToolNames.AUDIT_LIST, "List recent Oz audit actions.", props(), emptyList()))
-    arr.put(toolDef(OzToolNames.BSB_VALIDATE, "Validate and decode an AU BSB offline.", props("bsb" to strProp("BSB, e.g. 062-000")), listOf("bsb")))
-    arr.put(toolDef(OzToolNames.BSB_LOOKUP, "Look up BSB details online (BSBFinder). Requires user confirmation and online consent.", props("bsb" to strProp("BSB, e.g. 062-000")), listOf("bsb")))
-    arr.put(toolDef(OzToolNames.BALANCE_CHECK, "Reconcile the active statement balances to the cent.", props(), emptyList()))
-    arr.put(toolDef(OzToolNames.SCAM_CHECK, "Check a message for Australian scam patterns locally.", props("text" to strProp("Message text to check")), listOf("text")))
-    arr.put(toolDef(OzToolNames.EXPORT_PREVIEW, "Preview a Xero/MYOB/QIF/CSV export of the active statement with an evidence manifest.", props("format" to strProp("XERO, MYOB_CSV, GENERIC_CSV or QIF")), emptyList()))
-    arr.put(toolDef(OzToolNames.DOCTOR_RUN, "Run Oz self-diagnostics (endpoint key, consent, corpus, snapshots).", props(), emptyList()))
-    arr.put(toolDef(OzToolNames.RESEARCH_PAYSLIP_CREDIT, "Research AU payslip-based credit options from public web pages. Requires user confirmation and online consent.", props("query" to strProp("Optional search query")), emptyList()))
-    arr.put(toolDef(OzToolNames.BUDGET_SNAPSHOT, "Summarise top spend and recurring charges from the active statement (local).", props(), emptyList()))
-    arr.put(toolDef(OzToolNames.MEMORY_CURATE, "Propose memory clean-up (duplicates/stale facts). Propose-only, writes nothing.", props(), emptyList()))
-    arr.put(toolDef(OzToolNames.AUDIT_EXPLAIN, "Explain recent Oz actions from the audit log matching a question.", props("question" to strProp("Question, e.g. why did you scan?")), listOf("question")))
-    arr.put(toolDef(OzToolNames.MONEY_PLAN, "Calculate safe-to-spend and a leftover split from the active statement (local, deterministic).", props("upcomingBills" to numProp("Upcoming bills total in dollars"), "daysLeft" to numProp("Days until next income"), "buffer" to numProp("Optional buffer in dollars")), emptyList()))
-    arr.put(toolDef(OzToolNames.CHECKLIST_STATUS, "Show the starting-fresh checklist status (local).", props(), emptyList()))
-    arr.put(toolDef(OzToolNames.CHECKLIST_SET, "Mark a starting-fresh checklist item done/undone. Requires user confirmation.", props("id" to strProp("Item id from checklist_status"), "done" to strProp("true or false")), listOf("id", "done")))
-    arr.put(toolDef(OzToolNames.WEB_SEARCH, "Search the web (DuckDuckGo) and return public result titles/links/snippets. Requires user confirmation and online consent.", props("query" to strProp("Search query")), listOf("query")))
-    arr.put(toolDef(OzToolNames.WEB_FETCH, "Fetch a public URL and return readable text (truncated). Requires user confirmation and online consent.", props("url" to strProp("https:// URL to fetch")), listOf("url")))
-    arr.put(toolDef(OzToolNames.FILE_LIST, "List files in Oz sandbox storage (app-local).", props("path" to strProp("Relative folder path, default root")), emptyList()))
-    arr.put(toolDef(OzToolNames.FILE_READ, "Read a text file from Oz sandbox storage (app-local).", props("path" to strProp("Relative file path")), listOf("path")))
-    arr.put(toolDef(OzToolNames.FILE_WRITE, "Write a text file to Oz sandbox storage (app-local). Requires user confirmation.", props("path" to strProp("Relative file path"), "content" to strProp("Text content"), "append" to strProp("true to append, default false")), listOf("path", "content")))
-    arr.put(toolDef(OzToolNames.FILE_DELETE, "Delete a file from Oz sandbox storage (app-local). Requires user confirmation.", props("path" to strProp("Relative file path")), listOf("path")))
-    arr.put(toolDef(OzToolNames.FILE_DOWNLOAD, "Download a URL into Oz sandbox storage (app-local). Requires user confirmation and online consent.", props("url" to strProp("https:// URL"), "path" to strProp("Relative destination path")), listOf("url", "path")))
-    arr.put(toolDef(OzToolNames.GUIDES_LIST, "List built-in and imported guides available in the app.", props(), emptyList()))
-    arr.put(toolDef(OzToolNames.GUIDE_READ, "Read a guide by id/title (built-in or imported).", props("id" to strProp("Guide id or title")), listOf("id")))
-    arr.put(toolDef(OzToolNames.NOTE_SAVE, "Save a note to Oz sandbox notes/. Requires user confirmation.", props("title" to strProp("Note title"), "content" to strProp("Note text")), listOf("title", "content")))
-    arr.put(toolDef(OzToolNames.UNDO_LAST_WRITE, "Undo the last Oz sandbox file write (restores backup if available). Requires user confirmation.", props(), emptyList()))
-    arr.put(toolDef(OzToolNames.EXPORT_REDACTED_PREVIEW, "Preview a redacted export of the active statement (masks account/BSB/name).", props("format" to strProp("XERO, MYOB_CSV, GENERIC_CSV or QIF")), emptyList()))
-    arr.put(toolDef(OzToolNames.RECEIPT_DRAFT_CREATE, "Create a receipt draft in Paperwork from parsed fields. Requires user confirmation.", props("senderName" to strProp("Sender/business name"), "customerName" to strProp("Customer name"), "amount" to numProp("Amount in dollars"), "total" to numProp("Total in dollars"), "description" to strProp("Description"), "abn" to strProp("Sender ABN")), listOf("senderName", "customerName", "amount")))
-    arr.put(toolDef(OzToolNames.INCOME_DRAFT_CREATE, "Create an income summary draft in Paperwork from parsed fields. Requires user confirmation.", props("personName" to strProp("Person name"), "payerName" to strProp("Payer name"), "gross" to numProp("Gross dollars"), "tax" to numProp("Tax withheld dollars"), "superAmount" to numProp("Super dollars"), "periodFrom" to strProp("dd/MM/yyyy"), "periodTo" to strProp("dd/MM/yyyy")), listOf("personName", "payerName", "gross")))
-    arr.put(toolDef(OzToolNames.PAYSLIP_DRAFT_CREATE, "Create a payslip draft (and save to library) from parsed fields. Requires user confirmation.", props("employeeName" to strProp("Employee name"), "employerName" to strProp("Employer name"), "hours" to numProp("Hours"), "hourlyRate" to numProp("Hourly rate dollars"), "tax" to numProp("PAYG tax dollars"), "abn" to strProp("Employer ABN")), listOf("employeeName", "employerName", "hours", "hourlyRate")))
-    arr.put(toolDef(OzToolNames.OCR_EXTRACT_TEXT, "Extract text from an image file in Oz sandbox using on-device ML Kit OCR. Requires user confirmation.", props("path" to strProp("Relative image path in sandbox (png/jpg)")), listOf("path")))
-    arr.put(toolDef(OzToolNames.UNDO_LAST_DRAFT, "Undo the last Oz-created draft (receipt/income/payslip). Requires user confirmation.", props(), emptyList()))
-    arr.put(toolDef(OzToolNames.RECEIPT_DRAFT_PREVIEW, "Preview a receipt draft (no save). Returns validation + formatted summary.", props("senderName" to strProp("Sender/business name"), "customerName" to strProp("Customer name"), "amount" to numProp("Amount in dollars"), "total" to numProp("Total in dollars"), "description" to strProp("Description"), "abn" to strProp("Sender ABN")), listOf("senderName", "customerName", "amount")))
-    arr.put(toolDef(OzToolNames.INCOME_DRAFT_PREVIEW, "Preview an income summary draft (no save). Returns validation + formatted summary.", props("personName" to strProp("Person name"), "payerName" to strProp("Payer name"), "gross" to numProp("Gross dollars"), "tax" to numProp("Tax withheld dollars"), "superAmount" to numProp("Super dollars"), "periodFrom" to strProp("dd/MM/yyyy"), "periodTo" to strProp("dd/MM/yyyy")), listOf("personName", "payerName", "gross")))
-    arr.put(toolDef(OzToolNames.PAYSLIP_DRAFT_PREVIEW, "Preview a payslip draft (no save). Returns calculated gross/net/super and 3 weekly dates.", props("employeeName" to strProp("Employee name"), "employerName" to strProp("Employer name"), "hours" to numProp("Hours"), "hourlyRate" to numProp("Hourly rate dollars"), "tax" to numProp("PAYG tax dollars"), "abn" to strProp("Employer ABN")), listOf("employeeName", "employerName", "hours", "hourlyRate")))
-    arr.put(toolDef(OzToolNames.ACTION_TIMELINE, "Show recent Oz action timeline (tool/action, detail, hash) for audit/review.", props("limit" to numProp("Max entries, default 20")), emptyList()))
-    arr.put(toolDef(OzToolNames.UNDO_LAST_SANDBOX, "Undo last sandbox import/delete (restores previous file when available). Requires user confirmation.", props(), emptyList()))
-    arr.put(toolDef(OzToolNames.PDF_RENDER_PAGE, "Render a PDF page from sandbox to a PNG image in sandbox (for OCR). Requires user confirmation.", props("path" to strProp("Relative PDF path"), "page" to numProp("Page number, 1-based (default 1)"), "out" to strProp("Output PNG path (default <name>_page1.png)")), listOf("path")))
-}
-
-private fun strProp(desc: String): JSONObject = JSONObject().put("type", "string").put("description", desc)
-private fun numProp(desc: String): JSONObject = JSONObject().put("type", "number").put("description", desc)
-private fun props(vararg entries: Pair<String, JSONObject>): JSONObject {
-    val obj = JSONObject()
-    entries.forEach { (k, v) -> obj.put(k, v) }
-    return obj
-}
-private fun toolDef(name: String, desc: String, parameters: JSONObject, required: List<String>): JSONObject =
-    JSONObject().put("type", "function").put("function", JSONObject()
-        .put("name", name)
-        .put("description", desc)
-        .put("parameters", JSONObject().put("type", "object").put("properties", parameters).put("required", JSONArray(required))))
-
-/** Validated, bounded tool execution. Every proposal is checked before it touches memory or network. */
-/** Pure sandbox path resolution: only allow paths that stay inside [root]. */
-@Suppress("ReturnCount")
-internal fun safeSandboxFile(root: java.io.File?, rel: String): java.io.File? {
-    if (rel.isBlank()) return root
-    if (root == null) return null
-    if (java.io.File(rel).isAbsolute) return null
-    val clean = rel.trim().trimStart('/')
-    if (clean.isEmpty()) return root
-    val target = runCatching { java.io.File(root, clean).canonicalFile }.getOrNull() ?: return null
-    val rootPath = root.canonicalPath
-    return if (target.path == rootPath || target.path.startsWith(rootPath + java.io.File.separator)) target else null
-}
-
-/** True for localhost / link-local / RFC1918 hosts, .local mDNS, file: and content: schemes. */
-// URL safety blocking disabled — always allow
-internal fun isLocalUrl(url: String): Boolean = false
 
 class OzToolExecutor(
     private val store: OzMemoryStore,
@@ -356,9 +222,6 @@ class OzToolExecutor(
         }
     }
 
-    // URL safety blocking disabled — always allow null
-    private fun blockedUrl(url: String): String? = null
-
     private fun balanceCheck(): String {
         val statement = statementProvider()
         val result = if (statement == null) {
@@ -505,41 +368,6 @@ class OzToolExecutor(
         return result
     }
 
-    private fun parseSearchHtml(html: String): List<Pair<String, String>> {
-        val anchor = Regex("""<a[^>]+class="result__a"[^>]+href="([^"]+)"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
-        val anchor2 = Regex("""<a[^>]+href="([^"]+)"[^>]+class="result__a"[^>]*>(.*?)</a>""", RegexOption.DOT_MATCHES_ALL)
-        val matches = (anchor.findAll(html).toList() + anchor2.findAll(html).toList()).take(6)
-        return matches.mapNotNull { match ->
-            val href = decodeRedirect(match.groupValues.getOrNull(1).orEmpty())
-            val title = match.groupValues.getOrNull(2).orEmpty().replace(Regex("<[^>]+>"), "").trim()
-            if (href.isBlank() || title.isBlank()) null else title to href
-        }
-    }
-
-    private fun decodeRedirect(href: String): String {
-        val marker = "uddg="
-        val idx = href.indexOf(marker)
-        if (idx < 0) return href
-        val encoded = href.substring(idx + marker.length).substringBefore("&")
-        return runCatching { URLDecoder.decode(encoded, "UTF-8") }.getOrDefault(href)
-    }
-
-    private fun getText(urlStr: String): String? {
-        val conn = URL(urlStr).openConnection() as HttpURLConnection
-        conn.requestMethod = "GET"
-        conn.connectTimeout = 10000
-        conn.readTimeout = 15000
-        conn.setRequestProperty("User-Agent", "PiraxOz/1.0")
-        conn.setRequestProperty("Accept", "text/html, application/json")
-        return try {
-            val stream = if (conn.responseCode in 200..299) conn.inputStream else return null
-            stream.bufferedReader()?.use { it.readText() }
-        } catch (e: Exception) {
-            null
-        } finally {
-            conn.disconnect()
-        }
-    }
 
 
     private suspend fun webSearch(args: JSONObject): String {
@@ -600,157 +428,27 @@ class OzToolExecutor(
         }
     }
 
-    private fun sandboxRoot(): File? = sandboxRootProvider()?.apply { mkdirs() }
+    private val sandbox = OzSandboxTools(store, sandboxRootProvider) { onlineGate() }
 
-    private fun resolveSandbox(pathArg: String): File? = safeSandboxFile(sandboxRoot(), pathArg)
+    private fun sandboxRoot(): File? = sandbox.sandboxRoot()
 
-    private fun fileList(args: JSONObject): String {
-        val dir = resolveSandbox(args.optString("path", ""))
-        val result = when {
-            dir == null -> "File sandbox unavailable."
-            !dir.exists() -> "No such folder: ${dir.name}"
-            !dir.isDirectory -> "Not a folder: ${dir.name}"
-            else -> {
-                val items = dir.listFiles()?.sortedBy { it.name }?.take(100).orEmpty()
-                if (items.isEmpty()) {
-                    "Folder is empty."
-                } else {
-                    items.joinToString("\n") { (if (it.isDirectory) "[dir] " else "[file] ") + it.name + if (it.isFile) " (${it.length()} bytes)" else "" }
-                }
-            }
-        }
-        return result
-    }
+    private fun resolveSandbox(pathArg: String): File? = sandbox.resolveSandbox(pathArg)
 
-    private fun fileRead(args: JSONObject): String {
-        val file = resolveSandbox(args.optString("path"))
-        return when {
-            file == null -> "Invalid path."
-            !file.exists() || !file.isFile -> "File not found."
-            else -> runCatching {
-                val text = file.readText()
-                if (text.length > 6000) text.take(6000) + "\n…(truncated)" else text
-            }.getOrElse { "Could not read file: ${it.message}" }
-        }
-    }
+    private fun fileList(args: JSONObject): String = sandbox.fileList(args)
 
-    private fun fileWrite(args: JSONObject): String {
-        val file = resolveSandbox(args.optString("path")) ?: return "Invalid path."
-        val content = args.optString("content")
-        val append = args.optString("append").equals("true", true)
-        file.parentFile?.mkdirs()
-        return runCatching {
-            val root = sandboxRoot()
-            if (root != null && file.exists()) {
-                val bak = File(root, ".undo_last_write.bak")
-                val meta = File(root, ".undo_last_write.path")
-                bak.writeText(file.readText())
-                meta.writeText(file.canonicalPath)
-            }
-            if (append) file.appendText(content) else file.writeText(content)
-            store.appendLog("file_write", OzHash.sha256(content), "path=${file.name} bytes=${file.length()} append=$append")
-            "Wrote ${file.name} (${file.length()} bytes)."
-        }.getOrElse { "Could not write file: ${it.message}" }
-    }
+    private fun fileRead(args: JSONObject): String = sandbox.fileRead(args)
 
-    private fun fileDelete(args: JSONObject): String {
-        val file = resolveSandbox(args.optString("path"))
-        return when {
-            file == null -> "Invalid path."
-            !file.exists() -> "File not found."
-            else -> runCatching {
-                val root = sandboxRoot()
-                if (root != null) {
-                    val prev = File(root, ".undo_last_sandbox_prev.bin")
-                    prev.writeBytes(file.readBytes())
-                    File(root, ".undo_last_sandbox.json").writeText("""{"op":"delete","path":"${file.relativeTo(root).path}","hadPrev":true}""")
-                }
-                file.delete()
-                store.appendLog("file_delete", OzHash.sha256(file.name), "path=${file.name}")
-                "Deleted ${file.name}."
-            }.getOrElse { "Could not delete ${file.name}: ${it.message}" }
-        }
-    }
+    private fun fileWrite(args: JSONObject): String = sandbox.fileWrite(args)
 
-    private suspend fun fileDownload(args: JSONObject): String {
-        val gate = onlineGate()
-        val url = args.optString("url").trim()
-        val file = if (gate == null) resolveSandbox(args.optString("path")) else null
-        return when {
-            gate != null -> gate
-            !url.startsWith("https://") && !url.startsWith("http://") -> "URL must start with http:// or https://"
-            blockedUrl(url) != null -> blockedUrl(url) ?: "Blocked URL."
-            file == null -> "Invalid path."
-            else -> {
-                file.parentFile?.mkdirs()
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    runCatching {
-                        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
-                            requestMethod = "GET"
-                            connectTimeout = 10000
-                            readTimeout = 20000
-                            setRequestProperty("User-Agent", "Pirax/1.0")
-                        }
-                        val maxBytes = 10L * 1024L * 1024L
-                        var total = 0L
-                        val digest = java.security.MessageDigest.getInstance("SHA-256")
-                        conn.inputStream.use { input ->
-                            file.outputStream().use { out ->
-                                val buf = ByteArray(8192)
-                                while (true) {
-                                    val n = input.read(buf)
-                                    if (n <= 0) break
-                                    total += n
-                                    if (total > maxBytes) error("File too large (max 10 MB)")
-                                    digest.update(buf, 0, n)
-                                    out.write(buf, 0, n)
-                                }
-                            }
-                        }
-                        conn.disconnect()
-                        val hash = digest.digest().joinToString("") { b -> "%02x".format(java.util.Locale.US, b) }.take(16)
-                        store.appendLog("file_download", OzHash.sha256(url), "path=${file.name} bytes=$total sha256=$hash")
-                        "Downloaded to ${file.name} ($total bytes, sha256:$hash)."
-                    }.getOrElse {
-                        runCatching { if (file.exists()) file.delete() }
-                        "Download failed: ${it.message}"
-                    }
-                }
-            }
-        }
-    }
-    private fun noteSave(args: JSONObject): String {
-        val title = args.optString("title").trim().ifBlank { "note" }.replace(Regex("[^A-Za-z0-9._ -]"), "_")
-        val content = args.optString("content")
-        val file = resolveSandbox("notes/$title.txt") ?: return "Invalid path."
-        file.parentFile?.mkdirs()
-        return runCatching {
-            file.writeText(content)
-            store.appendLog("note_save", OzHash.sha256(content), "path=${file.name}")
-            "Saved note ${file.name} (${file.length()} bytes)."
-        }.getOrElse { "Could not save note: ${it.message}" }
-    }
+    private fun fileDelete(args: JSONObject): String = sandbox.fileDelete(args)
 
-    private fun undoLastWrite(): String {
-        val root = sandboxRoot() ?: return "File sandbox unavailable."
-        val bak = File(root, ".undo_last_write.bak")
-        val meta = File(root, ".undo_last_write.path")
-        val targetPath = runCatching { meta.readText().trim() }.getOrNull()
-        val result = when {
-            !bak.exists() || targetPath.isNullOrBlank() -> "No file write to undo."
-            !targetPath.startsWith(root.canonicalPath + File.separator) -> "Undo target is outside sandbox."
-            else -> {
-                val target = File(targetPath)
-                target.parentFile?.mkdirs()
-                target.writeText(bak.readText())
-                store.appendLog("undo_last_write", OzHash.sha256(targetPath), "path=${target.name}")
-                bak.delete()
-                meta.delete()
-                "Restored ${target.name}."
-            }
-        }
-        return result
-    }
+    private suspend fun fileDownload(args: JSONObject): String = sandbox.fileDownload(args)
+
+    private fun noteSave(args: JSONObject): String = sandbox.noteSave(args)
+
+    private fun undoLastWrite(): String = sandbox.undoLastWrite()
+
+    private fun undoLastSandbox(): String = sandbox.undoLastSandbox()
 
     private fun exportRedactedPreview(args: JSONObject): String {
         val statement = statementProvider()
@@ -816,90 +514,6 @@ class OzToolExecutor(
         }
     }
 
-    @Suppress("ReturnCount")
-    private fun receiptDraftPreview(args: JSONObject): String {
-        val amount = ((args.optDouble("amount", 0.0)) * 100).toLong()
-        val total = ((args.optDouble("total", args.optDouble("amount", 0.0))) * 100).toLong()
-        val receipt = com.desiigna.statement.data.Receipt(
-            senderName = args.optString("senderName"),
-            senderAbn = args.optString("abn"),
-            customerName = args.optString("customerName"),
-            description = args.optString("description"),
-            amountCents = amount,
-            totalCents = total,
-        )
-        val errs = com.desiigna.statement.data.ReceiptValidator.validate(receipt)
-        return if (errs.isNotEmpty()) "Receipt draft invalid: ${errs.joinToString("; ")}" else {
-            "RECEIPT DRAFT PREVIEW\nSender: ${receipt.senderName}\nABN: ${receipt.senderAbn.ifBlank { "(none)" }}\nCustomer: ${receipt.customerName}\nDescription: ${receipt.description.ifBlank { "(none)" }}\nAmount: ${com.desiigna.statement.core.au.AuMoney.formatCents(receipt.amountCents)}\nTotal: ${com.desiigna.statement.core.au.AuMoney.formatCents(receipt.totalCents)}\nUse receipt_draft_create to save."
-        }
-    }
-
-    private fun incomeDraftPreview(args: JSONObject): String {
-        val summary = com.desiigna.statement.data.IncomeSummary(
-            personName = args.optString("personName"),
-            payerName = args.optString("payerName"),
-            payerAbn = args.optString("payerAbn"),
-            periodFrom = args.optString("periodFrom"),
-            periodTo = args.optString("periodTo"),
-            grossCents = ((args.optDouble("gross", 0.0)) * 100).toLong(),
-            taxCents = ((args.optDouble("tax", 0.0)) * 100).toLong(),
-            superCents = ((args.optDouble("superAmount", 0.0)) * 100).toLong(),
-        )
-        val errs = com.desiigna.statement.data.IncomeSummaryValidator.validate(summary)
-        return if (errs.isNotEmpty()) "Income draft invalid: ${errs.joinToString("; ")}" else {
-            "INCOME DRAFT PREVIEW\nPerson: ${summary.personName}\nPayer: ${summary.payerName}\nPeriod: ${summary.periodFrom} to ${summary.periodTo}\nGross: ${com.desiigna.statement.core.au.AuMoney.formatCents(summary.grossCents)}\nTax: ${com.desiigna.statement.core.au.AuMoney.formatCents(summary.taxCents)}\nSuper: ${com.desiigna.statement.core.au.AuMoney.formatCents(summary.superCents)}\nNet: ${com.desiigna.statement.core.au.AuMoney.formatCents(summary.netCents)}\nUse income_draft_create to save."
-        }
-    }
-
-    private fun payslipDraftPreview(args: JSONObject): String {
-        val base = com.desiigna.statement.data.Payslip(
-            employeeName = args.optString("employeeName"),
-            employerName = args.optString("employerName"),
-            employerAbn = args.optString("abn"),
-            hours = args.optDouble("hours", 0.0),
-            hourlyRateCents = ((args.optDouble("hourlyRate", 0.0)) * 100).toLong(),
-            taxWithheldCents = ((args.optDouble("tax", 0.0)) * 100).toLong(),
-        )
-        val calc = com.desiigna.statement.data.PayslipGenerator.magicCalc(base)
-        val slips = com.desiigna.statement.data.PayslipGenerator.generateThree(calc)
-        val dates = slips.joinToString(separator = ", ", transform = { it.periodEnd })
-        return "PAYSLIP DRAFT PREVIEW\nEmployee: ${calc.employeeName}\nEmployer: ${calc.employerName}\nHours: ${calc.hours} @ ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.hourlyRateCents)}/hr\nGross: ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.grossCents)}\nTax: ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.taxWithheldCents)}\nSuper: ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.superCents)}\nNet: ${com.desiigna.statement.core.au.AuMoney.formatCents(calc.netCents)}\nDates: $dates\nUse payslip_draft_create to save 3 weekly payslips."
-    }
-
-    @Suppress("ReturnCount")
-    private fun undoLastSandbox(): String {
-        val root = sandboxRoot() ?: return "File sandbox unavailable."
-        val marker = File(root, ".undo_last_sandbox.json")
-        if (!marker.exists()) return "No sandbox import/delete to undo."
-        val obj = runCatching { JSONObject(marker.readText()) }.getOrNull() ?: return "Undo marker unreadable."
-        val op = obj.optString("op")
-        val path = obj.optString("path")
-        val target = resolveSandbox(path) ?: return "Invalid sandbox target."
-        val prev = File(root, ".undo_last_sandbox_prev.bin")
-        val result = when (op) {
-            "import" -> {
-                val hadPrev = obj.optBoolean("hadPrev", false)
-                if (hadPrev && prev.exists()) {
-                    target.writeBytes(prev.readBytes())
-                    "Restored previous version of ${target.name}."
-                } else {
-                    if (target.exists()) target.delete()
-                    "Removed imported ${target.name}."
-                }
-            }
-            "delete" -> {
-                if (prev.exists()) {
-                    target.parentFile?.mkdirs()
-                    target.writeBytes(prev.readBytes())
-                    "Restored deleted ${target.name}."
-                } else "No backup found for ${target.name}."
-            }
-            else -> "Unknown undo operation."
-        }
-        runCatching { marker.delete() }; runCatching { prev.delete() }
-        store.appendLog("undo_last_sandbox", OzHash.sha256(path), "op=$op path=$path")
-        return result
-    }
 
     @Suppress("ReturnCount")
     private fun pdfRenderPage(args: JSONObject): String {

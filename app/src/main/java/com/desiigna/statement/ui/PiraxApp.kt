@@ -13,6 +13,7 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.SmartToy
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
@@ -46,6 +47,7 @@ fun PiraxApp(
     payslipViewModel: PayslipViewModel,
     profileViewModel: ProfileVaultViewModel,
     onFillProfile: () -> Unit = {},
+    onMagicProfile: () -> Unit = {},
     onExportReceipt: (com.desiigna.statement.data.Receipt) -> Unit = {},
     onExportIncome: (com.desiigna.statement.data.IncomeSummary) -> Unit = {},
     onExportPayslip: (com.desiigna.statement.data.Payslip) -> Unit = {},
@@ -98,13 +100,14 @@ fun PiraxApp(
         if (sharedText.isNotBlank()) tab = 2
     }
     var confirmClear by remember { mutableStateOf(false) }
+    val fallbackBackground = MaterialTheme.colorScheme.background
     val items = listOf(R.string.tab_today, R.string.tab_documents, R.string.tab_check, "Oz", R.string.tab_about)
     val icons = listOf(Icons.Filled.Home, Icons.Filled.Description, Icons.Filled.FactCheck, Icons.Filled.SmartToy, Icons.Filled.Info)
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         bottomBar = {
-            NavigationBar(containerColor = PiraxColors.Surface) {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.9f)) {
                 items.forEachIndexed { index, label ->
                     val text = if (label is Int) stringResource(label) else label as String
                     NavigationBarItem(
@@ -122,7 +125,7 @@ fun PiraxApp(
                 LiveWeatherBackground(modifier = Modifier.fillMaxSize(), reading = weatherReading)
             } else {
                 androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                    drawRect(PiraxColors.Paper)
+                    drawRect(fallbackBackground)
                 }
             }
             when (tab) {
@@ -153,6 +156,7 @@ fun PiraxApp(
                 onExportCsv = onExportCsv,
                 onImportCsv = onImportCsv,
                 onFillProfile = onFillProfile,
+                onMagicProfile = onMagicProfile,
                 onShare = onShare,
                 canShareStatement = canShareStatement,
                 onSaveStatement = onSaveStatement,

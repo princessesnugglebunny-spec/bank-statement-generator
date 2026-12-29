@@ -29,6 +29,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -90,7 +91,10 @@ internal fun SegmentChip(label: String, selected: Boolean, modifier: Modifier = 
         color = if (selected) PiraxColors.Ink else PiraxColors.Surface,
         shape = RoundedCornerShape(999.dp),
         border = androidx.compose.foundation.BorderStroke(1.dp, PiraxColors.Line),
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier
+            .heightIn(min = 48.dp)
+            .then(if (selected) Modifier.shadow(3.dp, RoundedCornerShape(999.dp)) else Modifier)
+            .semantics { contentDescription = "$label section${if (selected) ", selected" else ""}" },
         onClick = onClick,
     ) {
         Box(Modifier.fillMaxWidth().padding(vertical = 12.dp), contentAlignment = Alignment.Center) {

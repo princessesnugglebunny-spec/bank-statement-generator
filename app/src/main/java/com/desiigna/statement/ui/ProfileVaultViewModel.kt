@@ -99,6 +99,32 @@ class ProfileVaultViewModel(
         return saved
     }
 
+    /** Replaces all vault state with an externally generated profile and persists it locally. */
+    fun replaceWith(vault: ProfileVault): Boolean {
+        val errors = ProfileVaultValidator.validate(vault)
+        error = errors.firstOrNull()
+        if (errors.isNotEmpty()) return false
+        personName = vault.personName
+        dateOfBirth = vault.dateOfBirth
+        email = vault.email
+        phone = vault.phone
+        addressLine1 = vault.addressLine1
+        addressLine2 = vault.addressLine2
+        suburb = vault.suburb
+        state = vault.state
+        postcode = vault.postcode
+        employer = vault.employer
+        occupation = vault.occupation
+        annualIncomeText = if (vault.annualIncomeCents > 0) (vault.annualIncomeCents / 100).toString() else ""
+        abn = vault.abn
+        driverLicence = vault.driverLicence
+        medicare = vault.medicare
+        notes = vault.notes
+        vaultStore.save(vault)
+        status = "Magic profile saved on this device (encrypted)."
+        return true
+    }
+
     // ---- Digital soul ----
     fun generateRandomProfile(): ProfileVault {
         val seed = System.currentTimeMillis().toString().hashCode()

@@ -11,33 +11,6 @@ import com.desiigna.statement.data.Statement
 import kotlinx.coroutines.launch
 import java.io.File
 
-data class OzUiState(
-    val config: OzConfig = OzConfig(),
-    val apiKeyMasked: String = "",
-    val facts: List<MemoryFact> = emptyList(),
-    val corpus: List<Business> = emptyList(),
-    val candidates: List<Business> = emptyList(),
-    val snapshots: List<CorpusSnapshot> = emptyList(),
-    val log: List<AgentLogEntry> = emptyList(),
-    val threads: List<OzThread> = emptyList(),
-    val activeThreadId: String = "",
-    val messages: List<ChatMessage> = emptyList(),
-    val status: String = "Oz is off.",
-    val phase: String = "",
-    val busy: Boolean = false,
-    val lastCenter: String = "",
-    val lastUserText: String = "",
-    val lastErrorKind: OzErrorKind? = null,
-) {
-    val liveLabel: String
-        get() = when {
-            busy && phase.isNotBlank() -> phase
-            busy -> "Working"
-            config.enabled -> "Ready"
-            else -> "Off"
-        }
-}
-
 class OzViewModel(
     private val store: OzMemoryStore,
     private val secrets: OzSecretStore,
@@ -377,35 +350,18 @@ class OzViewModel(
     }
 
     private suspend fun executeToolNow(threadId: String, call: OzToolCall) {
-        if (call is OzToolCall) {
-            val receipt = appendMessage(
-                ChatMessage(threadId = threadId, role = "assistant", kind = "tool", text = describeTool(call), toolName = call.name, toolStatus = "running", toolDetail = call.arguments)
-            )
-            val result = runCatching { toolExecutor.execute(call) }.getOrElse { e ->
-                if (e is CancellationException) throw e else "Tool failed: ${e.message}"
-            }
-            updateMessage(receipt.id) { it.copy(toolStatus = "done", toolDetail = result, text = result) }
-            appendMessage(ChatMessage(threadId = threadId, role = "tool", kind = "text", text = result, toolName = call.name))
-            refreshData()
+        val receipt = appendMessage(
+            ChatMessage(threadId = threadId, role = "assistant", kind = "tool", text = describeTool(call), toolName = call.name, toolStatus = "running", toolDetail = call.arguments)
+        )
+        val result = runCatching { toolExecutor.execute(call) }.getOrElse { e ->
+            if (e is CancellationException) throw e else "Tool failed: ${e.message}"
         }
+        updateMessage(receipt.id) { it.copy(toolStatus = "done", toolDetail = result, text = result) }
+        appendMessage(ChatMessage(threadId = threadId, role = "tool", kind = "text", text = result, toolName = call.name))
+        refreshData()
     }
 
     private suspend fun executeToolNow(threadId: String, name: String) = executeToolNow(threadId, OzToolCall(name = name))
-
-    private fun describeTool(call: OzToolCall): String {
-        val label = when (call.name) {
-            OzToolNames.MEMORY_SET -> "Remember a fact"
-            OzToolNames.PLACES_SCAN -> "Scout · scan nearby places"
-            OzToolNames.MEMORY_GET -> "Keeper · read memory"
-            OzToolNames.CORPUS_SEARCH -> "Keeper · search corpus"
-            OzToolNames.SNAPSHOT_CREATE -> "Keeper · save snapshot"
-            OzToolNames.SETTINGS_TEST -> "Test connection"
-            OzToolNames.AUDIT_LIST -> "Keeper · read audit log"
-            else -> call.name
-        }
-        val needs = if (call.name in OzToolNames.requiresConfirmation) " — needs your approval" else ""
-        return "$label$needs"
-    }
 
     fun testConnection() {
         val cfg = _ui.value.config
@@ -698,5 +654,5 @@ class OzViewModel(
     private fun refreshLog() { _ui.value = _ui.value.copy(log = store.loadLog().takeLast(80).reversed()) }
     private fun setBusy(busy: Boolean, phase: String) { _ui.value = _ui.value.copy(busy = busy, phase = phase, status = phase.ifBlank { _ui.value.status }) }
     private fun setStatus(status: String) { _ui.value = _ui.value.copy(status = status) }
-    private fun mask(key: String): String = if (key.length <= 8) if (key.isEmpty()) "" else "••••" else "••••${key.takeLast(4)}"
+    private fun mask(key: String): String = maskApiKey(key)
 }

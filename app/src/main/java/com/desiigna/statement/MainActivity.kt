@@ -2,7 +2,6 @@ package com.desiigna.statement
 
 import android.net.Uri
 import android.os.Bundle
-import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
@@ -40,6 +39,7 @@ import com.desiigna.statement.data.GuideLibrary
 import com.desiigna.statement.data.ImportedGuide
 import com.desiigna.statement.data.IncomeSummaryStore
 import com.desiigna.statement.data.PayslipStore
+import com.desiigna.statement.data.MagicProfile
 import com.desiigna.statement.data.ProfileFillMapper
 import com.desiigna.statement.data.ProfileVaultStore
 import com.desiigna.statement.data.ReceiptStore
@@ -229,7 +229,7 @@ class MainActivity : ComponentActivity() {
             } ?: error("No output stream")
         }.isSuccess
         exportStatus = if (ok) "Saved to selected location. Share is ready." else "Save failed."
-        toast(exportStatus)
+        piraxToast(exportStatus)
     }
 
     private fun backupPayload(): String {
@@ -251,14 +251,14 @@ class MainActivity : ComponentActivity() {
                 val encrypted = com.desiigna.statement.data.BackupCrypto.encrypt(payload, passphrase)
                 contentResolver.openOutputStream(dest)?.use { it.write(encrypted.toByteArray(Charsets.UTF_8)) } ?: error("No output stream")
             }.isSuccess
-            toast(if (ok) "Backup exported (encrypted)" else "Backup export failed")
+            piraxToast(if (ok) "Backup exported (encrypted)" else "Backup export failed")
         }
     }
 
     private val importBackupLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null) return@registerForActivityResult
         val raw = runCatching { contentResolver.openInputStream(uri)?.bufferedReader()?.readText() }.getOrNull() ?: run {
-            toast("Could not read backup file")
+            piraxToast("Could not read backup file")
             return@registerForActivityResult
         }
         if (com.desiigna.statement.data.BackupCrypto.isEncrypted(raw)) {
@@ -266,7 +266,7 @@ class MainActivity : ComponentActivity() {
                 val plain = runCatching { com.desiigna.statement.data.BackupCrypto.decrypt(raw, passphrase) }
                     .getOrNull()
                     ?: run {
-                        toast("Backup passphrase wrong or file corrupted")
+                        piraxToast("Backup passphrase wrong or file corrupted")
                         return@promptBackupPassphrase
                     }
                 importBackupPayload(plain)
@@ -290,7 +290,7 @@ class MainActivity : ComponentActivity() {
             idCardViewModel.setSaved(idStore.load())
             ozViewModel.load()
         }.isSuccess
-        toast(if (ok) "Backup imported" else "Backup import failed")
+        piraxToast(if (ok) "Backup imported" else "Backup import failed")
     }
 
     private fun promptBackupPassphrase(onOk: (String) -> Unit) {
@@ -317,9 +317,9 @@ class MainActivity : ComponentActivity() {
             onSuccess = { report ->
                 if (report.statement != null) statementViewModel.importParsedStatement(report.statement)
                 exportStatus = report.summary
-                toast(exportStatus)
+                piraxToast(exportStatus)
             },
-            onFailure = { exportStatus = "CSV import failed: ${it.message}"; toast(exportStatus) },
+            onFailure = { exportStatus = "CSV import failed: ${it.message}"; piraxToast(exportStatus) },
         )
     }
 
@@ -340,11 +340,11 @@ class MainActivity : ComponentActivity() {
             val root = java.io.File(filesDir, "oz_workspace").apply { mkdirs() }
             val safe = name.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80).ifBlank { "shared.bin" }
             val out = java.io.File(root, safe)
-            if (bytes.size > 10 * 1024 * 1024) { toast("Shared file too large (max 10 MB)"); return }
+            if (bytes.size > 10 * 1024 * 1024) { piraxToast("Shared file too large (max 10 MB)"); return }
             out.writeBytes(bytes)
             ozViewModel.notifySandbox("Imported shared file to Oz sandbox: ${out.name}. Ask Oz to read/ocr it.")
-            toast("Imported to Oz sandbox: ${out.name}")
-        }.onFailure { toast("Could not import shared file: ${it.message}") }
+            piraxToast("Imported to Oz sandbox: ${out.name}")
+        }.onFailure { piraxToast("Could not import shared file: ${it.message}") }
     }
 
     private val importGuideLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -355,8 +355,8 @@ class MainActivity : ComponentActivity() {
             if (content.isBlank()) error("File is empty")
             guideLibrary.import(name, content)
             importedGuides = guideLibrary.list()
-            toast("Guide imported")
-        }.onFailure { toast("Could not import guide: ${it.message}") }
+            piraxToast("Guide imported")
+        }.onFailure { piraxToast("Could not import guide: ${it.message}") }
     }
 
     private val pickPayslipLogoLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -364,19 +364,19 @@ class MainActivity : ComponentActivity() {
         runCatching {
             val path = imageStore.import(this, uri)
             payslipViewModel.logoUri = path
-            if (path == null) toast("Could not import logo")
-        }.onFailure { toast("Could not import logo: ${it.message}") }
+            if (path == null) piraxToast("Could not import logo")
+        }.onFailure { piraxToast("Could not import logo: ${it.message}") }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        installCrashHandler()
+        installPiraxCrashHandler()
         handleIncomingIntent(intent)
         val prefs = getSharedPreferences("pirax_onboarding", MODE_PRIVATE)
         showOnboarding = !prefs.getBoolean("seen_v1", false)
         liveBgEnabled = getSharedPreferences("pirax_prefs", MODE_PRIVATE).getBoolean("live_bg", false)
         runCatching { loadLocalData() }
-            .onFailure { toast("Startup data load failed: ${it.message}") }
+            .onFailure { piraxToast("Startup data load failed: ${it.message}") }
         runCatching { ozViewModel.load() }
         runCatching { paperworkViewModel.load() }
         runCatching { profileViewModel.load() }
@@ -388,7 +388,7 @@ class MainActivity : ComponentActivity() {
         if (weatherHometown.isNotBlank()) refreshWeather(force = false)
         crashLogText = runCatching { java.io.File(filesDir, "crash.txt").takeIf { it.exists() }?.readText().orEmpty() }.getOrDefault("")
         setContent {
-            StatementTheme {
+            StatementTheme(darkTheme = androidx.compose.foundation.isSystemInDarkTheme()) {
                 Surface(modifier = Modifier.fillMaxSize(), color = androidx.compose.ui.graphics.Color.Transparent) {
                     PiraxApp(
                         statementViewModel = statementViewModel,
@@ -400,10 +400,21 @@ class MainActivity : ComponentActivity() {
                         onFillProfile = {
                             val vault = profileViewModel.loadVault()
                             if (vault == null || vault.isEmpty) {
-                                toast("No profile saved yet — add one in Paperwork → Profile vault")
+                                piraxToast("No profile saved yet — add one in Paperwork → Profile vault")
                             } else {
                                 statementViewModel.updateField { ProfileFillMapper.applyToAccountDetails(vault, it) }
-                                toast("Profile applied — check fields before saving")
+                                piraxToast("Profile applied — check fields before saving")
+                            }
+                        },
+                        onMagicProfile = {
+                            val generated = MagicProfile.generate()
+                            val errors = com.desiigna.statement.data.ProfileVaultValidator.validate(generated)
+                            if (errors.isNotEmpty()) {
+                                piraxToast("Could not generate valid profile: ${errors.first()}")
+                            } else {
+                                profileViewModel.replaceWith(generated)
+                                statementViewModel.updateField { ProfileFillMapper.applyToAccountDetails(generated, it) }
+                                piraxToast("Magic profile generated and applied — synthetic sample only")
                             }
                         },
                         onExportReceipt = { receipt ->
@@ -440,7 +451,7 @@ class MainActivity : ComponentActivity() {
                         onSavePdf = { savePdf() },
                         onExportCsv = { format -> saveStatementCsv(format) },
                         onImportCsv = { importStatementLauncher.launch(arrayOf("text/*", "text/csv", "application/json", "*/*")) },
-                        onShare = { share(lastPdfUri, "application/pdf", "Share statement", "Save a PDF first") },
+                        onShare = { piraxShare(exporter, lastPdfUri, "application/pdf", "Share statement", "Save a PDF first") },
                         canShareStatement = lastPdfUri != null,
                         onSaveStatement = { saveStatement() },
                         onDeleteStatement = { rec -> statementViewModel.deleteRecord(rec) },
@@ -448,7 +459,7 @@ class MainActivity : ComponentActivity() {
                         onSaveIdPdf = { rec -> saveId(rec, png = false) },
                         onShareId = {
                             val type = if (lastIdUri?.toString().orEmpty().endsWith(".png")) "image/png" else "application/pdf"
-                            share(lastIdUri, type, "Share ID", "Save an ID first")
+                            piraxShare(exporter, lastIdUri, type, "Share ID", "Save an ID first")
                         },
                         canShareId = lastIdUri != null,
                         onDeleteId = { rec -> deleteId(rec) },
@@ -463,7 +474,7 @@ class MainActivity : ComponentActivity() {
                             val result = updatePrompt
                             updatePrompt = null
                             if (result != null && !updateController.openRelease(result, directApk)) {
-                                toast("No browser available. Open Releases on the web.")
+                                piraxToast("No browser available. Open Releases on the web.")
                             }
                         },
                         currentVersion = "v${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
@@ -530,15 +541,15 @@ class MainActivity : ComponentActivity() {
 
     private fun loadLocalData() {
         val ids = runCatching { idStore.load() }
-            .onFailure { if (it is LocalJsonStore.CorruptDataException) toast("Saved ID data was damaged and reset") }
+            .onFailure { if (it is LocalJsonStore.CorruptDataException) piraxToast("Saved ID data was damaged and reset") }
             .getOrDefault(emptyList())
         val statements = runCatching { statementStore.load() }
-            .onFailure { if (it is LocalJsonStore.CorruptDataException) toast("Saved statement data was damaged and reset") }
+            .onFailure { if (it is LocalJsonStore.CorruptDataException) piraxToast("Saved statement data was damaged and reset") }
             .getOrDefault(emptyList())
         idCardViewModel.setSaved(ids)
         statementViewModel.setSaved(statements)
         runCatching { statementViewModel.restoreDraft() }
-            .onFailure { toast("Draft restore failed; using defaults") }
+            .onFailure { piraxToast("Draft restore failed; using defaults") }
         runCatching { pruneImages() }
         runCatching { exporter.pruneExports() }
     }
@@ -546,7 +557,7 @@ class MainActivity : ComponentActivity() {
     private fun savePdf() {
         val statement = (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement
         if (statement == null) {
-            toast("Generate a statement first")
+            piraxToast("Generate a statement first")
             return
         }
         try {
@@ -557,14 +568,14 @@ class MainActivity : ComponentActivity() {
             saveDocumentLauncher.launch("pirax-statement.pdf")
         } catch (e: Exception) {
             exportStatus = "PDF save failed."
-            toast("PDF save failed: ${e.message}")
+            piraxToast("PDF save failed: ${e.message}")
         }
     }
 
     private fun saveStatementCsv(format: StatementExportFormat) {
         val statement = (statementViewModel.uiState as? StatementViewModel.StatementUiState.Success)?.statement
         if (statement == null) {
-            toast("Generate a statement first")
+            piraxToast("Generate a statement first")
             return
         }
         try {
@@ -575,13 +586,13 @@ class MainActivity : ComponentActivity() {
             saveDocumentLauncher.launch("pirax-statement.${format.extension}")
         } catch (e: Exception) {
             exportStatus = "${format.label} export failed."
-            toast("Export failed: ${e.message}")
+            piraxToast("Export failed: ${e.message}")
         }
     }
 
     private fun saveStatement() {
-        if (statementViewModel.saveCurrent() != null) toast("Statement saved locally")
-        else toast("Generate a statement first")
+        if (statementViewModel.saveCurrent() != null) piraxToast("Statement saved locally")
+        else piraxToast("Generate a statement first")
     }
 
     private fun saveId(record: IdCardRecord, png: Boolean) {
@@ -595,7 +606,7 @@ class MainActivity : ComponentActivity() {
             saveDocumentLauncher.launch(if (png) "pirax-id-card.png" else "pirax-id-card.pdf")
         } catch (e: Exception) {
             exportStatus = "ID save failed."
-            toast("Save failed: ${e.message}")
+            piraxToast("Save failed: ${e.message}")
         }
     }
 
@@ -603,7 +614,7 @@ class MainActivity : ComponentActivity() {
         idStore.delete(record)
         idCardViewModel.setSaved(idStore.load())
         pruneImages()
-        toast("Saved ID deleted")
+        piraxToast("Saved ID deleted")
     }
 
     private fun pruneImages() {
@@ -626,15 +637,7 @@ class MainActivity : ComponentActivity() {
         idCardViewModel.setSaved(emptyList())
         statementViewModel.setSaved(emptyList())
         ozViewModel.load()
-        toast("All local data cleared")
-    }
-
-    private fun share(uri: Uri?, mime: String, title: String, emptyMessage: String) {
-        if (uri == null) {
-            toast(emptyMessage)
-            return
-        }
-        if (!exporter.share(uri, mime, title)) toast("No app available to share this file")
+        piraxToast("All local data cleared")
     }
 
     private fun checkForUpdates() {
@@ -653,18 +656,4 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun installCrashHandler() {
-        val previous = Thread.getDefaultUncaughtExceptionHandler()
-        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
-            runCatching {
-                val trace = android.util.Log.getStackTraceString(throwable)
-                java.io.File(filesDir, "crash.txt").writeText(
-                    "thread=${thread.name}\n${throwable::class.java.name}: ${throwable.message}\n$trace"
-                )
-            }
-            previous?.uncaughtException(thread, throwable)
-        }
-    }
-
-    private fun toast(msg: String) = Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
 }

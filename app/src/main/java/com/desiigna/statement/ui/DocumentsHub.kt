@@ -1,6 +1,11 @@
 package com.desiigna.statement.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +13,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +22,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.desiigna.statement.core.IdCardRecord
@@ -48,6 +56,7 @@ fun DocumentsHub(
     onExportCsv: (StatementExportFormat) -> Unit,
     onImportCsv: () -> Unit,
     onFillProfile: () -> Unit,
+    onMagicProfile: () -> Unit = {},
     onShare: () -> Unit,
     canShareStatement: Boolean,
     onSaveStatement: () -> Unit,
@@ -80,32 +89,43 @@ fun DocumentsHub(
             )
         }
         // Soul stats panel — digital soul state overview
-        val soulStats = profileViewModel?.getSoulStats() ?: "No active digital soul."
+        val soulStats = profileViewModel.getSoulStats()
         Text(
             soulStats,
             style = MaterialTheme.typography.bodySmall,
             color = PiraxColors.Muted,
-            modifier = Modifier.padding(bottom = 8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(bottom = 8.dp)
+                .background(PiraxColors.SurfaceMutedInner, RoundedCornerShape(10.dp))
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .semantics { contentDescription = "Digital soul status: $soulStats" },
         )
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            SegmentChip("Statements", section == DocSections.STATEMENTS, Modifier.weight(1f)) { section = DocSections.STATEMENTS }
-            SegmentChip("Receipts", section == DocSections.RECEIPTS, Modifier.weight(1f)) { section = DocSections.RECEIPTS }
-            SegmentChip("Payslips", section == DocSections.PAYSLIPS, Modifier.weight(1f)) { section = DocSections.PAYSLIPS }
-            SegmentChip("Income", section == DocSections.INCOME, Modifier.weight(0.8f)) { section = DocSections.INCOME }
-            SegmentChip("ID", section == DocSections.ID, Modifier.weight(0.5f)) { section = DocSections.ID }
+            SegmentChip("Statements", section == DocSections.STATEMENTS, Modifier.weight(1f).padding(4.dp)) { section = DocSections.STATEMENTS }
+            SegmentChip("Receipts", section == DocSections.RECEIPTS, Modifier.weight(1f).padding(4.dp)) { section = DocSections.RECEIPTS }
+            SegmentChip("Payslips", section == DocSections.PAYSLIPS, Modifier.weight(1f).padding(4.dp)) { section = DocSections.PAYSLIPS }
+            SegmentChip("Income", section == DocSections.INCOME, Modifier.weight(0.8f).padding(4.dp)) { section = DocSections.INCOME }
+            SegmentChip("ID", section == DocSections.ID, Modifier.weight(0.5f).padding(4.dp)) { section = DocSections.ID }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            when (section) {
+        Box(Modifier.weight(1f).padding(4.dp).fillMaxWidth()) {
+            AnimatedContent(
+                targetState = section,
+                transitionSpec = { fadeIn() togetherWith fadeOut() },
+                label = "doc-section",
+            ) { activeSection ->
+                when (activeSection) {
                 DocSections.STATEMENTS -> MainScreen(
                     viewModel = statementViewModel,
                     onSavePdf = onSavePdf,
                     onExportCsv = onExportCsv,
                     onImportCsv = onImportCsv,
                     onFillProfile = onFillProfile,
+                    onMagicProfile = onMagicProfile,
                     onShare = onShare,
                     canShare = canShareStatement,
                     onSaveStatement = onSaveStatement,
@@ -145,6 +165,7 @@ fun DocumentsHub(
                     onDelete = onDeleteId,
                     exportStatus = exportStatus,
                 )
+                }
             }
         }
     }
